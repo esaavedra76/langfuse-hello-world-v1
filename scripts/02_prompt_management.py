@@ -66,7 +66,7 @@ def create_prompts():
 # ---------------------------------------------------------------------------
 # Step 2: Use prompts at runtime
 # ---------------------------------------------------------------------------
-@observe(name="summarize-with-prompt")
+@observe(name="summarize-with-prompt", as_type="generation")
 def summarize(text: str, style: str = "bullet-point") -> str:
     """Fetch the 'summarizer' prompt and use it."""
     # Fetch the production-labeled version
@@ -81,6 +81,7 @@ def summarize(text: str, style: str = "bullet-point") -> str:
     langfuse.update_current_generation(
         model=config.get("model", MODEL),
         input=compiled,
+        prompt=prompt,
         metadata={"prompt_name": "summarizer", "prompt_version": prompt.version},
     )
 
@@ -96,7 +97,7 @@ def summarize(text: str, style: str = "bullet-point") -> str:
     return answer
 
 
-@observe(name="qa-with-chat-prompt")
+@observe(name="qa-with-chat-prompt", as_type="generation")
 def ask_question(question: str, domain: str = "technology") -> str:
     """Fetch the chat prompt and use it."""
     prompt = langfuse.get_prompt("qa-assistant", type="chat", label="production")
@@ -106,6 +107,7 @@ def ask_question(question: str, domain: str = "technology") -> str:
     langfuse.update_current_generation(
         model=config.get("model", MODEL),
         input=messages,
+        prompt=prompt,
     )
 
     response = openai_client.chat.completions.create(
