@@ -39,7 +39,7 @@ A complete, self-contained project to explore **every major Langfuse feature** u
     ▼         ▼          ▼          ▼
 ┌────────┐ ┌──────┐ ┌────────┐ ┌───────┐
 │Postgres│ │Redis │ │Click-  │ │MinIO  │
-│  :5432 │ │:6379 │ │House   │ │(S3)   │
+│  :5432 │ │:6380 │ │House   │ │(S3)   │
 │        │ │      │ │:8123   │ │:9090  │
 └────────┘ └──────┘ └────────┘ └───────┘
 ```
@@ -82,7 +82,7 @@ pip install python-dotenv
 python scripts/00_setup.py
 ```
 
-This pulls the `qwen2.5:1.5b` model (~1 GB) into Ollama and verifies both Langfuse and Ollama are ready.
+This pulls the `qwen3.5:4b` model into Ollama and verifies both Langfuse and Ollama are ready.
 
 ### 4. Run the Demos
 
@@ -171,6 +171,9 @@ The SDK approach (Demo 06) gives you full control. To use the built-in evaluator
 Edit `.env` to change the model:
 
 ```env
+# Default
+OLLAMA_MODEL=qwen3.5:4b
+
 # Smaller/faster (good for demos)
 OLLAMA_MODEL=qwen2.5:0.5b
 
@@ -202,7 +205,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | Issue | Solution |
 |-------|----------|
 | `langfuse-web` not starting | Wait 2-3 min; ClickHouse and Postgres need to initialize first |
-| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` |
+| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` in `.env` |
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |

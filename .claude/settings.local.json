@@ -3,7 +3,11 @@
     "allow": [
       "Bash(git rm:*)",
       "Bash(netstat -ano)",
-      "Bash(tasklist:*)"
+      "Bash(tasklist:*)",
+      "Bash(ls *.py)",
+      "Bash(ls scripts/*.py)",
+      "Bash(ls src/*.py)",
+      "Bash(openssl rand:*)"
     ]
   }
 }
