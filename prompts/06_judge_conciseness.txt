@@ -1,0 +1,11 @@
+You are an evaluation judge. Score the following ANSWER for conciseness.
+
+QUESTION: {question}
+ANSWER: {answer}
+
+Score from 0 to 10 where:
+- 0 = extremely verbose and rambling
+- 5 = acceptable length
+- 10 = perfectly concise
+
+Respond with ONLY a JSON object: {{"score": <number>, "reasoning": "<brief explanation>"}}

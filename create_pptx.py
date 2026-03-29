@@ -138,7 +138,7 @@ add_text_box(slide, 0.8, 0.5, 11.7, 0.8, "Architecture Overview", 36, WHITE, Tru
 # Python scripts box
 add_card(slide, 1.5, 1.5, 10.3, 1.0, RGBColor(0x30, 0x30, 0x55))
 add_text_box(slide, 1.7, 1.55, 10, 0.5, "Your Python Scripts", 20, WHITE, True, PP_ALIGN.CENTER)
-add_text_box(slide, 1.7, 1.95, 10, 0.4, "langfuse SDK  +  OpenAI-compatible client  +  Ollama", 14, GRAY, False, PP_ALIGN.CENTER)
+add_text_box(slide, 1.7, 1.95, 10, 0.4, "langfuse SDK  +  Ollama native API (think: false)  +  Ollama", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # Langfuse + Ollama
 add_card(slide, 1.5, 2.9, 4.8, 1.0, RGBColor(0x40, 0x30, 0x70))
@@ -157,7 +157,7 @@ add_text_box(slide, 1.7, 4.65, 4.4, 0.4, "Async event processing", 13, GRAY, Fal
 # Infrastructure
 infra = [
     ("Postgres", ":5432", "Config & users"),
-    ("Redis", ":6380", "Cache & queues"),
+    ("Redis", ":6380 (host)", "Cache & queues"),
     ("ClickHouse", ":8123", "Trace analytics"),
     ("MinIO", ":9090", "Blob storage (S3)"),
 ]
@@ -185,7 +185,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "What to look for in the UI:", 22, GREEN, True)
 add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
-    "  Traces > click a trace > waterfall view",
+    "  Tracing (sidebar) > click a trace > waterfall view",
     "  See the full execution: retrieve > generate",
     "  Click a generation to see exact prompt + response",
     "  Check token counts on each generation",
@@ -282,7 +282,7 @@ add_bullet_slide(slide, 0.8, 3.4, 5.5, 2.5, [
 
 add_text_box(slide, 7, 2.9, 5.5, 0.5, "In the UI:", 22, GREEN, True)
 add_bullet_slide(slide, 7, 3.4, 5.8, 2.5, [
-    "  Datasets > qa-golden-set > 5 test items",
+    "  Datasets (sidebar) > qa-golden-set > 5 items",
     "  Each item links to experiment runs",
     "  Side-by-side comparison of outputs",
     "  Foundation for CI/CD quality gates",
@@ -294,7 +294,7 @@ add_bullet_slide(slide, 7, 3.4, 5.8, 2.5, [
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 05: Scores & Feedback", 36, WHITE, True)
-add_text_box(slide, 0.8, 0.9, 11, 0.5, "Quantify quality — from user thumbs-up to detailed rubrics", 18, ACCENT_LIGHT)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Quantify quality — Tracing (sidebar) > click trace > Scores tab, or Scores (sidebar)", 18, ACCENT_LIGHT)
 
 # Score types
 types = [
@@ -346,7 +346,7 @@ add_text_box(slide, 1.1, 5.3, 11, 0.4, "When to Use", 20, ACCENT_LIGHT, True)
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
              "Human review: 10-100 traces/day (gold standard, doesn't scale)\n"
              "LLM-as-a-Judge: 1,000-100,000 traces/day (automated, consistent, cheaper)\n"
-             "Best practice: use human review to validate your judge, then scale with LLM-as-a-Judge.", 16, WHITE)
+             "Configure in UI: LLM-as-a-Judge (sidebar) > Create. Best practice: validate judges with human review first.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking
@@ -354,7 +354,7 @@ add_text_box(slide, 1.1, 5.75, 11, 1.2,
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 07: Cost Tracking", 36, WHITE, True)
-add_text_box(slide, 0.8, 0.9, 11, 0.5, "Turn \"we spent $X this month\" into actionable cost intelligence", 18, ACCENT_LIGHT)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Dashboards (sidebar) — turn \"we spent $X this month\" into actionable cost intelligence", 18, ACCENT_LIGHT)
 
 add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "What you can track:", 22, YELLOW, True)
 add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
@@ -391,7 +391,7 @@ steps = [
     ("2", "pip install -r requirements.txt", "Install Python dependencies"),
     ("3", "python scripts/00_setup.py", "Pull model + verify connectivity"),
     ("4", "python scripts/01_tracing_basics.py", "Run first demo"),
-    ("5", "Open http://localhost:3000", "Explore the Langfuse UI"),
+    ("5", "Open http://localhost:3000", "Explore the Langfuse UI (Tracing, Dashboards, Prompts, ...)"),
 ]
 
 for i, (num, cmd, desc) in enumerate(steps):

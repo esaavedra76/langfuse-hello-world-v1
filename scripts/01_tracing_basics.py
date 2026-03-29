@@ -21,6 +21,7 @@ load_dotenv()
 # ---------------------------------------------------------------------------
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -54,8 +55,9 @@ def retrieve_context(query: str) -> str:
 @observe(as_type="generation", name="generate-answer")
 def generate_answer(query: str, context: str) -> str:
     """Call the LLM via OpenAI-compatible API (Ollama)."""
+    system_prompt = load_prompt("01_rag_system.txt").format(context=context)
     messages = [
-        {"role": "system", "content": f"Answer based on this context: {context}"},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": query},
     ]
 

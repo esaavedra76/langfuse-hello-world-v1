@@ -17,6 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -32,7 +33,7 @@ def create_prompts():
     print("📝 Creating prompt 'summarizer' v1 ...")
     langfuse.api.prompts.create(
         name="summarizer",
-        prompt="Summarize the following text in {{style}} style:\n\n{{text}}",
+        prompt=load_prompt("02_summarizer_v1.txt"),
         labels=["production"],
         config={"model": MODEL, "temperature": 0.3, "max_tokens": 150},
     )
@@ -40,17 +41,18 @@ def create_prompts():
     print("📝 Creating prompt 'summarizer' v2 (improved) ...")
     langfuse.api.prompts.create(
         name="summarizer",
-        prompt="You are an expert summarizer. Produce a {{style}} summary.\n\nRules:\n- Be concise\n- Keep key facts\n- Max 3 sentences\n\nText to summarize:\n{{text}}",
+        prompt=load_prompt("02_summarizer_v2.txt"),
         labels=["staging"],
         config={"model": MODEL, "temperature": 0.2, "max_tokens": 100},
     )
 
+    qa_system = load_prompt("02_qa_assistant_system.txt")
     print("📝 Creating chat prompt 'qa-assistant' ...")
     langfuse.api.prompts.create(
         name="qa-assistant",
         type="chat",
         prompt=[
-            {"role": "system", "content": "You are a helpful assistant specializing in {{domain}}. Be concise."},
+            {"role": "system", "content": qa_system},
             {"role": "user", "content": "{{question}}"},
         ],
         labels=["production"],

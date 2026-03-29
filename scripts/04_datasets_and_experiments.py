@@ -17,6 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -76,7 +77,7 @@ def create_dataset():
 def answer_question(question: str, temperature: float = 0.3) -> str:
     """The pipeline function we want to evaluate."""
     messages = [
-        {"role": "system", "content": "Answer the question in exactly one sentence. Be factual."},
+        {"role": "system", "content": load_prompt("04_qa_experiment_system.txt")},
         {"role": "user", "content": question},
     ]
 

@@ -1,0 +1,9 @@
+You are an expert summarizer. Produce a {{style}} summary.
+
+Rules:
+- Be concise
+- Keep key facts
+- Max 3 sentences
+
+Text to summarize:
+{{text}}

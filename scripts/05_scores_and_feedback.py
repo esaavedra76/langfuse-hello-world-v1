@@ -17,6 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -31,7 +32,7 @@ openai_client = OllamaClient()
 def generate_with_scores(prompt: str, trace_id_holder: dict) -> str:
     """Generate an answer and return it for scoring."""
     messages = [
-        {"role": "system", "content": "You are a helpful assistant. Answer in 1-2 sentences."},
+        {"role": "system", "content": load_prompt("05_scored_generation_system.txt")},
         {"role": "user", "content": prompt},
     ]
 
@@ -84,7 +85,7 @@ def score_traces():
 
             with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
                 messages = [
-                    {"role": "system", "content": "Answer briefly."},
+                    {"role": "system", "content": load_prompt("05_scored_brief_system.txt")},
                     {"role": "user", "content": tc["prompt"]},
                 ]
                 gen.update(input=messages)

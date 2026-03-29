@@ -16,6 +16,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -60,7 +61,7 @@ def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
 def simulate_conversation(user_id: str, session_id: str, conversation: list[str]):
     """Simulate a multi-turn conversation."""
     messages = [
-        {"role": "system", "content": "You are a helpful assistant. Keep answers brief."},
+        {"role": "system", "content": load_prompt("03_chat_system.txt")},
     ]
 
     for i, user_msg in enumerate(conversation):

@@ -17,6 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -61,7 +62,7 @@ def tracked_generation(prompt: str, user_id: str, tag: str) -> str:
 
     with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
         messages = [
-            {"role": "system", "content": "Be helpful and concise."},
+            {"role": "system", "content": load_prompt("07_cost_tracking_system.txt")},
             {"role": "user", "content": prompt},
         ]
         gen.update(input=messages)

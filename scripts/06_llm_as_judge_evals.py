@@ -23,6 +23,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
+from prompt_loader import load_prompt
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -34,42 +35,9 @@ openai_client = OllamaClient()
 # Judge prompts for different evaluation dimensions
 # ---------------------------------------------------------------------------
 JUDGE_PROMPTS = {
-    "relevance": """You are an evaluation judge. Score the following ANSWER for relevance to the QUESTION.
-
-QUESTION: {question}
-ANSWER: {answer}
-
-Score from 0 to 10 where:
-- 0 = completely irrelevant
-- 5 = partially relevant
-- 10 = perfectly relevant
-
-Respond with ONLY a JSON object: {{"score": <number>, "reasoning": "<brief explanation>"}}""",
-
-    "conciseness": """You are an evaluation judge. Score the following ANSWER for conciseness.
-
-QUESTION: {question}
-ANSWER: {answer}
-
-Score from 0 to 10 where:
-- 0 = extremely verbose and rambling
-- 5 = acceptable length
-- 10 = perfectly concise
-
-Respond with ONLY a JSON object: {{"score": <number>, "reasoning": "<brief explanation>"}}""",
-
-    "factuality": """You are an evaluation judge. Score the following ANSWER for factual accuracy.
-
-QUESTION: {question}
-ANSWER: {answer}
-REFERENCE: {reference}
-
-Score from 0 to 10 where:
-- 0 = completely wrong
-- 5 = partially correct
-- 10 = fully accurate
-
-Respond with ONLY a JSON object: {{"score": <number>, "reasoning": "<brief explanation>"}}""",
+    "relevance": load_prompt("06_judge_relevance.txt"),
+    "conciseness": load_prompt("06_judge_conciseness.txt"),
+    "factuality": load_prompt("06_judge_factuality.txt"),
 }
 
 
@@ -152,7 +120,7 @@ def generate_and_evaluate(question: str, reference: str = "") -> dict:
 
     with langfuse.start_as_current_observation(name="answer-generation", as_type="generation", model=MODEL) as gen:
         messages = [
-            {"role": "system", "content": "Answer the question accurately and concisely."},
+            {"role": "system", "content": load_prompt("06_answer_generation_system.txt")},
             {"role": "user", "content": question},
         ]
         gen.update(input=messages)
