@@ -36,7 +36,14 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "WebFetch(domain:api.github.com)",
       "Bash(gh search:*)",
-      "Bash(gh api:*)"
+      "Bash(gh api:*)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport langfuse, inspect\nprint\\('=== update_current_generation ==='\\)\nsig = inspect.signature\\(langfuse.Langfuse.update_current_generation\\)\nprint\\(sig\\)\nprint\\(\\)\nprint\\('=== update_current_span ==='\\)\nsig = inspect.signature\\(langfuse.Langfuse.update_current_span\\)\nprint\\(sig\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe scripts/01_tracing_basics.py 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport sys\nsys.stdout.reconfigure\\(encoding='utf-8'\\)\nfrom openai import OpenAI\nclient = OpenAI\\(base_url='http://localhost:11434/v1', api_key='ollama'\\)\nr = client.chat.completions.create\\(\n    model='qwen3.5:4b',\n    messages=[{'role':'user','content':'Say hello in one sentence.'}],\n    max_tokens=200,\n\\)\nprint\\('content repr:', repr\\(r.choices[0].message.content\\)\\)\nprint\\('role:', r.choices[0].message.role\\)\nprint\\('finish_reason:', r.choices[0].finish_reason\\)\nprint\\('usage:', r.usage\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport sys, requests, json\nsys.stdout.reconfigure\\(encoding='utf-8'\\)\nr = requests.post\\('http://localhost:11434/api/chat', json={\n    'model': 'qwen3.5:4b',\n    'messages': [{'role':'user','content':'Say hello'}],\n    'stream': True,\n    'options': {'num_predict': 100},\n}, stream=True\\)\nfor line in r.iter_lines\\(\\):\n    if line:\n        d = json.loads\\(line\\)\n        msg = d.get\\('message',{}\\)\n        c = msg.get\\('content',''\\)\n        if c: print\\(c, end='', flush=True\\)\n        if d.get\\('done'\\): print\\(\\); break\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport sys, requests, json\nsys.stdout.reconfigure\\(encoding='utf-8'\\)\nr = requests.post\\('http://localhost:11434/api/generate', json={\n    'model': 'qwen3.5:4b',\n    'prompt': 'Say hello in one sentence.',\n    'stream': True,\n    'options': {'num_predict': 100},\n}, stream=True\\)\nfor line in r.iter_lines\\(\\):\n    if line:\n        d = json.loads\\(line\\)\n        c = d.get\\('response',''\\)\n        if c: print\\(repr\\(c\\), end=' ', flush=True\\)\n        if d.get\\('done'\\):\n            print\\(\\)\n            print\\('done_reason:', d.get\\('done_reason'\\)\\)\n            break\n\" 2>&1)",
+      "Bash(grep -l \"OllamaClient\" scripts/*.py)",
+      "Bash(grep -l \"reconfigure\" scripts/*.py)"
     ]
   }
 }
