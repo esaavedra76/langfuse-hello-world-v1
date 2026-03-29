@@ -138,7 +138,7 @@ Open **http://localhost:3000** in your browser.
 
 ### Demo 01 — Tracing Basics
 
-**Navigate to: Traces**
+**Navigate to: Tracing** (sidebar)
 
 This is the most important demo. Tracing is the backbone of LLM observability — every other feature (scores, evals, cost tracking) attaches to traces.
 
@@ -159,7 +159,7 @@ You'll see 3 traces, each with nested spans:
 
 ### Demo 02 — Prompt Management
 
-**Navigate to: Prompts**
+**Navigate to: Prompts** (sidebar)
 
 In production, prompts change far more often than code. Prompt management lets product teams, prompt engineers, and developers iterate on prompts independently.
 
@@ -178,7 +178,7 @@ You'll see:
 
 ### Demo 03 — Sessions & Users
 
-**Navigate to: Sessions, then Users**
+**Navigate to: Sessions** (sidebar), then **Users** (sidebar)
 
 Single-request tracing is useful, but real applications have multi-turn conversations. Sessions group related traces together.
 
@@ -197,7 +197,7 @@ You'll see:
 
 ### Demo 04 — Datasets & Experiments
 
-**Navigate to: Datasets**
+**Navigate to: Datasets** (sidebar)
 
 How do you know if a prompt change actually improves quality? You need a benchmark. Datasets are curated sets of inputs with expected outputs — your "golden test set."
 
@@ -216,7 +216,7 @@ You'll see:
 
 ### Demo 05 — Scores & Feedback
 
-**Navigate to: Traces (click any trace, check the Scores tab)**
+**Navigate to: Tracing** (sidebar), click any trace, then check the **Scores** tab
 
 Scores are how you attach quality signals to traces. They come from three sources: user feedback (thumbs up/down), programmatic checks (response length, format validation), and human review.
 
@@ -226,8 +226,8 @@ You'll see scores of different types:
 - **`response-length`** — numeric (0-1), a programmatic quality heuristic
 
 **What to notice:**
-- Go to the **Dashboard** — scores are aggregated into charts, showing quality trends over time
-- Filter traces by score value to find problematic outputs (e.g., all traces where `user-feedback = 0`)
+- Go to **Dashboards** (sidebar) — scores are aggregated into charts, showing quality trends over time
+- Go to **Scores** (sidebar) to see all scores in a table, or filter traces in **Tracing** by score value to find problematic outputs
 - Scores can be attached at the **trace level** (overall quality) or **observation level** (quality of a specific step)
 
 **Key concept:** Scores turn qualitative judgments ("this answer is bad") into quantitative data you can track, alert on, and optimize against.
@@ -236,7 +236,7 @@ You'll see scores of different types:
 
 ### Demo 06 — LLM-as-a-Judge Evaluations
 
-**Navigate to: Traces (look for traces with metadata tag `demo-llm-judge`)**
+**Navigate to: Tracing** (sidebar), look for traces with metadata tag `demo-llm-judge`
 
 Human evaluation doesn't scale. If you have 10,000 traces per day, you can't manually review them all. LLM-as-a-Judge uses a (typically stronger) LLM to evaluate outputs across dimensions like relevance, conciseness, and factuality.
 
@@ -250,13 +250,13 @@ Each trace has:
 - Compare scores across traces — which questions does your pipeline handle well vs. poorly?
 - The judge produces both a **numeric score** and a **reasoning** — the reasoning helps you understand *why* the score is low
 
-**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day. In production Langfuse, you can also configure evaluators directly in the UI (Settings > Evaluators).
+**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day. In production Langfuse, you can also configure evaluators directly in the UI via **LLM-as-a-Judge** (sidebar).
 
 ---
 
 ### Demo 07 — Cost Tracking
 
-**Navigate to: Dashboard**
+**Navigate to: Dashboards** (sidebar)
 
 LLM API calls have real costs. Without tracking, you won't know which features, users, or prompts are consuming your budget until you get the bill.
 
@@ -287,8 +287,7 @@ The SDK approach (Demo 06) gives you full control. To use the built-in evaluator
    - Save
 
 2. **Create an Evaluator**:
-   - Go to **Evaluators** > **Create**
-   - Select **LLM-as-a-Judge**
+   - Go to **LLM-as-a-Judge** (sidebar) > **Create**
    - Choose your template (or create a custom one)
    - Select the Ollama model you added
    - Configure which traces to evaluate (filter by tags, etc.)

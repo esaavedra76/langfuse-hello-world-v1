@@ -26,7 +26,17 @@
       "Bash(.venv/Scripts/python.exe -m pip install python-pptx)",
       "Bash(pip install:*)",
       "Bash(python:*)",
-      "Bash(\"C:\\\\Users\\\\saave\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python313\\\\python.exe\" create_pptx.py 2>&1)"
+      "Bash(\"C:\\\\Users\\\\saave\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python313\\\\python.exe\" create_pptx.py 2>&1)",
+      "WebFetch(domain:langfuse.com)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(curl -s http://localhost:3000/_next/static/QnVfci0N4vJIqCAZ77iqI/_buildManifest.js)",
+      "Bash(while read:*)",
+      "Bash(do curl:*)",
+      "Bash(curl:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:api.github.com)",
+      "Bash(gh search:*)",
+      "Bash(gh api:*)"
     ]
   }
 }
