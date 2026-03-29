@@ -105,20 +105,20 @@ def score_traces():
         # --- Score the trace with different score types ---
 
         # 1. Numeric score: user rating (0-1)
-        langfuse.api.score.create(
+        langfuse.create_score(
             trace_id=trace_id,
             name="user-feedback",
-            value=tc["user_rating"],
+            value=float(tc["user_rating"]),
             data_type="NUMERIC",
             comment="Simulated user thumbs up/down",
         )
         print(f"   📊 user-feedback = {tc['user_rating']}")
 
         # 2. Categorical score: quality label
-        langfuse.api.score.create(
+        langfuse.create_score(
             trace_id=trace_id,
             name="quality-label",
-            string_value=tc["quality"],
+            value=tc["quality"],
             data_type="CATEGORICAL",
             comment="Manual quality annotation",
         )
@@ -126,7 +126,7 @@ def score_traces():
 
         # 3. Numeric score: response length heuristic
         length_score = min(len(answer) / 200, 1.0)
-        langfuse.api.score.create(
+        langfuse.create_score(
             trace_id=trace_id,
             name="response-length",
             value=round(length_score, 2),

@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
+from langfuse.api.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt
 
@@ -31,24 +32,24 @@ openai_client = OllamaClient()
 def create_prompts():
     """Create two versions of a summarization prompt."""
     print("📝 Creating prompt 'summarizer' v1 ...")
-    langfuse.api.prompts.create(
+    langfuse.api.prompts.create(request=CreateTextPromptRequest(
         name="summarizer",
         prompt=load_prompt("02_summarizer_v1.txt"),
         labels=["production"],
         config={"model": MODEL, "temperature": 0.3, "max_tokens": 150},
-    )
+    ))
 
     print("📝 Creating prompt 'summarizer' v2 (improved) ...")
-    langfuse.api.prompts.create(
+    langfuse.api.prompts.create(request=CreateTextPromptRequest(
         name="summarizer",
         prompt=load_prompt("02_summarizer_v2.txt"),
         labels=["staging"],
         config={"model": MODEL, "temperature": 0.2, "max_tokens": 100},
-    )
+    ))
 
     qa_system = load_prompt("02_qa_assistant_system.txt")
     print("📝 Creating chat prompt 'qa-assistant' ...")
-    langfuse.api.prompts.create(
+    langfuse.api.prompts.create(request=CreateChatPromptRequest(
         name="qa-assistant",
         type="chat",
         prompt=[
@@ -57,7 +58,7 @@ def create_prompts():
         ],
         labels=["production"],
         config={"model": MODEL, "temperature": 0.5},
-    )
+    ))
 
     print("✅ Prompts created!\n")
 

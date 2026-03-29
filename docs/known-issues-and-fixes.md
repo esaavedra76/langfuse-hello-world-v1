@@ -187,7 +187,81 @@ with langfuse.start_as_current_observation(name="llm-call", as_type="generation"
     ...
 ```
 
-### 5d. Available methods quick reference (SDK v3)
+### 5d. `api.prompts.create()` requires request wrapper objects
+
+**Symptom:** `TypeError: PromptsClient.create() got an unexpected keyword argument 'name'`
+
+**Root cause:** The prompts API in SDK v3 takes a single `request` parameter that must be a `CreateTextPromptRequest` or `CreateChatPromptRequest` object. It no longer accepts flat keyword arguments.
+
+**Fix:**
+```python
+from langfuse.api.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
+
+# v2 (broken)
+langfuse.api.prompts.create(
+    name="summarizer",
+    prompt="Summarize: {{text}}",
+    labels=["production"],
+    config={"model": "gpt-4", "temperature": 0.3},
+)
+
+# v3 (fixed) — wrap in request object
+langfuse.api.prompts.create(request=CreateTextPromptRequest(
+    name="summarizer",
+    prompt="Summarize: {{text}}",
+    labels=["production"],
+    config={"model": "gpt-4", "temperature": 0.3},
+))
+
+# For chat prompts, use CreateChatPromptRequest with type="chat"
+langfuse.api.prompts.create(request=CreateChatPromptRequest(
+    name="qa-assistant",
+    type="chat",
+    prompt=[
+        {"role": "system", "content": "You are helpful."},
+        {"role": "user", "content": "{{question}}"},
+    ],
+    labels=["production"],
+))
+```
+
+Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, models) still accept direct kwargs.
+
+### 5e. `api.score.create()` replaced by `langfuse.create_score()`
+
+**Symptom:** `AttributeError: 'LangfuseAPI' object has no attribute 'score'. Did you mean: 'scores'?`
+
+**Root cause:** The `langfuse.api.score` client no longer exists. The `langfuse.api.scores` client only has read methods (`get_by_id`, `get_many`). Score creation is now done via `langfuse.create_score()` on the main client.
+
+**Fix:**
+```python
+# v2 (broken)
+langfuse.api.score.create(
+    trace_id=trace_id,
+    name="quality",
+    value=0.9,
+    data_type="NUMERIC",
+)
+
+# v3 (fixed)
+langfuse.create_score(
+    trace_id=trace_id,
+    name="quality",
+    value=0.9,
+    data_type="NUMERIC",
+)
+```
+
+Also note: the `string_value` parameter for categorical scores no longer exists. Use `value` for both numeric and categorical:
+```python
+# v2 (broken) — categorical with string_value
+langfuse.api.score.create(name="label", string_value="good", data_type="CATEGORICAL", ...)
+
+# v3 (fixed) — use value for everything
+langfuse.create_score(name="label", value="good", data_type="CATEGORICAL", ...)
+```
+
+### 5f. Available methods quick reference (SDK v3)
 
 | Method | Purpose |
 |--------|---------|
@@ -196,9 +270,12 @@ with langfuse.start_as_current_observation(name="llm-call", as_type="generation"
 | `langfuse.start_as_current_observation(name=..., as_type=...)` | Context manager to create a child span/generation |
 | `langfuse.get_current_trace_id()` | Get the current trace ID |
 | `langfuse.get_current_observation_id()` | Get the current observation ID |
-| `langfuse.score_current_trace(...)` | Attach a score to the current trace |
-| `langfuse.score_current_span(...)` | Attach a score to the current span |
+| `langfuse.create_score(...)` | Create a score on a trace/observation by ID (name, value, trace_id, data_type, comment) |
+| `langfuse.score_current_trace(...)` | Attach a score to the current trace (inside `@observe`) |
+| `langfuse.score_current_span(...)` | Attach a score to the current span (inside `@observe`) |
 | `langfuse.create_trace_id(seed=...)` | Create a deterministic trace ID |
+| `langfuse.api.prompts.create(request=...)` | Create a prompt (requires `CreateTextPromptRequest` or `CreateChatPromptRequest`) |
+| `langfuse.get_prompt(name, label=...)` | Fetch a prompt by name and label |
 | `langfuse.flush()` | Force-send all pending events |
 
 ---
