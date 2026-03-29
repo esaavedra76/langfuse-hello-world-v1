@@ -7,7 +7,17 @@
       "Bash(ls *.py)",
       "Bash(ls scripts/*.py)",
       "Bash(ls src/*.py)",
-      "Bash(openssl rand:*)"
+      "Bash(openssl rand:*)",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; help\\(langfuse.Langfuse.update_current_span\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; [print\\(m\\) for m in dir\\(langfuse.Langfuse\\) if 'trace' in m.lower\\(\\) or 'tag' in m.lower\\(\\) or 'current' in m.lower\\(\\)]\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; help\\(langfuse.Langfuse.set_current_trace_io\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; help\\(langfuse.observe\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; help\\(langfuse.Langfuse._create_trace_tags_via_ingestion\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport langfuse\nprint\\([m for m in dir\\(langfuse.Langfuse\\) if 'start' in m.lower\\(\\)]\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \":*)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport langfuse\nprint\\(hasattr\\(langfuse.Langfuse, 'start_as_current_span'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'start_as_current_generation'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'create_trace_id'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'score_current_trace'\\)\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"\nfrom langfuse._client.span import LangfuseSpan, LangfuseGeneration\nprint\\('span update:', hasattr\\(LangfuseSpan, 'update'\\)\\)\nprint\\('gen update:', hasattr\\(LangfuseGeneration, 'update'\\)\\)\n\" 2>&1)",
+      "Bash(docker exec:*)"
     ]
   }
 }
