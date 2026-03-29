@@ -1,0 +1,254 @@
+# Known Issues and Fixes: Ollama + Langfuse + Windows
+
+Collected during the setup of a Langfuse v3 self-hosted stack with Ollama running Qwen 3.5. These issues are not specific to this project — they will affect any project using similar components.
+
+---
+
+## 1. Qwen 3.5 Thinking Mode Returns Empty Responses via OpenAI API
+
+**Affected models:** Qwen 3.5 (all sizes), and any Ollama model with a built-in thinking/reasoning mode.
+
+**Symptom:** `response.choices[0].message.content` is an empty string `""`, and `finish_reason` is `"length"` even with generous `max_tokens`.
+
+**Root cause:** Qwen 3.5 enables a reasoning mode by default. The model spends tokens on internal chain-of-thought (stored in a separate `thinking`/`reasoning` field) before producing visible content. With typical `max_tokens` values (200-2000), the model exhausts its token budget on thinking and never produces actual output.
+
+**How to observe:**
+```python
+# Native Ollama API — shows the hidden thinking field
+import requests
+r = requests.post("http://localhost:11434/api/generate", json={
+    "model": "qwen3.5:4b",
+    "prompt": "Say hello.",
+    "stream": False,
+    "options": {"num_predict": 100},
+})
+data = r.json()
+print(data["response"])   # "" (empty!)
+print(data["thinking"])   # "Thinking Process:\n1. Analyze..." (all tokens went here)
+```
+
+**The fix — use the native Ollama API with `think: false`:**
+```python
+r = requests.post("http://localhost:11434/api/chat", json={
+    "model": "qwen3.5:4b",
+    "messages": [{"role": "user", "content": "Say hello."}],
+    "think": False,    # disables reasoning mode
+    "stream": False,
+    "options": {"num_predict": 200},
+})
+print(r.json()["message"]["content"])  # "Hello!"
+```
+
+**What does NOT work:**
+- `think: false` on the OpenAI-compatible `/v1/chat/completions` endpoint — the flag is silently ignored
+- `/no_think` directive in system or user message content — ignored via the OpenAI endpoint
+- Custom Modelfile without `<think>` in the template — the `RENDERER qwen3.5` / `PARSER qwen3.5` directives in the base model override the template
+- Simply increasing `max_tokens` — the model may use 20,000+ characters on reasoning for a simple "Hello!" response, making it impractical
+
+**Recommended approach:** Create a thin wrapper client that calls `/api/chat` with `think: false` instead of using the OpenAI SDK pointed at `/v1`. See `scripts/ollama_client.py` in this project for a drop-in replacement. The wrapper mirrors the OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) so existing code requires minimal changes.
+
+**Field mapping (native Ollama API vs OpenAI API):**
+| Native Ollama (`/api/chat`) | OpenAI (`/v1/chat/completions`) |
+|---|---|
+| `data["message"]["content"]` | `response.choices[0].message.content` |
+| `data["prompt_eval_count"]` | `response.usage.prompt_tokens` |
+| `data["eval_count"]` | `response.usage.completion_tokens` |
+| `data["done_reason"]` | `response.choices[0].finish_reason` |
+
+---
+
+## 2. Langfuse v3 Rejects All-Zero ENCRYPTION_KEY
+
+**Symptom:** `langfuse-web` container crashes on startup with:
+```
+Invalid environment variables: {
+  ENCRYPTION_KEY: ['ENCRYPTION_KEY must be 256 bits, 64 string characters in hex format']
+}
+```
+
+**Root cause:** Older Langfuse v3 docker-compose examples used `0000000000000000000000000000000000000000000000000000000000000000` as a placeholder. Newer versions validate that the key is a proper random value.
+
+**Fix:** Generate a real key and use it in `docker-compose.yml`:
+```bash
+openssl rand -hex 32
+# produces something like: 0d30a66d57d49522d8e2a2a207141862b07cd2fcb30b87b1b7877333cd75a270
+```
+```yaml
+environment:
+  ENCRYPTION_KEY: 0d30a66d57d49522d8e2a2a207141862b07cd2fcb30b87b1b7877333cd75a270
+```
+
+---
+
+## 3. Redis Port Conflict on Windows with WSL
+
+**Symptom:** `docker compose up` fails with:
+```
+Error response from daemon: ports are not available: exposing port TCP 127.0.0.1:6379 -> ...
+listen tcp4 127.0.0.1:6379: bind: Only one usage of each socket address is normally permitted.
+```
+
+**Root cause:** A Redis instance (or other service) is already running inside WSL and being forwarded to `localhost:6379` via `wslrelay.exe`. Docker can't bind the same port.
+
+**How to diagnose:**
+```bash
+netstat -ano | grep 6379
+# Shows wslrelay.exe (or redis-server) holding the port
+
+tasklist /FI "PID eq <pid>"
+# Confirms the process
+```
+
+**Fix options:**
+1. **Stop the WSL Redis:** `wsl redis-cli shutdown` or `wsl sudo service redis-server stop`
+2. **Remap the Docker port** in `docker-compose.yml`:
+   ```yaml
+   redis:
+     ports:
+       - "127.0.0.1:6380:6379"   # host:6380 → container:6379
+   ```
+   The internal `REDIS_PORT` / `REDIS_HOST` env vars used by Langfuse services remain unchanged (`redis:6379`) because they reference the Docker-internal network.
+
+---
+
+## 4. Python Emoji/Unicode Crashes on Windows Console
+
+**Symptom:** Scripts crash with:
+```
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2753' in position 2:
+character maps to <undefined>
+```
+
+**Root cause:** Windows console uses cp1252 encoding by default, which can't represent emoji characters (and many other Unicode characters).
+
+**Fix:** Add this near the top of every script (before any `print` calls):
+```python
+import sys
+sys.stdout.reconfigure(encoding="utf-8")
+```
+
+This is safe — if stdout already supports UTF-8 (e.g., on Linux/macOS or Windows Terminal with UTF-8 enabled), `reconfigure` is a no-op.
+
+**Alternative:** Set the environment variable `PYTHONIOENCODING=utf-8` before running scripts, but this requires every user to configure it.
+
+---
+
+## 5. Langfuse Python SDK v3 API Changes
+
+The Langfuse Python SDK v3 has breaking changes from v2. If you're following older tutorials or using code generated by an LLM trained on v2 docs, these are the most common issues:
+
+### 5a. `update_current_trace()` removed
+
+**Symptom:** `AttributeError: 'Langfuse' object has no attribute 'update_current_trace'`
+
+**Fix:** Use `update_current_span()` instead. Note that `update_current_span()` does **not** accept `tags`, `session_id`, or `user_id` — only: `name`, `input`, `output`, `metadata`, `version`, `level`, `status_message`.
+
+```python
+# v2 (broken)
+langfuse.update_current_trace(tags=["demo"], metadata={"version": "1.0"})
+
+# v3 (fixed) — move tags into metadata
+langfuse.update_current_span(metadata={"version": "1.0", "tags": ["demo"]})
+```
+
+### 5b. `tags`, `session_id`, `user_id` not supported on span updates
+
+**Symptom:** `TypeError: Langfuse.update_current_span() got an unexpected keyword argument 'tags'`
+
+**Fix:** Move these into the `metadata` dict:
+```python
+# v2 (broken)
+langfuse.update_current_span(tags=["chat"], session_id="abc", user_id="alice")
+
+# v3 (fixed)
+langfuse.update_current_span(metadata={
+    "tags": ["chat"],
+    "session_id": "abc",
+    "user_id": "alice",
+})
+```
+
+### 5c. `start_as_current_span()` and `start_as_current_generation()` removed
+
+**Symptom:** `AttributeError: 'Langfuse' object has no attribute 'start_as_current_span'`
+
+**Fix:** Use `start_as_current_observation()` with the `as_type` parameter:
+```python
+# v2 (broken)
+with langfuse.start_as_current_span(name="my-span") as span:
+    ...
+with langfuse.start_as_current_generation(name="llm-call", model="gpt-4") as gen:
+    ...
+
+# v3 (fixed)
+with langfuse.start_as_current_observation(name="my-span") as span:
+    ...
+with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model="gpt-4") as gen:
+    ...
+```
+
+### 5d. Available methods quick reference (SDK v3)
+
+| Method | Purpose |
+|--------|---------|
+| `langfuse.update_current_span(...)` | Update the active span (name, input, output, metadata, version, level, status_message) |
+| `langfuse.update_current_generation(...)` | Update the active generation (adds model, model_parameters, usage_details, cost_details, prompt) |
+| `langfuse.start_as_current_observation(name=..., as_type=...)` | Context manager to create a child span/generation |
+| `langfuse.get_current_trace_id()` | Get the current trace ID |
+| `langfuse.get_current_observation_id()` | Get the current observation ID |
+| `langfuse.score_current_trace(...)` | Attach a score to the current trace |
+| `langfuse.score_current_span(...)` | Attach a score to the current span |
+| `langfuse.create_trace_id(seed=...)` | Create a deterministic trace ID |
+| `langfuse.flush()` | Force-send all pending events |
+
+---
+
+## 6. Langfuse v3 UI Navigation Reference
+
+The sidebar menu labels in Langfuse v3 differ from what many tutorials and older docs reference. Exact labels as of Langfuse v3 (2026):
+
+| Sidebar Label | URL Path | Common Mistakes |
+|---|---|---|
+| **Home** | `/project/[id]` | |
+| **Dashboards** | `/project/[id]/dashboards` | Often called "Dashboard" (singular) in tutorials |
+| **Tracing** | `/project/[id]/traces` | Often called "Traces" in tutorials |
+| **Sessions** | `/project/[id]/sessions` | |
+| **Users** | `/project/[id]/users` | |
+| **Prompts** | `/project/[id]/prompts` | |
+| **Playground** | `/project/[id]/playground` | |
+| **Scores** | `/project/[id]/scores` | |
+| **LLM-as-a-Judge** | `/project/[id]/evals` | Often called "Evaluators" in tutorials |
+| **Human Annotation** | `/project/[id]/annotation-queues` | New in v3 |
+| **Datasets** | `/project/[id]/datasets` | |
+| **Experiments** | `/project/[id]/experiments` | Beta feature |
+| **Settings** | `/project/[id]/settings` | |
+
+---
+
+## 7. Docker GPU Passthrough for Ollama
+
+**Symptom:** `docker exec ollama ollama ps` shows `100% CPU` even on a machine with an NVIDIA GPU.
+
+**Fix:** Enable GPU passthrough in `docker-compose.yml`:
+```yaml
+ollama:
+  image: ollama/ollama:latest
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+```
+
+**Prerequisites:**
+- NVIDIA GPU with up-to-date drivers
+- [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed
+- Docker Desktop configured to use the NVIDIA runtime
+
+After updating, restart the container: `docker compose up -d ollama`. Verify with:
+```bash
+docker exec ollama ollama ps
+# PROCESSOR column should show "GPU" instead of "CPU"
+```
