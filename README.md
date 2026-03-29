@@ -1,19 +1,43 @@
-# 🪢 Langfuse v3 Hello World
+# Langfuse v3 Hello World
 
-A complete, self-contained project to explore **every major Langfuse feature** using local Docker and Ollama — no cloud accounts, no API keys, no costs.
+A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
 
-## What's Inside
+---
 
-| Script | Feature Explored |
-|--------|-----------------|
-| `00_setup.py` | Pull Ollama model, verify connectivity |
-| `01_tracing_basics.py` | `@observe` decorator, nested spans, generation tracking |
-| `02_prompt_management.py` | Create/version/fetch prompts, chat prompts, config |
-| `03_sessions_and_users.py` | Multi-turn sessions, user tracking |
-| `04_datasets_and_experiments.py` | Golden test sets, experiment runs, comparisons |
-| `05_scores_and_feedback.py` | Numeric/categorical/boolean scores, user feedback |
-| `06_llm_as_judge_evals.py` | LLM-as-a-Judge on relevance, conciseness, factuality |
-| `07_cost_tracking.py` | Token usage, model pricing, cost-per-user/feature |
+## Why LLM Observability Matters
+
+Building with LLMs is fundamentally different from traditional software. LLM outputs are non-deterministic, expensive to run, and hard to debug. You can't write a unit test that says "assert LLM response == expected" because the same prompt can produce different outputs every time.
+
+**Observability** solves this by giving you visibility into what your LLM application is actually doing:
+
+| Problem | How Observability Helps |
+|---------|------------------------|
+| "Why did the model give a bad answer?" | **Tracing** shows the full execution path — what context was retrieved, what prompt was sent, what the model returned |
+| "Which prompt version works better?" | **Prompt Management** lets you version, A/B test, and swap prompts without redeploying code |
+| "Is this model worth the cost?" | **Cost Tracking** breaks down token usage and spend per user, feature, or model |
+| "How do I measure quality at scale?" | **Scores & Evals** let you attach human feedback, programmatic checks, or LLM-as-a-Judge evaluations to every trace |
+| "Did my last change make things better or worse?" | **Datasets & Experiments** let you run your pipeline against golden test sets and compare results across runs |
+
+Langfuse is an open-source platform that provides all of this. This project teaches you each feature through runnable demos.
+
+---
+
+## What You'll Learn
+
+This project is structured as a progressive tutorial. Each script builds on concepts from the previous one:
+
+| # | Script | What It Teaches | Why It Matters |
+|---|--------|----------------|----------------|
+| 0 | `00_setup.py` | Pull the Ollama model, verify connectivity | Ensures your local stack is healthy before you start |
+| 1 | `01_tracing_basics.py` | `@observe` decorator, nested spans, generation tracking | **Tracing is the foundation** — without it, you're flying blind. Every other feature builds on traces |
+| 2 | `02_prompt_management.py` | Create/version/fetch prompts, chat prompts, config | Prompts are your "source code" for LLM behavior. Managing them outside your codebase lets you iterate without redeploying |
+| 3 | `03_sessions_and_users.py` | Multi-turn sessions, user tracking | Real apps have conversations, not single requests. Sessions let you debug entire user journeys |
+| 4 | `04_datasets_and_experiments.py` | Golden test sets, experiment runs, comparisons | You need repeatable benchmarks to know if changes improve or degrade quality |
+| 5 | `05_scores_and_feedback.py` | Numeric/categorical/boolean scores, user feedback | Scores are how you quantify quality — from thumbs-up/down to detailed rubrics |
+| 6 | `06_llm_as_judge_evals.py` | LLM-as-a-Judge on relevance, conciseness, factuality | Human evaluation doesn't scale. Using an LLM to judge other LLM outputs lets you evaluate thousands of traces automatically |
+| 7 | `07_cost_tracking.py` | Token usage, model pricing, cost-per-user/feature | LLM calls cost money. Knowing where your budget goes lets you optimize (shorter prompts, smaller models, caching) |
+
+---
 
 ## Architecture
 
@@ -44,11 +68,17 @@ A complete, self-contained project to explore **every major Langfuse feature** u
 └────────┘ └──────┘ └────────┘ └───────┘
 ```
 
+**Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked.
+
+---
+
 ## Prerequisites
 
 - **Docker Desktop** (with at least **8 GB RAM** allocated, 12+ recommended)
 - **Python 3.10+**
 - ~5 GB disk space (Docker images + Ollama model)
+
+---
 
 ## Quick Start
 
@@ -73,7 +103,6 @@ source .venv/bin/activate  # Linux/Mac
 # .venv\Scripts\activate   # Windows
 
 pip install -r requirements.txt
-pip install python-dotenv
 ```
 
 ### 3. Run Setup (Pull Model + Verify)
@@ -84,7 +113,7 @@ python scripts/00_setup.py
 
 This pulls the `qwen3.5:4b` model into Ollama and verifies both Langfuse and Ollama are ready.
 
-### 4. Run the Demos
+### 4. Run the Demos (in order)
 
 ```bash
 python scripts/01_tracing_basics.py
@@ -103,55 +132,154 @@ Open **http://localhost:3000** in your browser.
 - **Email**: `admin@example.com`
 - **Password**: `admin123`
 
-## What to Look For in the UI
+---
 
-### After Demo 01 (Tracing)
-Navigate to **Traces**. You'll see 3 traces, each with nested spans:
-- `qa-pipeline` (root span)
-  - `retrieve-context` (child span)
-  - `generate-answer` (generation — shows model, tokens, I/O)
+## Deep Dive: What to Look For in the UI
 
-### After Demo 02 (Prompts)
-Navigate to **Prompts**. You'll see:
-- `summarizer` with 2 versions (v1=production, v2=staging)
-- `qa-assistant` as a chat prompt
-- Click a version to see the template, variables, and config
+### Demo 01 — Tracing Basics
 
-### After Demo 03 (Sessions)
-Navigate to **Sessions**. You'll see:
-- Two conversation sessions with threaded traces
-- Navigate to **Users** to see alice and bob
+**Navigate to: Traces**
 
-### After Demo 04 (Datasets)
-Navigate to **Datasets**. You'll see:
-- `qa-golden-set` with 5 test items
-- Each item has input, expected output, and linked experiment runs
+This is the most important demo. Tracing is the backbone of LLM observability — every other feature (scores, evals, cost tracking) attaches to traces.
 
-### After Demo 05 (Scores)
-Navigate to **Traces** and click any trace. The **Scores** tab shows:
-- `user-feedback` (numeric: 0 or 1)
-- `quality-label` (categorical: good/poor/excellent/fair)
-- `response-length` (numeric: 0-1)
-The **Dashboard** aggregates these.
+You'll see 3 traces, each with nested spans:
+- **`qa-pipeline`** (root span) — the overall pipeline execution
+  - **`retrieve-context`** (child span) — simulates a RAG retrieval step
+  - **`generate-answer`** (generation) — the actual LLM call
 
-### After Demo 06 (LLM-as-a-Judge)
-Navigate to **Traces** tagged `demo-llm-judge`. Each trace has:
-- The original generation span
-- Nested judge evaluation spans (one per dimension)
-- Scores for relevance, conciseness, and (where applicable) factuality
+**What to notice:**
+- Click a trace to see the **waterfall view** — this shows timing and hierarchy, just like browser DevTools for network requests
+- Click the `generate-answer` generation to see the exact **input prompt** and **output completion** — this is how you debug "why did the model say that?"
+- Check the **metadata** panel — it shows custom data you attached (pipeline version, provider)
+- Look at **token counts** on the generation — this is where cost visibility starts
 
-### After Demo 07 (Cost Tracking)
-Navigate to **Dashboard**. You'll see:
-- Cost and token usage over time
-- Filter by user or tag to compare costs
-- Each trace in the list shows token count and estimated cost
+**Key concept:** The `@observe` decorator automatically creates spans. Nesting decorated functions creates parent-child relationships. You get a full execution trace without manual instrumentation.
+
+---
+
+### Demo 02 — Prompt Management
+
+**Navigate to: Prompts**
+
+In production, prompts change far more often than code. Prompt management lets product teams, prompt engineers, and developers iterate on prompts independently.
+
+You'll see:
+- **`summarizer`** with 2 versions — v1 is labeled `production`, v2 is `staging`
+- **`qa-assistant`** as a chat prompt (system + user message template)
+
+**What to notice:**
+- Each version has a **label** (`production`, `staging`, `latest`) — your code fetches by label, not version number, so you can promote a new version without changing code
+- The **config** field stores model parameters (temperature, max_tokens) alongside the prompt — keeping prompt + config together prevents drift
+- Click **Linked Generations** on a prompt version to see which traces used it — this is how you track "which prompt version produced this output?"
+
+**Key concept:** Prompts are versioned and labeled. Your code says `get_prompt("summarizer", label="production")`. To roll out a new prompt, you create a new version and move the `production` label — zero code changes.
+
+---
+
+### Demo 03 — Sessions & Users
+
+**Navigate to: Sessions, then Users**
+
+Single-request tracing is useful, but real applications have multi-turn conversations. Sessions group related traces together.
+
+You'll see:
+- **Two conversation sessions** — each with multiple back-and-forth traces threaded together
+- **Users tab** shows `alice` and `bob` with their respective trace histories
+
+**What to notice:**
+- Click a session to see the full conversation flow — traces are ordered chronologically
+- The **Users** view aggregates all traces by user — useful for investigating "user X reported a problem, what happened?"
+- Session + User tracking enables per-user analytics: response times, error rates, costs
+
+**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are set as metadata on the trace.
+
+---
+
+### Demo 04 — Datasets & Experiments
+
+**Navigate to: Datasets**
+
+How do you know if a prompt change actually improves quality? You need a benchmark. Datasets are curated sets of inputs with expected outputs — your "golden test set."
+
+You'll see:
+- **`qa-golden-set`** with 5 test items
+- Each item has an **input** (question), **expected output** (reference answer), and linked **experiment runs**
+
+**What to notice:**
+- Click an item to see its **linked runs** — each run captures what your pipeline produced for that input
+- Compare runs side-by-side: did changing the prompt or model improve the answer?
+- This is the foundation for **regression testing** your LLM app — run experiments before and after changes
+
+**Key concept:** Datasets + Experiments give you repeatable evaluation. Instead of manually checking outputs, you run your pipeline against a fixed set of inputs and compare results systematically.
+
+---
+
+### Demo 05 — Scores & Feedback
+
+**Navigate to: Traces (click any trace, check the Scores tab)**
+
+Scores are how you attach quality signals to traces. They come from three sources: user feedback (thumbs up/down), programmatic checks (response length, format validation), and human review.
+
+You'll see scores of different types:
+- **`user-feedback`** — numeric (0 or 1), simulating thumbs up/down
+- **`quality-label`** — categorical (good / poor / excellent / fair)
+- **`response-length`** — numeric (0-1), a programmatic quality heuristic
+
+**What to notice:**
+- Go to the **Dashboard** — scores are aggregated into charts, showing quality trends over time
+- Filter traces by score value to find problematic outputs (e.g., all traces where `user-feedback = 0`)
+- Scores can be attached at the **trace level** (overall quality) or **observation level** (quality of a specific step)
+
+**Key concept:** Scores turn qualitative judgments ("this answer is bad") into quantitative data you can track, alert on, and optimize against.
+
+---
+
+### Demo 06 — LLM-as-a-Judge Evaluations
+
+**Navigate to: Traces (look for traces with metadata tag `demo-llm-judge`)**
+
+Human evaluation doesn't scale. If you have 10,000 traces per day, you can't manually review them all. LLM-as-a-Judge uses a (typically stronger) LLM to evaluate outputs across dimensions like relevance, conciseness, and factuality.
+
+Each trace has:
+- The **original generation** span (the answer your app produced)
+- **Nested judge spans** (one per evaluation dimension)
+- **Scores** for relevance, conciseness, and (where applicable) factuality
+
+**What to notice:**
+- Click a judge span to see the **evaluation prompt** — the rubric the judge LLM uses
+- Compare scores across traces — which questions does your pipeline handle well vs. poorly?
+- The judge produces both a **numeric score** and a **reasoning** — the reasoning helps you understand *why* the score is low
+
+**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day. In production Langfuse, you can also configure evaluators directly in the UI (Settings > Evaluators).
+
+---
+
+### Demo 07 — Cost Tracking
+
+**Navigate to: Dashboard**
+
+LLM API calls have real costs. Without tracking, you won't know which features, users, or prompts are consuming your budget until you get the bill.
+
+You'll see:
+- **Cost and token usage over time** — charts on the dashboard
+- Per-trace cost breakdowns (input tokens, output tokens, estimated cost)
+- Filtering by user or metadata tags to compare costs across features
+
+**What to notice:**
+- Each generation shows **input tokens** and **output tokens** separately — input tokens are often the bigger cost driver (long system prompts, RAG context)
+- The **model definition** (created in the script) maps token counts to dollar amounts
+- Filter by user to answer: "Which users are costing us the most?" Filter by tag to answer: "Which feature is the most expensive?"
+
+**Key concept:** Cost tracking turns "we spent $X on OpenAI this month" into "feature A costs $Y per request for user segment Z." This drives optimization decisions: shorter prompts, caching, model downsizing.
+
+---
 
 ## Setting Up UI-Based LLM-as-a-Judge Evaluators
 
 The SDK approach (Demo 06) gives you full control. To use the built-in evaluator UI:
 
 1. **Add Ollama as an LLM Provider**:
-   - Go to **Settings** → **LLM API Keys**
+   - Go to **Settings** > **LLM API Keys**
    - Click **Add**
    - Provider: `OpenAI`
    - Base URL: `http://ollama:11434/v1` (use the Docker network name)
@@ -159,12 +287,14 @@ The SDK approach (Demo 06) gives you full control. To use the built-in evaluator
    - Save
 
 2. **Create an Evaluator**:
-   - Go to **Evaluators** → **Create**
+   - Go to **Evaluators** > **Create**
    - Select **LLM-as-a-Judge**
    - Choose your template (or create a custom one)
    - Select the Ollama model you added
    - Configure which traces to evaluate (filter by tags, etc.)
    - Save — Langfuse will run evaluations asynchronously via the Worker
+
+---
 
 ## Choosing a Different Model
 
@@ -181,11 +311,13 @@ OLLAMA_MODEL=qwen2.5:0.5b
 OLLAMA_MODEL=llama3.2:3b
 OLLAMA_MODEL=mistral:7b
 
-# With GPU support (uncomment GPU section in docker-compose.yml)
+# With GPU support (enable GPU section in docker-compose.yml)
 OLLAMA_MODEL=llama3.1:8b
 ```
 
 Then re-run `python scripts/00_setup.py` to pull the new model.
+
+---
 
 ## Cleanup
 
@@ -200,6 +332,8 @@ docker compose down -v
 docker volume rm langfuse-hello-world_ollama_data
 ```
 
+---
+
 ## Troubleshooting
 
 | Issue | Solution |
@@ -210,6 +344,8 @@ docker volume rm langfuse-hello-world_ollama_data
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
+
+---
 
 ## References
 

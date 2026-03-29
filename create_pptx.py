@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""Generate the Langfuse Hello World workshop presentation."""
+
+from pptx import Presentation
+from pptx.util import Inches, Pt, Emu
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+
+prs = Presentation()
+prs.slide_width = Inches(13.333)
+prs.slide_height = Inches(7.5)
+
+# -- Color palette --
+BG_DARK = RGBColor(0x1A, 0x1A, 0x2E)
+BG_CARD = RGBColor(0x25, 0x25, 0x40)
+ACCENT = RGBColor(0x6C, 0x5C, 0xE7)
+ACCENT_LIGHT = RGBColor(0xA2, 0x9B, 0xFE)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+GRAY = RGBColor(0xB0, 0xB0, 0xC0)
+GREEN = RGBColor(0x00, 0xD2, 0xB4)
+ORANGE = RGBColor(0xFD, 0x79, 0x44)
+YELLOW = RGBColor(0xFD, 0xCB, 0x6E)
+
+
+def add_bg(slide):
+    """Fill the slide background with BG_DARK."""
+    bg = slide.background
+    fill = bg.fill
+    fill.solid()
+    fill.fore_color.rgb = BG_DARK
+
+
+def add_text_box(slide, left, top, width, height, text, font_size=18,
+                 color=WHITE, bold=False, alignment=PP_ALIGN.LEFT, font_name="Segoe UI"):
+    txBox = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+    tf = txBox.text_frame
+    tf.word_wrap = True
+    p = tf.paragraphs[0]
+    p.text = text
+    p.font.size = Pt(font_size)
+    p.font.color.rgb = color
+    p.font.bold = bold
+    p.font.name = font_name
+    p.alignment = alignment
+    return tf
+
+
+def add_bullet_slide(slide, left, top, width, height, items, font_size=18,
+                     color=WHITE, bullet_color=ACCENT_LIGHT):
+    txBox = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
+    tf = txBox.text_frame
+    tf.word_wrap = True
+    for i, item in enumerate(items):
+        if i == 0:
+            p = tf.paragraphs[0]
+        else:
+            p = tf.add_paragraph()
+        p.text = item
+        p.font.size = Pt(font_size)
+        p.font.color.rgb = color
+        p.font.name = "Segoe UI"
+        p.space_after = Pt(8)
+        p.level = 0
+    return tf
+
+
+def add_card(slide, left, top, width, height, color=BG_CARD):
+    shape = slide.shapes.add_shape(
+        1, Inches(left), Inches(top), Inches(width), Inches(height)  # 1 = rectangle
+    )
+    shape.fill.solid()
+    shape.fill.fore_color.rgb = color
+    shape.line.fill.background()
+    shape.shadow.inherit = False
+    return shape
+
+
+# ==========================================================================
+# SLIDE 1 — Title
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])  # blank
+add_bg(slide)
+add_text_box(slide, 1, 1.5, 11.3, 1.2, "Langfuse v3 Hello World", 44, WHITE, True, PP_ALIGN.CENTER)
+add_text_box(slide, 1, 2.8, 11.3, 0.8, "A Hands-On Workshop for LLM Observability", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
+add_text_box(slide, 1, 4.2, 11.3, 0.6, "100% local  |  Docker + Ollama  |  No cloud accounts  |  No costs", 18, GRAY, False, PP_ALIGN.CENTER)
+add_text_box(slide, 1, 5.5, 11.3, 0.6, "http://localhost:3000", 20, GREEN, False, PP_ALIGN.CENTER)
+
+# ==========================================================================
+# SLIDE 2 — Why LLM Observability?
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.5, 11.7, 0.8, "Why LLM Observability Matters", 36, WHITE, True)
+
+problems = [
+    ("Non-deterministic outputs", "The same prompt can produce different answers every time"),
+    ("Debugging is hard", "You can't set breakpoints inside a model — you need to see what went in and out"),
+    ("Costs are opaque", "Without tracking, you don't know where your budget goes until the bill arrives"),
+    ("Quality is subjective", 'You can\'t "assert response == expected" — you need richer evaluation'),
+    ("Prompts change constantly", "Prompt iterations happen faster than code deploys"),
+]
+
+for i, (title, desc) in enumerate(problems):
+    y = 1.6 + i * 1.05
+    add_card(slide, 0.8, y, 11.7, 0.9)
+    add_text_box(slide, 1.1, y + 0.05, 3.5, 0.4, title, 18, ORANGE, True)
+    add_text_box(slide, 4.6, y + 0.05, 7.6, 0.8, desc, 16, GRAY)
+
+# ==========================================================================
+# SLIDE 3 — What Langfuse Provides
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.5, 11.7, 0.8, "Langfuse: The LLM Engineering Platform", 36, WHITE, True)
+
+features = [
+    ("Tracing", "Full execution traces with nested spans, inputs/outputs, timing", GREEN),
+    ("Prompt Management", "Version, label, and deploy prompts without code changes", ACCENT_LIGHT),
+    ("Sessions & Users", "Group traces into conversations, track per-user behavior", YELLOW),
+    ("Datasets & Experiments", "Golden test sets for repeatable benchmarks", ORANGE),
+    ("Scores & Feedback", "Attach quality signals: user feedback, programmatic checks", GREEN),
+    ("LLM-as-a-Judge", "Automated evaluation at scale using rubric-based LLM judges", ACCENT_LIGHT),
+    ("Cost Tracking", "Token usage and spend per user, feature, or model", YELLOW),
+]
+
+for i, (title, desc, color) in enumerate(features):
+    y = 1.5 + i * 0.8
+    add_text_box(slide, 1.0, y, 3.0, 0.4, title, 20, color, True)
+    add_text_box(slide, 4.2, y, 8.3, 0.5, desc, 16, GRAY)
+
+# ==========================================================================
+# SLIDE 4 — Architecture
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.5, 11.7, 0.8, "Architecture Overview", 36, WHITE, True)
+
+# Python scripts box
+add_card(slide, 1.5, 1.5, 10.3, 1.0, RGBColor(0x30, 0x30, 0x55))
+add_text_box(slide, 1.7, 1.55, 10, 0.5, "Your Python Scripts", 20, WHITE, True, PP_ALIGN.CENTER)
+add_text_box(slide, 1.7, 1.95, 10, 0.4, "langfuse SDK  +  OpenAI-compatible client  +  Ollama", 14, GRAY, False, PP_ALIGN.CENTER)
+
+# Langfuse + Ollama
+add_card(slide, 1.5, 2.9, 4.8, 1.0, RGBColor(0x40, 0x30, 0x70))
+add_text_box(slide, 1.7, 2.95, 4.4, 0.5, "Langfuse Web  :3000", 18, ACCENT_LIGHT, True, PP_ALIGN.CENTER)
+add_text_box(slide, 1.7, 3.35, 4.4, 0.4, "UI + API", 14, GRAY, False, PP_ALIGN.CENTER)
+
+add_card(slide, 7.0, 2.9, 4.8, 1.0, RGBColor(0x30, 0x45, 0x30))
+add_text_box(slide, 7.2, 2.95, 4.4, 0.5, "Ollama  :11434", 18, GREEN, True, PP_ALIGN.CENTER)
+add_text_box(slide, 7.2, 3.35, 4.4, 0.4, "Local LLM Server", 14, GRAY, False, PP_ALIGN.CENTER)
+
+# Worker
+add_card(slide, 1.5, 4.3, 4.8, 0.8, RGBColor(0x35, 0x35, 0x50))
+add_text_box(slide, 1.7, 4.35, 4.4, 0.5, "Langfuse Worker", 16, ACCENT_LIGHT, True, PP_ALIGN.CENTER)
+add_text_box(slide, 1.7, 4.65, 4.4, 0.4, "Async event processing", 13, GRAY, False, PP_ALIGN.CENTER)
+
+# Infrastructure
+infra = [
+    ("Postgres", ":5432", "Config & users"),
+    ("Redis", ":6380", "Cache & queues"),
+    ("ClickHouse", ":8123", "Trace analytics"),
+    ("MinIO", ":9090", "Blob storage (S3)"),
+]
+for i, (name, port, desc) in enumerate(infra):
+    x = 1.0 + i * 3.05
+    add_card(slide, x, 5.5, 2.8, 1.2, RGBColor(0x2A, 0x2A, 0x45))
+    add_text_box(slide, x + 0.1, 5.55, 2.6, 0.4, f"{name}  {port}", 15, WHITE, True, PP_ALIGN.CENTER)
+    add_text_box(slide, x + 0.1, 5.9, 2.6, 0.6, desc, 13, GRAY, False, PP_ALIGN.CENTER)
+
+# ==========================================================================
+# SLIDE 5 — Demo 01: Tracing
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 01: Tracing Basics", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "The foundation — every other feature builds on traces", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "What the code does:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
+    "  @observe decorator wraps functions into spans",
+    "  Nested calls create parent-child relationships",
+    "  LLM calls are tracked as 'generations'",
+    "  Inputs, outputs, tokens, and timing are captured",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "What to look for in the UI:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
+    "  Traces > click a trace > waterfall view",
+    "  See the full execution: retrieve > generate",
+    "  Click a generation to see exact prompt + response",
+    "  Check token counts on each generation",
+    "  Metadata panel shows custom annotations",
+], 16, GRAY)
+
+add_card(slide, 0.8, 4.8, 11.7, 1.8, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 4.9, 11, 0.4, "Key Insight", 20, GREEN, True)
+add_text_box(slide, 1.1, 5.3, 11, 1.2,
+             "Tracing answers the #1 debugging question: \"What did the model actually see, and what did it return?\" "
+             "Without traces, you're guessing. With traces, you have the full picture — every prompt, every response, "
+             "every step in the pipeline.", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 6 — Demo 02: Prompt Management
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 02: Prompt Management", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Prompts are your LLM's source code — manage them accordingly", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "How it works:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
+    "  Create prompts with variables: {{topic}}",
+    "  Version them: v1 (production), v2 (staging)",
+    "  Fetch by label, not version number",
+    "  Config (temperature, model) lives with the prompt",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Why it matters:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 2.5, [
+    "  Iterate on prompts without redeploying code",
+    "  A/B test prompt versions with labels",
+    "  Track which prompt version produced which output",
+    "  Rollback instantly by moving the label",
+], 16, GRAY)
+
+add_card(slide, 0.8, 4.5, 11.7, 2.0, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 1.1, 4.6, 11, 0.4, "The Workflow", 20, ACCENT_LIGHT, True)
+add_text_box(slide, 1.1, 5.1, 11, 1.2,
+             "1. Create prompt v1, label it 'production'\n"
+             "2. Code fetches get_prompt('summarizer', label='production')\n"
+             "3. Create prompt v2 with improvements, label it 'staging'\n"
+             "4. Test v2, then move 'production' label to v2 — zero code changes", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 7 — Demo 03: Sessions & Users
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 03: Sessions & Users", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Real apps have conversations, not isolated requests", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "Sessions:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 2, [
+    "  Group related traces into a conversation",
+    "  See the full user journey, not just one turn",
+    "  Debug multi-turn context issues",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Users:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 2, [
+    "  Track per-user behavior and costs",
+    "  Investigate issues: \"User X had a problem\"",
+    "  Aggregate metrics by user segment",
+], 16, GRAY)
+
+add_card(slide, 0.8, 4.3, 11.7, 1.5, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 4.4, 11, 0.4, "Key Insight", 20, GREEN, True)
+add_text_box(slide, 1.1, 4.85, 11, 1.0,
+             "session_id and user_id transform Langfuse from a debugging tool into a product analytics platform. "
+             "You can answer: \"What did this user experience?\" and \"How does usage differ across user segments?\"", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 8 — Demo 04: Datasets & Experiments
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 04: Datasets & Experiments", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Repeatable benchmarks — know if your changes help or hurt", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 11.7, 0.5, "The Problem:", 22, ORANGE, True)
+add_text_box(slide, 0.8, 2.1, 11.7, 0.5,
+             "You changed a prompt. Quality seems better on a few test queries. But is it actually better across the board?",
+             16, GRAY)
+
+add_text_box(slide, 0.8, 2.9, 5.5, 0.5, "The Solution:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 3.4, 5.5, 2.5, [
+    "  Create a golden dataset: inputs + expected outputs",
+    "  Run experiments: pipeline against the dataset",
+    "  Compare runs: which version performs better?",
+    "  Track regression: catch quality drops before prod",
+], 16, GRAY)
+
+add_text_box(slide, 7, 2.9, 5.5, 0.5, "In the UI:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 3.4, 5.8, 2.5, [
+    "  Datasets > qa-golden-set > 5 test items",
+    "  Each item links to experiment runs",
+    "  Side-by-side comparison of outputs",
+    "  Foundation for CI/CD quality gates",
+], 16, GRAY)
+
+# ==========================================================================
+# SLIDE 9 — Demo 05: Scores & Feedback
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 05: Scores & Feedback", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Quantify quality — from user thumbs-up to detailed rubrics", 18, ACCENT_LIGHT)
+
+# Score types
+types = [
+    ("Numeric", "0-1 scale (e.g., user satisfaction)", "user-feedback: 0 or 1"),
+    ("Categorical", "Labels (e.g., quality tiers)", "quality-label: good / poor / excellent"),
+    ("Boolean", "Pass/fail checks", "format-valid: true / false"),
+    ("Programmatic", "Computed from output", "response-length: normalized 0-1"),
+]
+
+for i, (stype, desc, example) in enumerate(types):
+    y = 1.6 + i * 1.15
+    add_card(slide, 0.8, y, 11.7, 1.0)
+    add_text_box(slide, 1.1, y + 0.05, 2.5, 0.4, stype, 20, YELLOW, True)
+    add_text_box(slide, 3.8, y + 0.05, 4.0, 0.4, desc, 16, GRAY)
+    add_text_box(slide, 8.0, y + 0.05, 4.2, 0.4, example, 14, ACCENT_LIGHT)
+
+add_card(slide, 0.8, 6.0, 11.7, 1.0, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 6.1, 11, 0.4, "Key Insight", 20, GREEN, True)
+add_text_box(slide, 1.1, 6.5, 11, 0.5,
+             "Scores turn subjective quality into data you can track, alert on, and optimize against.", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 10 — Demo 06: LLM-as-a-Judge
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 06: LLM-as-a-Judge", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Automated evaluation at scale — because humans don't scale", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "How it works:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 3, [
+    "  1. Your app generates an answer",
+    "  2. A judge LLM evaluates the answer",
+    "  3. The judge uses rubrics you define",
+    "  4. Scores + reasoning are attached to the trace",
+    "  5. Works across multiple dimensions",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Evaluation dimensions:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 3, [
+    "  Relevance — Does it answer the question?",
+    "  Conciseness — Is it appropriately brief?",
+    "  Factuality — Is it accurate vs. reference?",
+    "  (Define your own dimensions & rubrics)",
+], 16, GRAY)
+
+add_card(slide, 0.8, 5.2, 11.7, 1.8, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 1.1, 5.3, 11, 0.4, "When to Use", 20, ACCENT_LIGHT, True)
+add_text_box(slide, 1.1, 5.75, 11, 1.2,
+             "Human review: 10-100 traces/day (gold standard, doesn't scale)\n"
+             "LLM-as-a-Judge: 1,000-100,000 traces/day (automated, consistent, cheaper)\n"
+             "Best practice: use human review to validate your judge, then scale with LLM-as-a-Judge.", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 11 — Demo 07: Cost Tracking
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Demo 07: Cost Tracking", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5, "Turn \"we spent $X this month\" into actionable cost intelligence", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "What you can track:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
+    "  Input tokens vs. output tokens per call",
+    "  Cost per user / per feature / per model",
+    "  Trends over time (is cost growing?)",
+    "  Custom model pricing definitions",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Optimization levers:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 2.5, [
+    "  Shorten system prompts (biggest cost driver)",
+    "  Cache frequent identical requests",
+    "  Use smaller models for simpler tasks",
+    "  Set per-user or per-feature budgets",
+], 16, GRAY)
+
+add_card(slide, 0.8, 4.8, 11.7, 1.5, RGBColor(0x30, 0x25, 0x15))
+add_text_box(slide, 1.1, 4.9, 11, 0.4, "Real-World Impact", 20, ORANGE, True)
+add_text_box(slide, 1.1, 5.35, 11, 1.0,
+             "Teams that track LLM costs typically find 30-60% of spend is avoidable: "
+             "over-long prompts, redundant calls, expensive models used for simple tasks. "
+             "You can't optimize what you don't measure.", 16, WHITE)
+
+# ==========================================================================
+# SLIDE 12 — Quick Start Summary
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Quick Start", 36, WHITE, True)
+
+steps = [
+    ("1", "docker compose up -d", "Start the full stack"),
+    ("2", "pip install -r requirements.txt", "Install Python dependencies"),
+    ("3", "python scripts/00_setup.py", "Pull model + verify connectivity"),
+    ("4", "python scripts/01_tracing_basics.py", "Run first demo"),
+    ("5", "Open http://localhost:3000", "Explore the Langfuse UI"),
+]
+
+for i, (num, cmd, desc) in enumerate(steps):
+    y = 1.3 + i * 1.1
+    add_card(slide, 0.8, y, 11.7, 0.95)
+    add_text_box(slide, 1.1, y + 0.1, 0.6, 0.5, num, 28, ACCENT, True, PP_ALIGN.CENTER)
+    add_text_box(slide, 1.8, y + 0.05, 5.5, 0.5, cmd, 18, GREEN, True)
+    add_text_box(slide, 1.8, y + 0.45, 5.5, 0.4, desc, 14, GRAY)
+
+add_text_box(slide, 0.8, 6.8, 11.7, 0.5,
+             "Login:  admin@example.com  /  admin123", 18, YELLOW, False, PP_ALIGN.CENTER)
+
+# ==========================================================================
+# SLIDE 13 — Recap / Key Takeaways
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Key Takeaways", 36, WHITE, True)
+
+takeaways = [
+    "Tracing is the foundation — every feature (scores, evals, cost) attaches to traces",
+    "Manage prompts like code: version, label, deploy independently from your application",
+    "Datasets + Experiments give you repeatable benchmarks for regression testing",
+    "Scores quantify quality; LLM-as-a-Judge scales evaluation to thousands of traces/day",
+    "Cost tracking turns opaque LLM spend into actionable per-feature, per-user intelligence",
+    "Langfuse is open-source and self-hostable — full control over your observability data",
+]
+
+for i, t in enumerate(takeaways):
+    y = 1.3 + i * 0.95
+    add_card(slide, 0.8, y, 11.7, 0.8)
+    add_text_box(slide, 1.1, y + 0.1, 0.5, 0.5, str(i + 1), 22, ACCENT_LIGHT, True, PP_ALIGN.CENTER)
+    add_text_box(slide, 1.7, y + 0.1, 10.5, 0.6, t, 17, WHITE)
+
+# ==========================================================================
+# SLIDE 14 — References
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.5, 11.7, 0.7, "References & Next Steps", 36, WHITE, True)
+
+refs = [
+    ("Langfuse Docs", "langfuse.com/docs"),
+    ("Langfuse Self-Hosting", "langfuse.com/self-hosting"),
+    ("Langfuse Python SDK v3", "langfuse.com/docs/observability/sdk/overview"),
+    ("Ollama Model Library", "ollama.com/library"),
+    ("Langfuse GitHub", "github.com/langfuse/langfuse"),
+]
+
+for i, (name, url) in enumerate(refs):
+    y = 1.5 + i * 0.8
+    add_text_box(slide, 1.5, y, 4, 0.4, name, 20, ACCENT_LIGHT, True)
+    add_text_box(slide, 5.5, y, 7, 0.4, url, 18, GRAY)
+
+add_text_box(slide, 0.8, 6.2, 11.7, 0.5, "Happy tracing!", 28, GREEN, False, PP_ALIGN.CENTER)
+
+# ==========================================================================
+# Save
+# ==========================================================================
+out_path = "langfuse-hello-world-workshop.pptx"
+prs.save(out_path)
+print(f"Presentation saved to: {out_path}")

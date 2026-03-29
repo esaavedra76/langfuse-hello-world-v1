@@ -17,7 +17,16 @@
       "Bash(.venv/Scripts/python.exe -c \":*)",
       "Bash(.venv/Scripts/python.exe -c \"\nimport langfuse\nprint\\(hasattr\\(langfuse.Langfuse, 'start_as_current_span'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'start_as_current_generation'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'create_trace_id'\\)\\)\nprint\\(hasattr\\(langfuse.Langfuse, 'score_current_trace'\\)\\)\n\" 2>&1)",
       "Bash(.venv/Scripts/python.exe -c \"\nfrom langfuse._client.span import LangfuseSpan, LangfuseGeneration\nprint\\('span update:', hasattr\\(LangfuseSpan, 'update'\\)\\)\nprint\\('gen update:', hasattr\\(LangfuseGeneration, 'update'\\)\\)\n\" 2>&1)",
-      "Bash(docker exec:*)"
+      "Bash(docker exec:*)",
+      "Bash(.venv/Scripts/python.exe -c \"import pptx; print\\(pptx.__version__\\)\" 2>&1)",
+      "Bash(.venv/Scripts/pip.exe install:*)",
+      "Bash(.venv/Scripts/pip install:*)",
+      "Bash(ls .venv/Scripts/pip*)",
+      "Bash(ls .venv/bin/pip*)",
+      "Bash(.venv/Scripts/python.exe -m pip install python-pptx)",
+      "Bash(pip install:*)",
+      "Bash(python:*)",
+      "Bash(\"C:\\\\Users\\\\saave\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python313\\\\python.exe\" create_pptx.py 2>&1)"
     ]
   }
 }
