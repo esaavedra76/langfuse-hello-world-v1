@@ -388,7 +388,7 @@ add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Quick Start", 36, WHITE, True)
 
 steps = [
     ("1", "docker compose up -d", "Start the full stack"),
-    ("2", "pip install -r requirements.txt", "Install Python dependencies"),
+    ("2", "uv sync", "Install Python dependencies (creates .venv automatically)"),
     ("3", "python scripts/00_setup.py", "Pull model + verify connectivity"),
     ("4", "python scripts/01_tracing_basics.py", "Run first demo"),
     ("5", "Open http://localhost:3000", "Explore the Langfuse UI (Tracing, Dashboards, Prompts, ...)"),

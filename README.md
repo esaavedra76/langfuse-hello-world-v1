@@ -97,13 +97,10 @@ docker compose logs -f langfuse-web
 ### 2. Install Python Dependencies
 
 ```bash
-# Create a virtual environment (recommended)
-python -m venv .venv
-source .venv/bin/activate  # Linux/Mac
-# .venv\Scripts\activate   # Windows
-
-pip install -r requirements.txt
+uv sync
 ```
+
+This creates a `.venv` and installs all dependencies from `pyproject.toml`. If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
 
 ### 3. Run Setup (Pull Model + Verify)
 
