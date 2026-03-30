@@ -261,7 +261,102 @@ langfuse.api.score.create(name="label", string_value="good", data_type="CATEGORI
 langfuse.create_score(name="label", value="good", data_type="CATEGORICAL", ...)
 ```
 
-### 5f. Available methods quick reference (SDK v3)
+### 5f. `session_id`, `user_id`, and `tags` are trace-level properties — not settable via spans
+
+**Symptom:** Sessions and Users views in Langfuse UI are empty, even though your code sets `session_id` and `user_id`.
+
+**Root cause:** `session_id`, `user_id`, and `tags` are properties of the **trace**, not of individual spans or generations. The `@observe` decorator creates traces automatically but does not expose these properties. Putting them in `metadata` makes them searchable but does **not** populate the Sessions or Users views.
+
+**Fix:** Use the ingestion API to patch the trace with these properties:
+```python
+import uuid
+from datetime import datetime, timezone
+from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+
+@observe(name="my-function")
+def my_function(session_id: str, user_id: str):
+    trace_id = langfuse.get_current_trace_id()
+    langfuse.api.ingestion.batch(batch=[
+        IngestionEvent_TraceCreate(
+            id=str(uuid.uuid4()),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            body=TraceBody(
+                id=trace_id,
+                session_id=session_id,
+                user_id=user_id,
+                tags=["my-tag"],
+            ),
+        ),
+    ])
+    # ... rest of function
+```
+
+**Note:** The `IngestionEvent_TraceCreate` requires its own `id` (a random UUID for the event itself, not the trace) and a `timestamp` as an ISO string. The `TraceBody.id` must match the current trace ID.
+
+### 5g. Prompt linking requires `prompt=` parameter and `as_type="generation"`
+
+**Symptom:** "Linked Generations" in the Prompts UI is empty, even though your code fetches and uses prompts.
+
+**Root cause:** Two things must be true for Langfuse to link a generation to a prompt:
+1. The `@observe` decorator must have `as_type="generation"` — without it, a span is created and `update_current_generation()` silently does nothing
+2. The `prompt` object must be passed to `update_current_generation(prompt=prompt)` — storing the prompt name/version in metadata is not enough
+
+**Fix:**
+```python
+@observe(name="summarize", as_type="generation")  # must be "generation"
+def summarize(text: str) -> str:
+    prompt = langfuse.get_prompt("summarizer", label="production")
+    compiled = prompt.compile(text=text)
+
+    langfuse.update_current_generation(
+        model=MODEL,
+        input=compiled,
+        prompt=prompt,  # <-- this creates the link
+    )
+    # ... call LLM, update output, return
+```
+
+### 5h. `get_current_trace_id()` returns `None` outside `@observe` context
+
+**Symptom:** `trace_id` is `None` when calling `get_current_trace_id()` after a decorated function returns.
+
+**Root cause:** The trace context is scoped to the `@observe` decorator. Once the function returns, the context is closed.
+
+**Fix:** Capture the trace ID **inside** the decorated function and return it:
+```python
+@observe(name="my-pipeline")
+def my_pipeline(question: str) -> tuple[str, str]:
+    trace_id = langfuse.get_current_trace_id()  # valid here
+    answer = do_work(question)
+    return answer, trace_id  # return it for use outside
+
+answer, trace_id = my_pipeline("What is X?")
+# trace_id is valid here because we captured it inside
+```
+
+### 5i. Dataset experiment runs require explicit linking
+
+**Symptom:** Datasets > Runs shows run names but no linked items or traces.
+
+**Root cause:** Running your pipeline against dataset items does not automatically link the traces to the dataset. You must explicitly call `api.dataset_run_items.create()` to connect each trace to its dataset item.
+
+**Fix:**
+```python
+items = langfuse.api.dataset_items.list(dataset_name="my-dataset").data
+
+for item in items:
+    answer, trace_id = my_pipeline(item.input["question"])
+    langfuse.flush()  # ensure trace is persisted
+
+    # Link the trace to the dataset item
+    langfuse.api.dataset_run_items.create(
+        run_name="experiment-v1",
+        dataset_item_id=item.id,
+        trace_id=trace_id,
+    )
+```
+
+### 5j. Available methods quick reference (SDK v3)
 
 | Method | Purpose |
 |--------|---------|
@@ -276,6 +371,8 @@ langfuse.create_score(name="label", value="good", data_type="CATEGORICAL", ...)
 | `langfuse.create_trace_id(seed=...)` | Create a deterministic trace ID |
 | `langfuse.api.prompts.create(request=...)` | Create a prompt (requires `CreateTextPromptRequest` or `CreateChatPromptRequest`) |
 | `langfuse.get_prompt(name, label=...)` | Fetch a prompt by name and label |
+| `langfuse.api.ingestion.batch(batch=[...])` | Send trace updates (session_id, user_id, tags) via `IngestionEvent_TraceCreate` |
+| `langfuse.api.dataset_run_items.create(...)` | Link a trace to a dataset item as an experiment run |
 | `langfuse.flush()` | Force-send all pending events |
 
 ---

@@ -191,7 +191,7 @@ You'll see:
 - The **Users** view aggregates all traces by user — useful for investigating "user X reported a problem, what happened?"
 - Session + User tracking enables per-user analytics: response times, error rates, costs
 
-**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are set as metadata on the trace.
+**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are trace-level properties set via the ingestion API (the `@observe` decorator does not expose them directly).
 
 ---
 
