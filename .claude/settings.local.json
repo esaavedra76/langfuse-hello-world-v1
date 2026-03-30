@@ -63,7 +63,9 @@
       "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nfrom langfuse import get_client\nclient = get_client\\(\\)\n\nds = client.api.datasets.get\\(dataset_name='qa-golden-set'\\)\nprint\\(f'Dataset ID: {ds.id}'\\)\n\nitems = client.api.dataset_run_items.list\\(dataset_id=ds.id, run_name='low-temp-v1'\\)\nprint\\(f'low-temp-v1 run items: {len\\(items.data\\)}'\\)\nfor ri in items.data[:3]:\n    print\\(f'  dataset_item_id={ri.dataset_item_id}  trace_id={ri.trace_id}'\\)\n\" 2>&1)",
       "Bash(.venv/Scripts/python.exe scripts/05_scores_and_feedback.py 2>&1)",
       "Bash(.venv/Scripts/python.exe scripts/06_llm_as_judge_evals.py 2>&1)",
-      "WebFetch(domain:ollama.com)"
+      "WebFetch(domain:ollama.com)",
+      "Bash(mv \".claude/skills/langfuse-setup/SKILL.md\" \"docs/.claude/skills/langfuse-setup/SKILL.md\")",
+      "Bash(rm -rf \".claude/skills/langfuse-setup\")"
     ]
   }
 }
