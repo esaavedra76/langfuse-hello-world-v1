@@ -226,9 +226,10 @@ You'll see scores of different types:
 - **`response-length`** — numeric (0-1), a programmatic quality heuristic
 
 **What to notice:**
-- Go to **Dashboards** (sidebar) — scores are aggregated into charts, showing quality trends over time
-- Go to **Scores** (sidebar) to see all scores in a table, or filter traces in **Tracing** by score value to find problematic outputs
-- Scores can be attached at the **trace level** (overall quality) or **observation level** (quality of a specific step)
+- Go to **Scores** (sidebar) to see all scores in a table — this is the primary view for browsing scores
+- In **Tracing** (sidebar), click any `scored-pipeline` trace, then the **Scores** tab to see scores attached to that specific trace
+- In **Tracing**, you can also filter by score name/value to find problematic outputs (e.g., all traces where `user-feedback = 0`)
+- Note: the **Dashboards** page shows aggregated metrics (cost, latency, trace count) but does not display score charts by default — use **Scores** (sidebar) for score-specific views
 
 **Key concept:** Scores turn qualitative judgments ("this answer is bad") into quantitative data you can track, alert on, and optimize against.
 
