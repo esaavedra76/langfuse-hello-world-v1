@@ -1,4 +1,4 @@
-# Langfuse v3 Hello World
+# Langfuse v4 Hello World
 
 A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
 
@@ -188,7 +188,7 @@ You'll see:
 - The **Users** view aggregates all traces by user — useful for investigating "user X reported a problem, what happened?"
 - Session + User tracking enables per-user analytics: response times, error rates, costs
 
-**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are trace-level properties set via the ingestion API (the `@observe` decorator does not expose them directly).
+**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are set via `propagate_attributes()`, which propagates them to all child spans automatically.
 
 ---
 
@@ -394,8 +394,7 @@ You are a helpful assistant. Answer questions clearly and concisely.
 #!/usr/bin/env python3
 """My first Langfuse-traced LLM app."""
 
-import os, sys, uuid
-from datetime import datetime, timezone
+import os, sys
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")  # Windows fix
@@ -403,8 +402,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # Reads LANGFUSE_* and OLLAMA_* from the project .env
 
-from langfuse import get_client, observe
-from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+from langfuse import get_client, observe, propagate_attributes
 
 # --- Reuse the project's Ollama client (handles thinking-mode models) ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -421,39 +419,31 @@ SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding
 @observe(name="my-llm-call", as_type="generation")
 def ask(question: str, user_id: str) -> str:
     # Set user_id on the trace (required for Users view)
-    trace_id = langfuse.get_current_trace_id()
-    langfuse.api.ingestion.batch(batch=[
-        IngestionEvent_TraceCreate(
-            id=str(uuid.uuid4()),
-            timestamp=datetime.now(timezone.utc).isoformat(),
-            body=TraceBody(id=trace_id, user_id=user_id, tags=["my-app"]),
-        ),
-    ])
+    with propagate_attributes(user_id=user_id, tags=["my-app"]):
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": question},
+        ]
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": question},
-    ]
+        # Record input on the generation
+        langfuse.update_current_generation(model=MODEL, input=messages)
 
-    # Record input on the generation
-    langfuse.update_current_generation(model=MODEL, input=messages)
+        # Call the LLM
+        response = client.chat.completions.create(
+            model=MODEL, messages=messages, max_tokens=500, temperature=0.7,
+        )
 
-    # Call the LLM
-    response = client.chat.completions.create(
-        model=MODEL, messages=messages, max_tokens=500, temperature=0.7,
-    )
+        answer = response.choices[0].message.content
 
-    answer = response.choices[0].message.content
-
-    # Record output and token usage
-    langfuse.update_current_generation(
-        output=answer,
-        usage_details={
-            "input": response.usage.prompt_tokens,
-            "output": response.usage.completion_tokens,
-        },
-    )
-    return answer
+        # Record output and token usage
+        langfuse.update_current_generation(
+            output=answer,
+            usage_details={
+                "input": response.usage.prompt_tokens,
+                "output": response.usage.completion_tokens,
+            },
+        )
+        return answer
 
 
 if __name__ == "__main__":
@@ -486,15 +476,15 @@ After running `python my-app/app.py`:
 Once the basics work, try adding:
 
 - **Scoring:** Call `langfuse.score_current_trace(name="quality", value=0.8, data_type="NUMERIC")` inside `ask()` to attach a score
-- **Prompt management:** Register your system prompt in Langfuse with `api.prompts.create()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
-- **Sessions:** Add a `session_id` to the `TraceBody` to group multiple questions into a conversation
+- **Prompt management:** Register your system prompt with `langfuse.create_prompt()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
+- **Sessions:** Add `session_id` to `propagate_attributes()` to group multiple questions into a conversation
 - **LLM-as-a-Judge:** Add a judge step that evaluates the answer (see demo 06 for the pattern)
 
 ### Key Patterns to Remember
 
 1. **`as_type="generation"`** on `@observe` for LLM calls — without it, `update_current_generation()` is silently ignored
 2. **`langfuse.flush()`** before exit — or events are lost
-3. **Ingestion API** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
+3. **`propagate_attributes()`** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
 4. **`prompt=prompt`** to link generations to managed prompts
 5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
 6. **External prompt files** — keep prompts out of your Python code
@@ -505,6 +495,6 @@ Once the basics work, try adding:
 
 - [Langfuse Docs](https://langfuse.com/docs)
 - [Langfuse Self-Hosting Guide](https://langfuse.com/self-hosting)
-- [Langfuse Python SDK v3](https://langfuse.com/docs/observability/sdk/overview)
+- [Langfuse Python SDK v4](https://langfuse.com/docs/observability/sdk/overview)
 - [Ollama Models](https://ollama.com/library)
 - [Langfuse GitHub](https://github.com/langfuse/langfuse)

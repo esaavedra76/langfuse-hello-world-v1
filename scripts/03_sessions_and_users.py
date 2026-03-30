@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-03_sessions_and_users.py — Demonstrates session and user tracking.
+03_sessions_and_users.py — Demonstrates session and user tracking (SDK v4).
 
 Real apps have multi-turn conversations, not isolated requests. Sessions group
 related traces together; user IDs enable per-user debugging and analytics.
@@ -8,27 +8,22 @@ related traces together; user IDs enable per-user debugging and analytics.
 Shows:
   - Grouping multiple traces into a session (conversation)
   - Associating traces with user IDs
-  - Using the ingestion API to set trace-level properties
+  - Using propagate_attributes() to set trace-level properties
 
 UI: After running, go to Sessions (sidebar) to see grouped conversations,
     then Users (sidebar) to see alice and bob.
 
-Note: session_id, user_id, and tags are trace-level properties that the
-@observe decorator does NOT expose. We set them via the ingestion API.
-See docs/known-issues-and-fixes.md, issue #5f.
+Note: session_id, user_id, and tags are set via propagate_attributes(),
+which propagates them to all spans created within its context.
 """
 
 import os, sys, uuid
-from datetime import datetime, timezone
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from langfuse import get_client, observe
-# IngestionEvent_TraceCreate + TraceBody let us patch trace-level properties
-# (session_id, user_id, tags) that @observe doesn't support directly.
-from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+from langfuse import get_client, observe, propagate_attributes
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -43,35 +38,11 @@ openai_client = OllamaClient()
 # ---------------------------------------------------------------------------
 
 @observe(as_type="generation", name="chat-turn")
-def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
-    """Single chat turn, tracked under a session and user.
-
-    The @observe decorator creates the trace automatically, but does NOT
-    support session_id or user_id. To populate the Sessions and Users views
-    in Langfuse, we must send a trace update via the ingestion API:
-
-        langfuse.api.ingestion.batch(batch=[IngestionEvent_TraceCreate(...)])
-
-    The IngestionEvent_TraceCreate requires:
-      - id: a random UUID for the event itself (not the trace)
-      - timestamp: ISO string
-      - body.id: must match the current trace ID
-      - body.session_id, body.user_id, body.tags: the values to set
+def chat_turn(messages: list[dict]) -> str:
+    """Single chat turn. Session and user are set by the caller via
+    propagate_attributes(), which automatically applies them to this
+    span and all child spans.
     """
-    trace_id = langfuse.get_current_trace_id()
-    langfuse.api.ingestion.batch(batch=[
-        IngestionEvent_TraceCreate(
-            id=str(uuid.uuid4()),
-            timestamp=datetime.now(timezone.utc).isoformat(),
-            body=TraceBody(
-                id=trace_id,
-                session_id=session_id,
-                user_id=user_id,
-                tags=["chat", "demo-sessions"],
-            ),
-        ),
-    ])
-
     # Record model and input on the generation
     langfuse.update_current_generation(
         model=MODEL,
@@ -103,6 +74,9 @@ def simulate_conversation(user_id: str, session_id: str, conversation: list[str]
     list, giving the LLM full conversation context (like a real chatbot).
     Each turn creates a separate trace, but they share the same session_id
     so Langfuse groups them together in the Sessions view.
+
+    propagate_attributes() is a context manager that sets session_id,
+    user_id, and tags on ALL spans created within its scope.
     """
     messages = [
         {"role": "system", "content": load_prompt("03_chat_system.txt")},
@@ -112,7 +86,13 @@ def simulate_conversation(user_id: str, session_id: str, conversation: list[str]
         print(f"  👤 User: {user_msg}")
         messages.append({"role": "user", "content": user_msg})
 
-        assistant_reply = chat_turn(messages, session_id=session_id, user_id=user_id)
+        with propagate_attributes(
+            session_id=session_id,
+            user_id=user_id,
+            tags=["chat", "demo-sessions"],
+        ):
+            assistant_reply = chat_turn(messages)
+
         messages.append({"role": "assistant", "content": assistant_reply})
         print(f"  🤖 Bot:  {assistant_reply[:150]}...\n")
 

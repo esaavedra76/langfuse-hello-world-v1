@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-05_scores_and_feedback.py — Demonstrates scoring and feedback mechanisms.
+05_scores_and_feedback.py — Demonstrates scoring and feedback mechanisms (SDK v4).
 
 Scores attach quality signals to traces. They come from three sources:
 user feedback (thumbs up/down), programmatic checks (response length),
@@ -15,9 +15,6 @@ Shows:
 UI: After running, go to Scores (sidebar) to see all scores in a table.
     Or click any trace in Tracing → Scores tab to see per-trace scores.
     Note: Dashboards shows cost/latency, NOT score charts by default.
-
-Note: SDK v3 uses langfuse.create_score() — NOT langfuse.api.score.create().
-See docs/known-issues-and-fixes.md, issue #5e.
 """
 
 import os, sys, random
