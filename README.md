@@ -365,6 +365,145 @@ docker volume rm langfuse-hello-world_ollama_data
 
 ---
 
+## Build Your Own: Hello World Exercise
+
+Now that you've seen all the demos, build your own traced LLM application from scratch using the existing Langfuse + Ollama stack. Create your code in a new `my-app/` folder.
+
+### Goal
+
+Build a simple "Ask Me Anything" pipeline that:
+1. Takes a user question
+2. Calls the LLM with a system prompt
+3. Returns the answer
+4. Is fully traced in Langfuse with proper observability
+
+### Step-by-Step
+
+**1. Create the folder and files:**
+```bash
+mkdir my-app
+```
+
+You'll need two files: `my-app/app.py` (your code) and `my-app/system_prompt.txt` (your prompt).
+
+**2. Write a system prompt** in `my-app/system_prompt.txt`:
+```
+You are a helpful assistant. Answer questions clearly and concisely.
+```
+
+**3. Write `my-app/app.py`** following this pattern:
+
+```python
+#!/usr/bin/env python3
+"""My first Langfuse-traced LLM app."""
+
+import os, sys, uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")  # Windows fix
+from dotenv import load_dotenv
+
+load_dotenv()  # Reads LANGFUSE_* and OLLAMA_* from the project .env
+
+from langfuse import get_client, observe
+from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+
+# --- Reuse the project's Ollama client (handles thinking-mode models) ---
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from ollama_client import OllamaClient
+
+langfuse = get_client()
+MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
+client = OllamaClient()
+
+# --- Load your prompt from file ---
+SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding="utf-8").strip()
+
+
+@observe(name="my-llm-call", as_type="generation")
+def ask(question: str, user_id: str) -> str:
+    # Set user_id on the trace (required for Users view)
+    trace_id = langfuse.get_current_trace_id()
+    langfuse.api.ingestion.batch(batch=[
+        IngestionEvent_TraceCreate(
+            id=str(uuid.uuid4()),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            body=TraceBody(id=trace_id, user_id=user_id, tags=["my-app"]),
+        ),
+    ])
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": question},
+    ]
+
+    # Record input on the generation
+    langfuse.update_current_generation(model=MODEL, input=messages)
+
+    # Call the LLM
+    response = client.chat.completions.create(
+        model=MODEL, messages=messages, max_tokens=500, temperature=0.7,
+    )
+
+    answer = response.choices[0].message.content
+
+    # Record output and token usage
+    langfuse.update_current_generation(
+        output=answer,
+        usage_details={
+            "input": response.usage.prompt_tokens,
+            "output": response.usage.completion_tokens,
+        },
+    )
+    return answer
+
+
+if __name__ == "__main__":
+    questions = [
+        "What is observability?",
+        "Why is tracing important for LLM apps?",
+    ]
+
+    for q in questions:
+        print(f"\nQ: {q}")
+        a = ask(q, user_id="me")
+        print(f"A: {a[:200]}...")
+
+    langfuse.flush()
+    print("\nDone! Check http://localhost:3000 -> Tracing")
+```
+
+### What to Verify in Langfuse
+
+After running `python my-app/app.py`:
+
+| Where | What You Should See |
+|-------|---------------------|
+| **Tracing** (sidebar) | 2 traces named `my-llm-call`, each with input/output and token counts |
+| **Users** (sidebar) | A user `me` with 2 traces |
+| **Dashboards** (sidebar) | Token usage and cost (if you ran demo 07 to register model pricing) |
+
+### Stretch Goals
+
+Once the basics work, try adding:
+
+- **Scoring:** Call `langfuse.score_current_trace(name="quality", value=0.8, data_type="NUMERIC")` inside `ask()` to attach a score
+- **Prompt management:** Register your system prompt in Langfuse with `api.prompts.create()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
+- **Sessions:** Add a `session_id` to the `TraceBody` to group multiple questions into a conversation
+- **LLM-as-a-Judge:** Add a judge step that evaluates the answer (see demo 06 for the pattern)
+
+### Key Patterns to Remember
+
+1. **`as_type="generation"`** on `@observe` for LLM calls — without it, `update_current_generation()` is silently ignored
+2. **`langfuse.flush()`** before exit — or events are lost
+3. **Ingestion API** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
+4. **`prompt=prompt`** to link generations to managed prompts
+5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
+6. **External prompt files** — keep prompts out of your Python code
+
+---
+
 ## References
 
 - [Langfuse Docs](https://langfuse.com/docs)

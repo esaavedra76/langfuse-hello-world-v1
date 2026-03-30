@@ -405,7 +405,42 @@ add_text_box(slide, 0.8, 6.8, 11.7, 0.5,
              "Login:  admin@example.com  /  admin123", 18, YELLOW, False, PP_ALIGN.CENTER)
 
 # ==========================================================================
-# SLIDE 13 — Recap / Key Takeaways
+# SLIDE 13 — Build Your Own
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Build Your Own: Hello World Exercise", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5, "Create my-app/ folder with your own traced LLM application", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "Steps:", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.5, [
+    "  1. mkdir my-app",
+    "  2. Write system_prompt.txt (external file)",
+    "  3. Write app.py with @observe + OllamaClient",
+    "  4. Set user_id via ingestion API",
+    "  5. Record input/output on generation",
+    "  6. langfuse.flush() before exit",
+    "  7. Check Tracing + Users in Langfuse UI",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Key patterns:", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
+    "  as_type=\"generation\" for LLM calls",
+    "  OllamaClient (not OpenAI) for think:false",
+    "  Ingestion API for session_id / user_id",
+    "  prompt= to link managed prompts",
+    "  External files for all prompts/data",
+    "  flush() before script exit",
+], 16, GRAY)
+
+add_card(slide, 0.8, 5.8, 11.7, 1.2, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 5.9, 11, 0.4, "Stretch Goals", 20, GREEN, True)
+add_text_box(slide, 1.1, 6.3, 11, 0.6,
+             "Add scoring (score_current_trace)  |  Prompt management (get_prompt + prompt=)  |  "
+             "Sessions (session_id in TraceBody)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
+
+# ==========================================================================
+# SLIDE 14 — Recap / Key Takeaways
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
