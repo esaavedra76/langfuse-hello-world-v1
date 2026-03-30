@@ -397,16 +397,42 @@ The sidebar menu labels in Langfuse v3 differ from what many tutorials and older
 | **Experiments** | `/project/[id]/experiments` | Beta feature |
 | **Settings** | `/project/[id]/settings` | |
 
+**Settings page tabs** (inside Settings sidebar item):
+
+| Tab Label | What It Contains |
+|---|---|
+| **General** | Project metadata, debug info, danger zone (transfer/delete) |
+| **API Keys** | Project API keys for SDK authentication |
+| **LLM Connections** | LLM provider connections (OpenAI, Ollama, etc.) — often called "LLM API Keys" in tutorials |
+| **Model Definitions** | Custom model pricing and tokenizer config |
+| **Protected Prompt Labels** | Lock prompt labels to prevent accidental changes |
+| **Scores Configs** | Score type definitions |
+| **Members** | Project member management |
+| **Integrations** | Blob storage, Slack, PostHog, Mixpanel |
+| **Exports** | Data export configuration |
+| **Batch Actions** | Batch action progress monitoring |
+
+**LLM-as-a-Judge page** (sidebar):
+
+| Element | Label |
+|---|---|
+| Page title | "LLM-as-a-Judge Evaluators" |
+| Create button | "Set up evaluator" |
+| Model config | "Manage Default Eval Model" |
+| Setup steps | 0: Set up default model → 1: Select Evaluator → 2: Run Evaluator |
+
 **Common UI confusion:**
 
 | What you're looking for | Where to find it | NOT here |
 |---|---|---|
 | SDK-created scores (from `create_score()` or `score_current_trace()`) | **Scores** (sidebar) or **Tracing** > click trace > Scores tab | ~~Dashboards~~ (shows cost/latency, not scores by default) |
-| SDK-created LLM-as-a-Judge evaluations (judge spans + scores) | **Tracing** (as nested spans) + **Scores** (as score entries) | ~~LLM-as-a-Judge~~ (this page is for configuring server-side evaluators, not viewing SDK results) |
-| Prompt-linked generations | **Prompts** > click a prompt version > Linked Generations | Only works if `prompt=` was passed to `update_current_generation()` |
-| Session-grouped traces | **Sessions** (sidebar) | Only works if `session_id` was set on the trace (not just in metadata) |
-| Per-user traces | **Users** (sidebar) | Only works if `user_id` was set on the trace (not just in metadata) |
+| SDK-created LLM-as-a-Judge evaluations (judge spans + scores) | **Prompts** (rubric templates) + **Tracing** (as generation spans) + **Scores** (as score entries) | ~~LLM-as-a-Judge~~ (this page is for configuring server-side evaluators, not viewing SDK results) |
+| Judge rubric prompts (from SDK) | **Prompts** (sidebar) — judge-relevance, judge-conciseness, judge-factuality. Click version > Linked Generations | Not visible anywhere if prompts aren't registered in Langfuse |
+| Prompt-linked generations | **Prompts** > click a prompt version > Linked Generations | Only works if `prompt=` was passed to `update_current_generation()` with `as_type="generation"` |
+| Session-grouped traces | **Sessions** (sidebar) | Only works if `session_id` was set on the trace via ingestion API (not just in metadata) |
+| Per-user traces | **Users** (sidebar) | Only works if `user_id` was set on the trace via ingestion API (not just in metadata) |
 | Dataset experiment runs | **Datasets** > click dataset > Runs tab | Only works if `dataset_run_items.create()` was called to link traces |
+| Add LLM provider for server-side evals | **Settings** > **LLM Connections** tab | ~~Settings > LLM API Keys~~ (renamed in v3) |
 
 ---
 

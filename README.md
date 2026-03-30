@@ -243,18 +243,18 @@ Human evaluation doesn't scale. If you have 10,000 traces per day, you can't man
 
 Each trace has:
 - The **original generation** span (the answer your app produced)
-- **Nested judge spans** (one per evaluation dimension)
-- **Scores** for relevance, conciseness, and (where applicable) factuality
+- **Nested judge generation spans** (one per evaluation dimension), each linked to its rubric prompt
+- **Scores** for relevance, conciseness, and (where applicable) factuality — at both trace and span level
 
 **What to notice:**
-- In **Tracing** (sidebar), click a `generate-and-evaluate` trace to see the nested spans: the original generation + judge evaluations
-- Click a `judge-evaluation` span to see the **evaluation prompt** — the rubric the judge LLM uses
+- Go to **Prompts** (sidebar) — you'll see `judge-relevance`, `judge-conciseness`, and `judge-factuality` rubric prompts. Click a version > **Linked Generations** to see which traces were evaluated with that rubric. This is the production pattern: store judge rubrics in Langfuse so you can version, inspect, and iterate on them.
+- In **Tracing** (sidebar), click a `generate-and-evaluate` trace to see the nested spans: the original generation + judge evaluations. Each `judge-evaluation` span is a generation linked to its rubric prompt.
 - Go to **Scores** (sidebar) to see all judge scores in a table — compare across traces to find which questions your pipeline handles well vs. poorly
-- The judge produces both a **numeric score** and a **reasoning** (visible in the span output) — the reasoning helps you understand *why* the score is low
+- Click any `judge-evaluation` span > **Scores** tab to see the score + reasoning for that specific evaluation
 
-**Important:** The **LLM-as-a-Judge** sidebar page is for configuring Langfuse's *built-in server-side evaluators* — it does **not** show results from SDK-based evaluations like this demo. SDK evaluation results appear in **Tracing** (as spans) and **Scores** (as score entries). To set up server-side evaluators, see the "Setting Up UI-Based LLM-as-a-Judge Evaluators" section below.
+**Important:** The **LLM-as-a-Judge** sidebar page is for configuring Langfuse's *built-in server-side evaluators* — it does **not** show results from SDK-based evaluations like this demo. SDK evaluation results appear in **Prompts** (rubric templates), **Tracing** (as generation spans), and **Scores** (as score entries). To set up server-side evaluators, see the "Setting Up UI-Based LLM-as-a-Judge Evaluators" section below.
 
-**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day.
+**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), store them as versioned prompts in Langfuse, and the judge LLM evaluates every output. This scales to thousands of evaluations per day, and you can track exactly which rubric version produced which scores.
 
 ---
 
@@ -280,21 +280,26 @@ You'll see:
 
 ## Setting Up UI-Based LLM-as-a-Judge Evaluators
 
-The SDK approach (Demo 06) gives you full control. To use the built-in evaluator UI:
+Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also has built-in server-side evaluators that run automatically via the Worker — no code needed. Here's how to set them up:
 
-1. **Add Ollama as an LLM Provider**:
-   - Go to **Settings** > **LLM API Keys**
-   - Click **Add**
+1. **Add Ollama as an LLM Connection**:
+   - Go to **Settings** (sidebar) > **LLM Connections** tab
+   - Click **Add new LLM connection**
    - Provider: `OpenAI`
-   - Base URL: `http://ollama:11434/v1` (use the Docker network name)
+   - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost)
    - API Key: `ollama` (Ollama doesn't validate keys)
    - Save
 
-2. **Create an Evaluator**:
-   - Go to **LLM-as-a-Judge** (sidebar) > **Create**
-   - Choose your template (or create a custom one)
-   - Select the Ollama model you added
-   - Configure which traces to evaluate (filter by tags, etc.)
+2. **Set the Default Eval Model**:
+   - Go to **LLM-as-a-Judge** (sidebar)
+   - Click **Manage Default Eval Model**
+   - Select the Ollama connection you just added
+
+3. **Create an Evaluator**:
+   - On the same **LLM-as-a-Judge** page, click **Set up evaluator**
+   - Step 0: Confirm the default model is set
+   - Step 1: Select an evaluator template (or create a custom one)
+   - Step 2: Configure which traces to evaluate (filter by tags, etc.)
    - Save — Langfuse will run evaluations asynchronously via the Worker
 
 ---

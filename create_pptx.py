@@ -326,11 +326,11 @@ add_text_box(slide, 0.8, 0.9, 11, 0.5, "Automated evaluation at scale — becaus
 
 add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "How it works:", 22, YELLOW, True)
 add_bullet_slide(slide, 0.8, 2.1, 5.5, 3, [
-    "  1. Your app generates an answer",
-    "  2. A judge LLM evaluates the answer",
-    "  3. The judge uses rubrics you define",
-    "  4. Scores + reasoning are attached to the trace",
-    "  5. Works across multiple dimensions",
+    "  1. Register rubric prompts in Langfuse",
+    "  2. Your app generates an answer",
+    "  3. Judge LLM evaluates using the rubric",
+    "  4. Scores + reasoning attached to trace",
+    "  5. Rubric linked via Prompts > Linked Generations",
 ], 16, GRAY)
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "Evaluation dimensions:", 22, GREEN, True)
@@ -342,11 +342,11 @@ add_bullet_slide(slide, 7, 2.1, 5.8, 3, [
 ], 16, GRAY)
 
 add_card(slide, 0.8, 5.2, 11.7, 1.8, RGBColor(0x20, 0x20, 0x35))
-add_text_box(slide, 1.1, 5.3, 11, 0.4, "When to Use", 20, ACCENT_LIGHT, True)
+add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern", 20, ACCENT_LIGHT, True)
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
-             "Human review: 10-100 traces/day (gold standard, doesn't scale)\n"
-             "LLM-as-a-Judge: 1,000-100,000 traces/day (automated, consistent, cheaper)\n"
-             "Configure in UI: LLM-as-a-Judge (sidebar) > Create. Best practice: validate judges with human review first.", 16, WHITE)
+             "Store judge rubrics as versioned prompts in Langfuse — same as app prompts.\n"
+             "Track which rubric version produced which scores via Linked Generations.\n"
+             "Server-side evals: Settings > LLM Connections, then LLM-as-a-Judge > Set up evaluator.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking
