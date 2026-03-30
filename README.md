@@ -282,25 +282,35 @@ You'll see:
 
 Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also has built-in server-side evaluators that run automatically via the Worker — no code needed. Here's how to set them up:
 
-1. **Add Ollama as an LLM Connection**:
+1. **Pull a model for evaluations** (if not already available):
+   ```bash
+   docker exec ollama ollama pull qwen3.5:9b
+   ```
+   You can use any Ollama model. Larger models (9b, 27b) give better judge quality. Check available models with `docker exec ollama ollama list`.
+
+2. **Add Ollama as an LLM Connection**:
    - Go to **Settings** (sidebar) > **LLM Connections** tab
    - Click **Add new LLM connection**
    - Provider: `OpenAI`
-   - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost)
+   - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost — Langfuse runs inside Docker and can't reach `localhost`)
    - API Key: `ollama` (Ollama doesn't validate keys)
+   - **Default model**: set this to a model you have pulled (e.g., `qwen3.5:9b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
    - Save
 
-2. **Set the Default Eval Model**:
+3. **Set the Default Eval Model**:
    - Go to **LLM-as-a-Judge** (sidebar)
    - Click **Manage Default Eval Model**
    - Select the Ollama connection you just added
 
-3. **Create an Evaluator**:
+4. **Create an Evaluator**:
    - On the same **LLM-as-a-Judge** page, click **Set up evaluator**
    - Step 0: Confirm the default model is set
    - Step 1: Select an evaluator template (or create a custom one)
-   - Step 2: Configure which traces to evaluate (filter by tags, etc.)
+   - Step 2: In the template settings, click the **gear icon** (advanced settings) and set **Output token limit** to **4096 or higher** (see note below)
+   - Configure which traces to evaluate (filter by tags, etc.)
    - Save — Langfuse will run evaluations asynchronously via the Worker
+
+**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Qwen 3.5, future reasoning models, etc.).
 
 ---
 

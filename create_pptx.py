@@ -342,11 +342,11 @@ add_bullet_slide(slide, 7, 2.1, 5.8, 3, [
 ], 16, GRAY)
 
 add_card(slide, 0.8, 5.2, 11.7, 1.8, RGBColor(0x20, 0x20, 0x35))
-add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern", 20, ACCENT_LIGHT, True)
+add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern + Server-Side Evals", 20, ACCENT_LIGHT, True)
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
-             "Store judge rubrics as versioned prompts in Langfuse — same as app prompts.\n"
-             "Track which rubric version produced which scores via Linked Generations.\n"
-             "Server-side evals: Settings > LLM Connections, then LLM-as-a-Judge > Set up evaluator.", 16, WHITE)
+             "SDK: store judge rubrics as versioned prompts, track via Linked Generations.\n"
+             "Server-side: Settings > LLM Connections (OpenAI provider, http://ollama:11434/v1,\n"
+             "model: qwen3.5:9b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking

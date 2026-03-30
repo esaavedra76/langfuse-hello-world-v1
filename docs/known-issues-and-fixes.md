@@ -45,7 +45,34 @@ print(r.json()["message"]["content"])  # "Hello!"
 - Custom Modelfile without `<think>` in the template — the `RENDERER qwen3.5` / `PARSER qwen3.5` directives in the base model override the template
 - Simply increasing `max_tokens` — the model may use 20,000+ characters on reasoning for a simple "Hello!" response, making it impractical
 
-**Recommended approach:** Create a thin wrapper client that calls `/api/chat` with `think: false` instead of using the OpenAI SDK pointed at `/v1`. See `scripts/ollama_client.py` in this project for a drop-in replacement. The wrapper mirrors the OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) so existing code requires minimal changes.
+**Recommended approach for SDK code:** Create a thin wrapper client that calls `/api/chat` with `think: false` instead of using the OpenAI SDK pointed at `/v1`. See `scripts/ollama_client.py` in this project for a drop-in replacement. The wrapper mirrors the OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) so existing code requires minimal changes.
+
+**Impact on Langfuse server-side evaluators:** Langfuse's built-in LLM-as-a-Judge evaluators use the OpenAI-compatible `/v1` endpoint internally — there is no way to pass `think: false`. With the default output token limit, thinking models exhaust their budget on reasoning and return empty content.
+
+**Fix for server-side evaluators:** When creating or editing an evaluator template, click the **gear icon** (advanced settings) and set **Output token limit** to **4096 or higher**. This gives the model enough tokens to finish its internal reasoning and produce the visible evaluation response. The thinking tokens are consumed internally but don't affect the visible output.
+
+**Impact on LLM Connection creation:** When adding an LLM Connection in Settings > LLM Connections, Langfuse tests the connection by calling the configured model. Two common errors:
+
+1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `qwen3.5:4b`, `qwen3.5:9b`).
+
+2. **Connection test timeout/empty** — If using a thinking model, the connection test may time out because the model spends too long reasoning. This doesn't necessarily mean the connection is broken — save it and test with a higher output token limit in the evaluator template.
+
+**LLM Connection settings for Ollama:**
+```
+Provider:       OpenAI
+Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
+API Key:        ollama                     (Ollama doesn't validate keys)
+Default model:  qwen3.5:9b                (or any model from: docker exec ollama ollama list)
+```
+
+**Available Qwen 3.5 sizes in Ollama:**
+| Tag | Size | Notes |
+|-----|------|-------|
+| `qwen3.5:4b` | 3.4 GB | Good for demos, fast on CPU |
+| `qwen3.5:9b` | 6.6 GB | Better quality, recommended for evals |
+| `qwen3.5:27b` | 17 GB | High quality, needs GPU with 24+ GB VRAM |
+
+Pull with: `docker exec ollama ollama pull qwen3.5:9b`
 
 **Field mapping (native Ollama API vs OpenAI API):**
 | Native Ollama (`/api/chat`) | OpenAI (`/v1/chat/completions`) |
