@@ -132,13 +132,7 @@ if __name__ == "__main__":
 
     create_prompts()
 
-    sample_text = (
-        "Langfuse is an open-source LLM engineering platform that helps teams "
-        "trace, evaluate, and manage prompts for their AI applications. It was "
-        "founded in Berlin, graduated from YC W23, and was acquired by ClickHouse "
-        "in January 2026. The platform supports OpenTelemetry-native tracing and "
-        "can be self-hosted with Docker Compose or Kubernetes."
-    )
+    sample_text = load_prompt("02_sample_text.txt")
 
     print("📄 Summarizing with 'summarizer' prompt (production label) ...")
     summary = summarize(sample_text, style="bullet-point")

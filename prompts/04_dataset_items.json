@@ -1,0 +1,22 @@
+[
+  {
+    "input": {"question": "What is Python?"},
+    "expected_output": "Python is a high-level, interpreted programming language known for its readability."
+  },
+  {
+    "input": {"question": "What is Docker?"},
+    "expected_output": "Docker is a platform for building, shipping, and running applications in containers."
+  },
+  {
+    "input": {"question": "What is REST?"},
+    "expected_output": "REST is an architectural style for designing networked applications using HTTP methods."
+  },
+  {
+    "input": {"question": "What is Git?"},
+    "expected_output": "Git is a distributed version control system for tracking changes in source code."
+  },
+  {
+    "input": {"question": "What is Kubernetes?"},
+    "expected_output": "Kubernetes is an open-source container orchestration platform for automating deployment and scaling."
+  }
+]

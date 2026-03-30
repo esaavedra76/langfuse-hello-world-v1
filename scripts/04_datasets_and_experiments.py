@@ -17,7 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -28,29 +28,7 @@ openai_client = OllamaClient()
 # Step 1: Create a dataset
 # ---------------------------------------------------------------------------
 DATASET_NAME = "qa-golden-set"
-
-TEST_ITEMS = [
-    {
-        "input": {"question": "What is Python?"},
-        "expected_output": "Python is a high-level, interpreted programming language known for its readability.",
-    },
-    {
-        "input": {"question": "What is Docker?"},
-        "expected_output": "Docker is a platform for building, shipping, and running applications in containers.",
-    },
-    {
-        "input": {"question": "What is REST?"},
-        "expected_output": "REST is an architectural style for designing networked applications using HTTP methods.",
-    },
-    {
-        "input": {"question": "What is Git?"},
-        "expected_output": "Git is a distributed version control system for tracking changes in source code.",
-    },
-    {
-        "input": {"question": "What is Kubernetes?"},
-        "expected_output": "Kubernetes is an open-source container orchestration platform for automating deployment and scaling.",
-    },
-]
+TEST_ITEMS = load_json("04_dataset_items.json")
 
 
 def create_dataset():

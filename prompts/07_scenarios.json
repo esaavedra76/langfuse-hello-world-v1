@@ -1,0 +1,10 @@
+[
+  {"prompt": "What is Docker?", "user": "alice", "tag": "feature-search"},
+  {"prompt": "Write a short poem about code.", "user": "alice", "tag": "feature-creative"},
+  {"prompt": "Explain REST APIs.", "user": "bob", "tag": "feature-search"},
+  {"prompt": "How do I deploy to Kubernetes?", "user": "bob", "tag": "feature-search"},
+  {"prompt": "Tell me a joke.", "user": "charlie", "tag": "feature-creative"},
+  {"prompt": "What is ClickHouse?", "user": "charlie", "tag": "feature-search"},
+  {"prompt": "Summarize the benefits of open source.", "user": "alice", "tag": "feature-summary"},
+  {"prompt": "What is the meaning of DevOps?", "user": "bob", "tag": "feature-search"}
+]

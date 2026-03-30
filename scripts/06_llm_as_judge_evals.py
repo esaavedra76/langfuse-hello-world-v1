@@ -23,7 +23,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -162,24 +162,7 @@ if __name__ == "__main__":
     print("  Demo 06: LLM-as-a-Judge Evaluations")
     print("=" * 60)
 
-    test_cases = [
-        {
-            "question": "What is the capital of Japan?",
-            "reference": "The capital of Japan is Tokyo.",
-        },
-        {
-            "question": "Explain photosynthesis in simple terms.",
-            "reference": "Photosynthesis is the process by which plants use sunlight, water, and CO2 to produce glucose and oxygen.",
-        },
-        {
-            "question": "What are the benefits of exercise?",
-            "reference": "Exercise improves cardiovascular health, mental health, weight management, and overall longevity.",
-        },
-        {
-            "question": "What color is the sky on a rainy Tuesday in Paris if you squint?",
-            "reference": "",  # No reference — tests without factuality
-        },
-    ]
+    test_cases = load_json("06_eval_test_cases.json")
 
     all_results = []
     for tc in test_cases:

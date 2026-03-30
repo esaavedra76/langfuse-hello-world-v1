@@ -1,0 +1,17 @@
+[
+  {
+    "user_id": "alice",
+    "conversation": [
+      "What is machine learning?",
+      "How is it different from deep learning?",
+      "Give me a real-world example."
+    ]
+  },
+  {
+    "user_id": "bob",
+    "conversation": [
+      "What programming language should I learn first?",
+      "Why Python over JavaScript?"
+    ]
+  }
+]

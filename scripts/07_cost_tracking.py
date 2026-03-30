@@ -19,7 +19,7 @@ load_dotenv()
 from langfuse import get_client, observe
 from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -121,16 +121,7 @@ if __name__ == "__main__":
     setup_model_pricing()
 
     # Simulate usage from different users and features
-    scenarios = [
-        {"prompt": "What is Docker?", "user": "alice", "tag": "feature-search"},
-        {"prompt": "Write a short poem about code.", "user": "alice", "tag": "feature-creative"},
-        {"prompt": "Explain REST APIs.", "user": "bob", "tag": "feature-search"},
-        {"prompt": "How do I deploy to Kubernetes?", "user": "bob", "tag": "feature-search"},
-        {"prompt": "Tell me a joke.", "user": "charlie", "tag": "feature-creative"},
-        {"prompt": "What is ClickHouse?", "user": "charlie", "tag": "feature-search"},
-        {"prompt": "Summarize the benefits of open source.", "user": "alice", "tag": "feature-summary"},
-        {"prompt": "What is the meaning of DevOps?", "user": "bob", "tag": "feature-search"},
-    ]
+    scenarios = load_json("07_scenarios.json")
 
     for s in scenarios:
         print(f"\n👤 {s['user']} | 🏷️ {s['tag']}")

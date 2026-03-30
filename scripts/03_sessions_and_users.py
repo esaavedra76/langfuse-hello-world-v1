@@ -18,7 +18,7 @@ load_dotenv()
 from langfuse import get_client, observe
 from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -95,32 +95,18 @@ if __name__ == "__main__":
     print("  Demo 03: Sessions & Users")
     print("=" * 60)
 
-    # Conversation 1: User Alice
-    session_1 = f"session-{uuid.uuid4().hex[:8]}"
-    print(f"\n📱 Session 1 ({session_1}) — User: alice")
-    print("-" * 40)
-    simulate_conversation(
-        user_id="alice",
-        session_id=session_1,
-        conversation=[
-            "What is machine learning?",
-            "How is it different from deep learning?",
-            "Give me a real-world example.",
-        ],
-    )
+    conversations = load_json("03_conversations.json")
 
-    # Conversation 2: User Bob
-    session_2 = f"session-{uuid.uuid4().hex[:8]}"
-    print(f"\n📱 Session 2 ({session_2}) — User: bob")
-    print("-" * 40)
-    simulate_conversation(
-        user_id="bob",
-        session_id=session_2,
-        conversation=[
-            "What programming language should I learn first?",
-            "Why Python over JavaScript?",
-        ],
-    )
+    for i, conv in enumerate(conversations, 1):
+        session_id = f"session-{uuid.uuid4().hex[:8]}"
+        user_id = conv["user_id"]
+        print(f"\n📱 Session {i} ({session_id}) — User: {user_id}")
+        print("-" * 40)
+        simulate_conversation(
+            user_id=user_id,
+            session_id=session_id,
+            conversation=conv["conversation"],
+        )
 
     langfuse.flush()
 

@@ -1,0 +1,5 @@
+{
+  "langfuse": "Langfuse is an open-source LLM engineering platform for tracing, evals, and prompt management.",
+  "ollama": "Ollama lets you run open-source LLMs locally. It exposes an OpenAI-compatible API.",
+  "clickhouse": "ClickHouse is an open-source column-oriented OLAP database for real-time analytics."
+}

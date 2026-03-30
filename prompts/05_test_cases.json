@@ -1,0 +1,7 @@
+[
+  {"prompt": "What is the capital of France?", "user_rating": 1, "quality": "good"},
+  {"prompt": "Explain quantum physics in one sentence.", "user_rating": 0, "quality": "poor"},
+  {"prompt": "What is 2 + 2?", "user_rating": 1, "quality": "good"},
+  {"prompt": "Write a haiku about coding.", "user_rating": 1, "quality": "excellent"},
+  {"prompt": "What is the airspeed velocity of an unladen swallow?", "user_rating": 0, "quality": "fair"}
+]

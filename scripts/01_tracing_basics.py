@@ -21,7 +21,7 @@ load_dotenv()
 # ---------------------------------------------------------------------------
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -36,11 +36,7 @@ openai_client = OllamaClient()
 def retrieve_context(query: str) -> str:
     """Simulate a retrieval step (RAG-style)."""
     # In a real app, this would hit a vector DB
-    knowledge_base = {
-        "langfuse": "Langfuse is an open-source LLM engineering platform for tracing, evals, and prompt management.",
-        "ollama": "Ollama lets you run open-source LLMs locally. It exposes an OpenAI-compatible API.",
-        "clickhouse": "ClickHouse is an open-source column-oriented OLAP database for real-time analytics.",
-    }
+    knowledge_base = load_json("01_knowledge_base.json")
     # Simple keyword match
     for key, value in knowledge_base.items():
         if key in query.lower():
@@ -107,11 +103,7 @@ if __name__ == "__main__":
     print("  Demo 01: Tracing Basics")
     print("=" * 60)
 
-    queries = [
-        "What is Langfuse?",
-        "Tell me about Ollama.",
-        "What is the meaning of life?",
-    ]
+    queries = load_json("01_test_queries.json")
 
     for q in queries:
         print(f"\n❓ {q}")

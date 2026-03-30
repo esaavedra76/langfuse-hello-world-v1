@@ -8,6 +8,7 @@ import os, sys, time, requests
 
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
+from prompt_loader import load_prompt
 
 load_dotenv()
 
@@ -88,7 +89,7 @@ if __name__ == "__main__":
     print("🧪 Smoke test: generating a response from Ollama ...")
     r = requests.post(
         f"{OLLAMA_BASE}/api/generate",
-        json={"model": MODEL, "prompt": "Say hello in one sentence.", "stream": False},
+        json={"model": MODEL, "prompt": load_prompt("00_smoke_test.txt"), "stream": False},
         timeout=300,
     )
     print(f"   Ollama says: {r.json().get('response', '(no response)')}\n")

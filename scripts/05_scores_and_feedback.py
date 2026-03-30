@@ -17,7 +17,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 from ollama_client import OllamaClient
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
@@ -66,13 +66,7 @@ def scored_pipeline(prompt: str) -> tuple[str, str]:
 def score_traces():
     """Generate several responses and score them with different score types."""
 
-    test_cases = [
-        {"prompt": "What is the capital of France?", "user_rating": 1, "quality": "good"},
-        {"prompt": "Explain quantum physics in one sentence.", "user_rating": 0, "quality": "poor"},
-        {"prompt": "What is 2 + 2?", "user_rating": 1, "quality": "good"},
-        {"prompt": "Write a haiku about coding.", "user_rating": 1, "quality": "excellent"},
-        {"prompt": "What is the airspeed velocity of an unladen swallow?", "user_rating": 0, "quality": "fair"},
-    ]
+    test_cases = load_json("05_test_cases.json")
 
     for i, tc in enumerate(test_cases):
         print(f"\n❓ {tc['prompt']}")

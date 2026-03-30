@@ -1,0 +1,18 @@
+[
+  {
+    "question": "What is the capital of Japan?",
+    "reference": "The capital of Japan is Tokyo."
+  },
+  {
+    "question": "Explain photosynthesis in simple terms.",
+    "reference": "Photosynthesis is the process by which plants use sunlight, water, and CO2 to produce glucose and oxygen."
+  },
+  {
+    "question": "What are the benefits of exercise?",
+    "reference": "Exercise improves cardiovascular health, mental health, weight management, and overall longevity."
+  },
+  {
+    "question": "What color is the sky on a rainy Tuesday in Paris if you squint?",
+    "reference": ""
+  }
+]
