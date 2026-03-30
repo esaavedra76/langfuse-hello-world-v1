@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
 """
 00_setup.py — Pull the Ollama model and verify connectivity.
-Run this ONCE after `docker compose up -d` and waiting ~2-3 minutes.
+
+Run this ONCE after ``docker compose up -d`` and waiting ~2-3 minutes.
+It performs three checks:
+  1. Waits for Ollama and Langfuse to become reachable.
+  2. Pulls the configured model into Ollama (streaming progress).
+  3. Runs a quick smoke test to confirm the model generates output.
+
+After this script succeeds you can run the demo scripts (01–07) in order.
 """
 
 import os, sys, time, requests
 
+# Fix Windows console encoding so emoji characters don't crash the script.
+# See docs/known-issues-and-fixes.md, issue #4.
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 from prompt_loader import load_prompt
 
 load_dotenv()
 
+# Read connection details from .env (set in docker-compose.yml).
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "http://localhost:3000")
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
 
 def wait_for_service(name: str, url: str, max_retries: int = 30):
-    """Poll a URL until it responds."""
+    """Poll *url* every 2 s until it returns a non-5xx status."""
     print(f"⏳ Waiting for {name} at {url} ...")
     for i in range(max_retries):
         try:
@@ -34,7 +44,7 @@ def wait_for_service(name: str, url: str, max_retries: int = 30):
 
 
 def pull_model(model: str):
-    """Pull an Ollama model (streaming)."""
+    """Download an Ollama model, printing streaming progress."""
     print(f"\n📦 Pulling model '{model}' (this may take a few minutes) ...")
     resp = requests.post(
         f"{OLLAMA_BASE}/api/pull",
@@ -61,7 +71,7 @@ def pull_model(model: str):
 
 
 def verify_langfuse():
-    """Check Langfuse API health."""
+    """Call the Langfuse health endpoint using the project API keys."""
     pk = os.getenv("LANGFUSE_PUBLIC_KEY")
     sk = os.getenv("LANGFUSE_SECRET_KEY")
     r = requests.get(
@@ -77,15 +87,18 @@ if __name__ == "__main__":
     print("  Langfuse Hello World — Setup")
     print("=" * 60)
 
-    # 1. Wait for services
+    # 1. Wait for services to be healthy.
     wait_for_service("Ollama", f"{OLLAMA_BASE}/api/tags")
     wait_for_service("Langfuse", f"{LANGFUSE_HOST}/api/public/health")
     verify_langfuse()
 
-    # 2. Pull the model
+    # 2. Pull the model (no-op if already present).
     pull_model(MODEL)
 
-    # 3. Quick smoke test
+    # 3. Quick smoke test — send a simple prompt and print the response.
+    #    Uses the native /api/generate endpoint (not /v1) so we don't need
+    #    the OllamaClient wrapper; this endpoint doesn't have the think issue
+    #    for short single-shot prompts.
     print("🧪 Smoke test: generating a response from Ollama ...")
     r = requests.post(
         f"{OLLAMA_BASE}/api/generate",

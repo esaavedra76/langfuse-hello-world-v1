@@ -2,11 +2,17 @@
 """
 02_prompt_management.py — Demonstrates Langfuse Prompt Management.
 
+Prompts change far more often than code. Langfuse lets you version, label,
+and deploy prompts independently from your application code.
+
 Shows:
-  - Creating prompts via the SDK
-  - Versioning prompts (v1 → v2)
-  - Fetching and compiling prompts at runtime
-  - Linking prompts to generations in traces
+  - Creating text and chat prompts via the SDK
+  - Versioning prompts (v1=production, v2=staging)
+  - Fetching and compiling prompts at runtime with variable substitution
+  - Linking prompts to generations so you can track which version produced what
+
+UI: After running, go to Prompts (sidebar) to see 'summarizer' (2 versions)
+    and 'qa-assistant'. Click a version → Linked Generations to see traces.
 """
 
 import os, sys
@@ -16,6 +22,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
+# SDK v3 requires request wrapper objects for prompt creation.
+# See docs/known-issues-and-fixes.md, issue #5d.
 from langfuse.api.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt
@@ -30,30 +38,41 @@ openai_client = OllamaClient()
 # Step 1: Create prompts programmatically
 # ---------------------------------------------------------------------------
 def create_prompts():
-    """Create two versions of a summarization prompt."""
-    print("📝 Creating prompt 'summarizer' v1 ...")
+    """Create two versions of a summarization prompt and one chat prompt.
+
+    Each call to prompts.create() creates a new version. Labels like
+    "production" and "staging" let you control which version your code uses
+    without changing code — just move the label.
+
+    Note: SDK v3 requires wrapping args in CreateTextPromptRequest /
+    CreateChatPromptRequest. Direct kwargs (name=..., prompt=...) won't work.
+    """
+    # v1: simple template, labeled "production"
+    print("���� Creating prompt 'summarizer' v1 ...")
     langfuse.api.prompts.create(request=CreateTextPromptRequest(
         name="summarizer",
-        prompt=load_prompt("02_summarizer_v1.txt"),
+        prompt=load_prompt("02_summarizer_v1.txt"),       # "Summarize ... {{style}} ... {{text}}"
         labels=["production"],
         config={"model": MODEL, "temperature": 0.3, "max_tokens": 150},
     ))
 
+    # v2: improved template with rules, labeled "staging"
     print("📝 Creating prompt 'summarizer' v2 (improved) ...")
     langfuse.api.prompts.create(request=CreateTextPromptRequest(
         name="summarizer",
-        prompt=load_prompt("02_summarizer_v2.txt"),
+        prompt=load_prompt("02_summarizer_v2.txt"),       # More detailed with rules
         labels=["staging"],
         config={"model": MODEL, "temperature": 0.2, "max_tokens": 100},
     ))
 
+    # Chat prompt: multi-message template with {{domain}} and {{question}}
     qa_system = load_prompt("02_qa_assistant_system.txt")
     print("📝 Creating chat prompt 'qa-assistant' ...")
     langfuse.api.prompts.create(request=CreateChatPromptRequest(
         name="qa-assistant",
         type="chat",
         prompt=[
-            {"role": "system", "content": qa_system},
+            {"role": "system", "content": qa_system},     # "You are a helpful assistant specializing in {{domain}}..."
             {"role": "user", "content": "{{question}}"},
         ],
         labels=["production"],
@@ -66,22 +85,28 @@ def create_prompts():
 # ---------------------------------------------------------------------------
 # Step 2: Use prompts at runtime
 # ---------------------------------------------------------------------------
+
 @observe(name="summarize-with-prompt", as_type="generation")
 def summarize(text: str, style: str = "bullet-point") -> str:
-    """Fetch the 'summarizer' prompt and use it."""
-    # Fetch the production-labeled version
+    """Fetch the 'summarizer' prompt by label and use it.
+
+    Key points:
+    - get_prompt() fetches by name + label (not version number).
+    - prompt.compile() substitutes {{variables}} in the template.
+    - prompt.config stores model params alongside the prompt.
+    - prompt=prompt in update_current_generation() creates the link visible
+      in Prompts → Linked Generations. Without it, the link is missing.
+    - as_type="generation" on @observe is required for update_current_generation()
+      to work. Without it, a span is created and the update is silently ignored.
+    """
     prompt = langfuse.get_prompt("summarizer", label="production")
-
-    # Compile with variables
     compiled = prompt.compile(text=text, style=style)
-
-    # Get config stored with the prompt
     config = prompt.config
 
     langfuse.update_current_generation(
         model=config.get("model", MODEL),
         input=compiled,
-        prompt=prompt,
+        prompt=prompt,  # Links this generation to the prompt version in the UI
         metadata={"prompt_name": "summarizer", "prompt_version": prompt.version},
     )
 
@@ -99,7 +124,12 @@ def summarize(text: str, style: str = "bullet-point") -> str:
 
 @observe(name="qa-with-chat-prompt", as_type="generation")
 def ask_question(question: str, domain: str = "technology") -> str:
-    """Fetch the chat prompt and use it."""
+    """Fetch the chat prompt and use it.
+
+    Chat prompts return a list of messages when compiled, which can be passed
+    directly to the LLM. The prompt= parameter links this generation to the
+    prompt version.
+    """
     prompt = langfuse.get_prompt("qa-assistant", type="chat", label="production")
     messages = prompt.compile(question=question, domain=domain)
     config = prompt.config
@@ -107,7 +137,7 @@ def ask_question(question: str, domain: str = "technology") -> str:
     langfuse.update_current_generation(
         model=config.get("model", MODEL),
         input=messages,
-        prompt=prompt,
+        prompt=prompt,  # Links this generation to the chat prompt version
     )
 
     response = openai_client.chat.completions.create(
@@ -145,6 +175,7 @@ if __name__ == "__main__":
     langfuse.flush()
 
     print("=" * 60)
-    print("  ✅ Done! Open http://localhost:3000 → Prompts")
+    print("  ✅ Done! Open http://localhost:3000 → Prompts (sidebar)")
     print("  You'll see 'summarizer' (2 versions) and 'qa-assistant'.")
+    print("  Click a version → Linked Generations to see which traces used it.")
     print("=" * 60)

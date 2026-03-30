@@ -2,17 +2,23 @@
 """
 06_llm_as_judge_evals.py — Demonstrates LLM-as-a-Judge evaluation.
 
+Human evaluation doesn't scale. LLM-as-a-Judge uses an LLM to evaluate other
+LLM outputs across dimensions like relevance, conciseness, and factuality.
+
 Shows:
   - Using Ollama as both the "application LLM" and the "judge LLM"
-  - Creating an evaluation pipeline that scores outputs
-  - Multiple eval dimensions: relevance, conciseness, factuality
-  - Attaching judge scores to the original trace
-  - Comparing scores across traces in the UI
+  - Evaluating outputs on multiple dimensions with rubric-based prompts
+  - Parsing structured JSON scores from judge responses
+  - Full pipeline: generate answer → evaluate on multiple dimensions
 
-Note: In production Langfuse, you can configure LLM-as-a-Judge evaluators
-directly in the UI (Settings → Evaluators). This demo shows the SDK approach
-so you understand the mechanics, and because the UI evaluator requires an
-external LLM API key configured in the Langfuse settings.
+UI: After running, go to Tracing (sidebar) to see traces with nested spans
+    (answer-generation + judge-evaluation spans). Go to Scores (sidebar) to
+    see the judge scores.
+
+IMPORTANT: The LLM-as-a-Judge sidebar page is for configuring Langfuse's
+built-in server-side evaluators — it does NOT show SDK evaluation results.
+SDK results appear in Tracing (as spans) and Scores (as entries).
+See docs/known-issues-and-fixes.md, section 6 "Common UI confusion" table.
 """
 
 import os, sys, json, re
@@ -32,23 +38,34 @@ openai_client = OllamaClient()
 
 
 # ---------------------------------------------------------------------------
-# Judge prompts for different evaluation dimensions
+# Judge prompts — loaded from external files in prompts/
+# Each prompt is a rubric template with {question}, {answer}, {reference}
+# placeholders. The judge is asked to respond with JSON: {"score": N, "reasoning": "..."}
 # ---------------------------------------------------------------------------
 JUDGE_PROMPTS = {
-    "relevance": load_prompt("06_judge_relevance.txt"),
-    "conciseness": load_prompt("06_judge_conciseness.txt"),
-    "factuality": load_prompt("06_judge_factuality.txt"),
+    "relevance": load_prompt("06_judge_relevance.txt"),     # 0-10 relevance to question
+    "conciseness": load_prompt("06_judge_conciseness.txt"), # 0-10 conciseness
+    "factuality": load_prompt("06_judge_factuality.txt"),   # 0-10 accuracy vs reference
 }
 
 
 # ---------------------------------------------------------------------------
-# The LLM-as-a-Judge evaluation function
+# Parse judge responses
 # ---------------------------------------------------------------------------
+
 def parse_judge_response(text: str) -> dict:
-    """Extract score and reasoning from judge response."""
+    """Extract score and reasoning from the judge LLM response.
+
+    The judge is instructed to respond with JSON like:
+        {"score": 8, "reasoning": "The answer is relevant because..."}
+
+    But LLMs don't always follow instructions perfectly, so we have fallbacks:
+      1. Try to find and parse a JSON object in the response
+      2. Fallback: extract the first number as the score
+      3. Last resort: return a default score of 5
+    """
     # Try to parse JSON from the response
     try:
-        # Find JSON in the response
         match = re.search(r'\{[^}]+\}', text)
         if match:
             result = json.loads(match.group())
@@ -59,13 +76,17 @@ def parse_judge_response(text: str) -> dict:
     except (json.JSONDecodeError, ValueError):
         pass
 
-    # Fallback: try to find a number
+    # Fallback: try to find any number in the response
     numbers = re.findall(r'\b(\d+(?:\.\d+)?)\b', text)
     if numbers:
         return {"score": min(float(numbers[0]), 10), "reasoning": text[:200]}
 
     return {"score": 5.0, "reasoning": "Could not parse judge response"}
 
+
+# ---------------------------------------------------------------------------
+# Judge evaluation function
+# ---------------------------------------------------------------------------
 
 @observe(name="judge-evaluation")
 def evaluate_with_judge(
@@ -74,7 +95,13 @@ def evaluate_with_judge(
     dimension: str,
     reference: str = "",
 ) -> dict:
-    """Use the LLM as a judge to evaluate an answer on a specific dimension."""
+    """Use the LLM as a judge to evaluate an answer on a specific dimension.
+
+    This creates a child span named "judge-evaluation" under the current trace.
+    The span output contains the raw judge response, parsed score, and reasoning.
+
+    Low temperature (0.1) is used for consistent, reproducible judging.
+    """
     prompt_template = JUDGE_PROMPTS[dimension]
     judge_prompt = prompt_template.format(
         question=question,
@@ -96,6 +123,7 @@ def evaluate_with_judge(
     raw_response = response.choices[0].message.content
     result = parse_judge_response(raw_response)
 
+    # Record the parsed result as the span output
     langfuse.update_current_span(
         output={"raw_judge_response": raw_response, **result},
     )
@@ -106,9 +134,17 @@ def evaluate_with_judge(
 # ---------------------------------------------------------------------------
 # Full pipeline: generate → judge on multiple dimensions
 # ---------------------------------------------------------------------------
+
 @observe(name="generate-and-evaluate")
 def generate_and_evaluate(question: str, reference: str = "") -> dict:
-    """Generate an answer, then evaluate it across multiple dimensions."""
+    """Generate an answer, then evaluate it across multiple dimensions.
+
+    Creates a trace with:
+      - An "answer-generation" generation span (the app's answer)
+      - One "judge-evaluation" span per dimension (relevance, conciseness, factuality)
+
+    If a reference answer is provided, factuality is also evaluated.
+    """
     trace_id = langfuse.create_trace_id(seed=f"eval-{question[:20]}")
 
     langfuse.update_current_span(
@@ -137,7 +173,7 @@ def generate_and_evaluate(question: str, reference: str = "") -> dict:
     eval_results = {}
     dimensions = ["relevance", "conciseness"]
     if reference:
-        dimensions.append("factuality")
+        dimensions.append("factuality")  # Only evaluate factuality if we have a reference
 
     for dim in dimensions:
         result = evaluate_with_judge(question, answer, dim, reference)
@@ -148,7 +184,6 @@ def generate_and_evaluate(question: str, reference: str = "") -> dict:
 
     langfuse.update_current_span(output={"answer": answer, "evaluations": eval_results})
 
-    # Step 3: Flush and attach scores to the trace
     langfuse.flush()
 
     return {"answer": answer, "evaluations": eval_results}
@@ -162,6 +197,7 @@ if __name__ == "__main__":
     print("  Demo 06: LLM-as-a-Judge Evaluations")
     print("=" * 60)
 
+    # Load test cases from external file
     test_cases = load_json("06_eval_test_cases.json")
 
     all_results = []
@@ -182,10 +218,8 @@ if __name__ == "__main__":
 
     print("\n" + "=" * 60)
     print("  ✅ Done! Open http://localhost:3000 →")
-    print("     • Traces: each trace shows generation + judge evaluations as nested spans")
-    print("     • Scores: judge scores attached to traces")
-    print("     • To set up UI-based evaluators:")
-    print("       1. Go to Settings → LLM API Keys → Add Ollama")
-    print("          (Base URL: http://ollama:11434/v1, any API key)")
-    print("       2. Go to Evaluators → Create → LLM-as-a-Judge")
+    print("     • Tracing (sidebar): traces show generation + judge spans")
+    print("     • Scores (sidebar): judge scores attached to traces")
+    print("     • NOTE: LLM-as-a-Judge (sidebar) is for server-side evaluators,")
+    print("       not SDK results. See README for setup instructions.")
     print("=" * 60)

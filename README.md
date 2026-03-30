@@ -247,11 +247,14 @@ Each trace has:
 - **Scores** for relevance, conciseness, and (where applicable) factuality
 
 **What to notice:**
-- Click a judge span to see the **evaluation prompt** — the rubric the judge LLM uses
-- Compare scores across traces — which questions does your pipeline handle well vs. poorly?
-- The judge produces both a **numeric score** and a **reasoning** — the reasoning helps you understand *why* the score is low
+- In **Tracing** (sidebar), click a `generate-and-evaluate` trace to see the nested spans: the original generation + judge evaluations
+- Click a `judge-evaluation` span to see the **evaluation prompt** — the rubric the judge LLM uses
+- Go to **Scores** (sidebar) to see all judge scores in a table — compare across traces to find which questions your pipeline handles well vs. poorly
+- The judge produces both a **numeric score** and a **reasoning** (visible in the span output) — the reasoning helps you understand *why* the score is low
 
-**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day. In production Langfuse, you can also configure evaluators directly in the UI via **LLM-as-a-Judge** (sidebar).
+**Important:** The **LLM-as-a-Judge** sidebar page is for configuring Langfuse's *built-in server-side evaluators* — it does **not** show results from SDK-based evaluations like this demo. SDK evaluation results appear in **Tracing** (as spans) and **Scores** (as score entries). To set up server-side evaluators, see the "Setting Up UI-Based LLM-as-a-Judge Evaluators" section below.
+
+**Key concept:** LLM-as-a-Judge automates quality evaluation. You define rubrics (criteria + scoring guidelines), and the judge LLM evaluates every output. This scales to thousands of evaluations per day.
 
 ---
 

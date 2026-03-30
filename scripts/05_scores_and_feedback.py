@@ -2,11 +2,22 @@
 """
 05_scores_and_feedback.py — Demonstrates scoring and feedback mechanisms.
 
+Scores attach quality signals to traces. They come from three sources:
+user feedback (thumbs up/down), programmatic checks (response length),
+and human review (quality labels).
+
 Shows:
-  - Programmatic scoring of traces (numeric, boolean, categorical)
-  - Simulating user feedback (thumbs up/down)
-  - Observation-level scores
-  - Viewing scores in dashboards
+  - Numeric scores (user-feedback: 0 or 1)
+  - Categorical scores (quality-label: good/poor/excellent/fair)
+  - Programmatic scores (response-length: 0-1 heuristic)
+  - Using create_trace_id() to create deterministic IDs for scoring after flush
+
+UI: After running, go to Scores (sidebar) to see all scores in a table.
+    Or click any trace in Tracing → Scores tab to see per-trace scores.
+    Note: Dashboards shows cost/latency, NOT score charts by default.
+
+Note: SDK v3 uses langfuse.create_score() — NOT langfuse.api.score.create().
+See docs/known-issues-and-fixes.md, issue #5e.
 """
 
 import os, sys, random
@@ -28,9 +39,10 @@ openai_client = OllamaClient()
 # ---------------------------------------------------------------------------
 # Pipeline with scoring
 # ---------------------------------------------------------------------------
+
 @observe(as_type="generation", name="scored-generation")
 def generate_with_scores(prompt: str, trace_id_holder: dict) -> str:
-    """Generate an answer and return it for scoring."""
+    """Generate an answer. Used by scored_pipeline below."""
     messages = [
         {"role": "system", "content": load_prompt("05_scored_generation_system.txt")},
         {"role": "user", "content": prompt},
@@ -50,33 +62,42 @@ def generate_with_scores(prompt: str, trace_id_holder: dict) -> str:
 
 @observe(name="scored-pipeline")
 def scored_pipeline(prompt: str) -> tuple[str, str]:
-    """Run a pipeline and return (answer, trace_id)."""
+    """Run the pipeline and return the answer."""
     langfuse.update_current_span(metadata={"tags": ["demo-scores"]})
     answer = generate_with_scores(prompt, {})
     langfuse.update_current_span(output=answer)
-
-    # Get the current trace ID for scoring after flush
-    # We'll use a deterministic trace ID approach
     return answer
 
 
 # ---------------------------------------------------------------------------
-# Score a trace after generation
+# Score traces after generation
 # ---------------------------------------------------------------------------
-def score_traces():
-    """Generate several responses and score them with different score types."""
 
+def score_traces():
+    """Generate responses and attach multiple score types to each trace.
+
+    We use create_trace_id(seed=...) to generate deterministic trace IDs,
+    then start_as_current_observation() with that trace_id. After flushing,
+    we attach scores to the trace using langfuse.create_score().
+
+    Three score types demonstrated:
+      1. NUMERIC   — user-feedback (0 or 1, simulating thumbs up/down)
+      2. CATEGORICAL — quality-label (good/poor/excellent/fair)
+      3. NUMERIC   — response-length (0-1, programmatic heuristic)
+    """
     test_cases = load_json("05_test_cases.json")
 
     for i, tc in enumerate(test_cases):
         print(f"\n❓ {tc['prompt']}")
 
-        # Create a trace with a known ID
+        # Create a deterministic trace ID so we can attach scores after flush
         trace_id = langfuse.create_trace_id(seed=f"score-demo-{i}")
 
+        # start_as_current_observation creates a span with a known trace_id
         with langfuse.start_as_current_observation(name="scored-pipeline", trace_context={"trace_id": trace_id}) as span:
             langfuse.update_current_span(metadata={"tags": ["demo-scores", "hello-world"]})
 
+            # Nested generation for the LLM call
             with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
                 messages = [
                     {"role": "system", "content": load_prompt("05_scored_brief_system.txt")},
@@ -93,12 +114,12 @@ def score_traces():
 
             span.update(output=answer)
 
-        # Flush so trace exists in Langfuse
+        # Flush so the trace exists in Langfuse before attaching scores
         langfuse.flush()
 
-        # --- Score the trace with different score types ---
+        # --- Attach scores to the trace ---
 
-        # 1. Numeric score: user rating (0-1)
+        # 1. Numeric score: simulated user thumbs up/down (0 or 1)
         langfuse.create_score(
             trace_id=trace_id,
             name="user-feedback",
@@ -108,7 +129,8 @@ def score_traces():
         )
         print(f"   📊 user-feedback = {tc['user_rating']}")
 
-        # 2. Categorical score: quality label
+        # 2. Categorical score: manual quality label
+        #    Note: use value= (not string_value=) for categorical scores in SDK v3
         langfuse.create_score(
             trace_id=trace_id,
             name="quality-label",
@@ -118,7 +140,7 @@ def score_traces():
         )
         print(f"   🏷️  quality-label = {tc['quality']}")
 
-        # 3. Numeric score: response length heuristic
+        # 3. Numeric score: programmatic response length heuristic (0-1)
         length_score = min(len(answer) / 200, 1.0)
         langfuse.create_score(
             trace_id=trace_id,
@@ -144,7 +166,7 @@ if __name__ == "__main__":
 
     print("\n" + "=" * 60)
     print("  ✅ Done! Open http://localhost:3000 →")
-    print("     • Traces: click any trace to see attached scores")
-    print("     • Dashboard: see score distributions")
-    print("     • Scores have 3 types: user-feedback, quality-label, response-length")
+    print("     • Scores (sidebar): see all scores in a table")
+    print("     • Tracing (sidebar): click any trace → Scores tab")
+    print("     • 3 score types: user-feedback, quality-label, response-length")
     print("=" * 60)

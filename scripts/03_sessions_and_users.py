@@ -2,10 +2,20 @@
 """
 03_sessions_and_users.py — Demonstrates session and user tracking.
 
+Real apps have multi-turn conversations, not isolated requests. Sessions group
+related traces together; user IDs enable per-user debugging and analytics.
+
 Shows:
   - Grouping multiple traces into a session (conversation)
   - Associating traces with user IDs
-  - Viewing sessions in the Langfuse UI
+  - Using the ingestion API to set trace-level properties
+
+UI: After running, go to Sessions (sidebar) to see grouped conversations,
+    then Users (sidebar) to see alice and bob.
+
+Note: session_id, user_id, and tags are trace-level properties that the
+@observe decorator does NOT expose. We set them via the ingestion API.
+See docs/known-issues-and-fixes.md, issue #5f.
 """
 
 import os, sys, uuid
@@ -16,6 +26,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
+# IngestionEvent_TraceCreate + TraceBody let us patch trace-level properties
+# (session_id, user_id, tags) that @observe doesn't support directly.
 from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
@@ -29,12 +41,23 @@ openai_client = OllamaClient()
 # ---------------------------------------------------------------------------
 # Chat function that tracks session + user
 # ---------------------------------------------------------------------------
+
 @observe(as_type="generation", name="chat-turn")
 def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
-    """Single chat turn, tracked under a session and user."""
-    # Set session_id, user_id, and tags on the trace via the ingestion API.
-    # The @observe decorator creates the trace, but does not support
-    # session_id/user_id directly — we patch it via a trace update event.
+    """Single chat turn, tracked under a session and user.
+
+    The @observe decorator creates the trace automatically, but does NOT
+    support session_id or user_id. To populate the Sessions and Users views
+    in Langfuse, we must send a trace update via the ingestion API:
+
+        langfuse.api.ingestion.batch(batch=[IngestionEvent_TraceCreate(...)])
+
+    The IngestionEvent_TraceCreate requires:
+      - id: a random UUID for the event itself (not the trace)
+      - timestamp: ISO string
+      - body.id: must match the current trace ID
+      - body.session_id, body.user_id, body.tags: the values to set
+    """
     trace_id = langfuse.get_current_trace_id()
     langfuse.api.ingestion.batch(batch=[
         IngestionEvent_TraceCreate(
@@ -49,6 +72,7 @@ def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
         ),
     ])
 
+    # Record model and input on the generation
     langfuse.update_current_generation(
         model=MODEL,
         input=messages,
@@ -73,7 +97,13 @@ def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
 
 
 def simulate_conversation(user_id: str, session_id: str, conversation: list[str]):
-    """Simulate a multi-turn conversation."""
+    """Simulate a multi-turn conversation, accumulating message history.
+
+    Each turn appends the user message and assistant reply to the messages
+    list, giving the LLM full conversation context (like a real chatbot).
+    Each turn creates a separate trace, but they share the same session_id
+    so Langfuse groups them together in the Sessions view.
+    """
     messages = [
         {"role": "system", "content": load_prompt("03_chat_system.txt")},
     ]
@@ -95,6 +125,7 @@ if __name__ == "__main__":
     print("  Demo 03: Sessions & Users")
     print("=" * 60)
 
+    # Load conversation data from external file
     conversations = load_json("03_conversations.json")
 
     for i, conv in enumerate(conversations, 1):
@@ -112,6 +143,6 @@ if __name__ == "__main__":
 
     print("=" * 60)
     print("  ✅ Done! Open http://localhost:3000 →")
-    print("     • Sessions: see grouped conversation traces")
-    print("     • Users: see alice and bob with their usage")
+    print("     • Sessions (sidebar): see grouped conversation traces")
+    print("     • Users (sidebar): see alice and bob with their usage")
     print("=" * 60)

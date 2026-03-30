@@ -397,6 +397,17 @@ The sidebar menu labels in Langfuse v3 differ from what many tutorials and older
 | **Experiments** | `/project/[id]/experiments` | Beta feature |
 | **Settings** | `/project/[id]/settings` | |
 
+**Common UI confusion:**
+
+| What you're looking for | Where to find it | NOT here |
+|---|---|---|
+| SDK-created scores (from `create_score()` or `score_current_trace()`) | **Scores** (sidebar) or **Tracing** > click trace > Scores tab | ~~Dashboards~~ (shows cost/latency, not scores by default) |
+| SDK-created LLM-as-a-Judge evaluations (judge spans + scores) | **Tracing** (as nested spans) + **Scores** (as score entries) | ~~LLM-as-a-Judge~~ (this page is for configuring server-side evaluators, not viewing SDK results) |
+| Prompt-linked generations | **Prompts** > click a prompt version > Linked Generations | Only works if `prompt=` was passed to `update_current_generation()` |
+| Session-grouped traces | **Sessions** (sidebar) | Only works if `session_id` was set on the trace (not just in metadata) |
+| Per-user traces | **Users** (sidebar) | Only works if `user_id` was set on the trace (not just in metadata) |
+| Dataset experiment runs | **Datasets** > click dataset > Runs tab | Only works if `dataset_run_items.create()` was called to link traces |
+
 ---
 
 ## 7. Docker GPU Passthrough for Ollama
