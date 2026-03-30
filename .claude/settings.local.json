@@ -52,7 +52,9 @@
       "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nimport langfuse, inspect\nclient = langfuse.get_client\\(\\)\n\nprint\\('=== scores.create ==='\\)\nprint\\(inspect.signature\\(client.api.scores.create\\)\\)\nprint\\(\\)\nprint\\('=== models.create ==='\\)\nprint\\(inspect.signature\\(client.api.models.create\\)\\)\n\" 2>&1)",
       "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nimport langfuse, inspect\nclient = langfuse.get_client\\(\\)\n\nprint\\('scores methods:', [m for m in dir\\(client.api.scores\\) if not m.startswith\\('_'\\)]\\)\nprint\\('models methods:', [m for m in dir\\(client.api.models\\) if not m.startswith\\('_'\\)]\\)\n\" 2>&1)",
       "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nimport langfuse, inspect\nclient = langfuse.get_client\\(\\)\nprint\\('=== create_score ==='\\)\nprint\\(inspect.signature\\(client.create_score\\)\\)\n\" 2>&1)",
-      "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nimport langfuse, inspect\nclient = langfuse.get_client\\(\\)\nprint\\(inspect.signature\\(client.api.models.create\\)\\)\n\" 2>&1)"
+      "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom dotenv import load_dotenv; load_dotenv\\(\\)\nimport langfuse, inspect\nclient = langfuse.get_client\\(\\)\nprint\\(inspect.signature\\(client.api.models.create\\)\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport sys; sys.path.insert\\(0, 'scripts'\\)\nfrom langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody\nimport inspect\nprint\\(inspect.signature\\(TraceBody\\)\\)\n\" 2>&1)",
+      "Bash(.venv/Scripts/python.exe scripts/03_sessions_and_users.py 2>&1)"
     ]
   }
 }

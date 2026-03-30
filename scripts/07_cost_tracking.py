@@ -9,13 +9,15 @@ Shows:
   - Aggregating costs by user, session, and tags
 """
 
-import os, sys
+import os, sys, uuid
+from datetime import datetime, timezone
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from langfuse import get_client, observe
+from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt
 
@@ -56,9 +58,18 @@ def setup_model_pricing():
 @observe(name="cost-tracked-pipeline")
 def tracked_generation(prompt: str, user_id: str, tag: str) -> str:
     """Generate with explicit cost tracking."""
-    langfuse.update_current_span(
-        metadata={"user_id": user_id, "tags": ["demo-cost", tag]},
-    )
+    trace_id = langfuse.get_current_trace_id()
+    langfuse.api.ingestion.batch(batch=[
+        IngestionEvent_TraceCreate(
+            id=str(uuid.uuid4()),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            body=TraceBody(
+                id=trace_id,
+                user_id=user_id,
+                tags=["demo-cost", tag],
+            ),
+        ),
+    ])
 
     with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
         messages = [

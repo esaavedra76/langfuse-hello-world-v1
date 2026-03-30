@@ -9,12 +9,14 @@ Shows:
 """
 
 import os, sys, uuid
+from datetime import datetime, timezone
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from langfuse import get_client, observe
+from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt
 
@@ -30,10 +32,22 @@ openai_client = OllamaClient()
 @observe(as_type="generation", name="chat-turn")
 def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
     """Single chat turn, tracked under a session and user."""
-    # Attach session and user to the trace
-    langfuse.update_current_span(
-        metadata={"session_id": session_id, "user_id": user_id, "tags": ["chat", "demo-sessions"]},
-    )
+    # Set session_id, user_id, and tags on the trace via the ingestion API.
+    # The @observe decorator creates the trace, but does not support
+    # session_id/user_id directly — we patch it via a trace update event.
+    trace_id = langfuse.get_current_trace_id()
+    langfuse.api.ingestion.batch(batch=[
+        IngestionEvent_TraceCreate(
+            id=str(uuid.uuid4()),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            body=TraceBody(
+                id=trace_id,
+                session_id=session_id,
+                user_id=user_id,
+                tags=["chat", "demo-sessions"],
+            ),
+        ),
+    ])
 
     langfuse.update_current_generation(
         model=MODEL,
