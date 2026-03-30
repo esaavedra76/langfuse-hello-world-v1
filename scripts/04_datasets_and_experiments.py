@@ -56,7 +56,10 @@ TEST_ITEMS = [
 def create_dataset():
     """Create the dataset and populate it with items."""
     print(f"📊 Creating dataset '{DATASET_NAME}' ...")
-    langfuse.api.datasets.create(name=DATASET_NAME, description="Golden QA test set for evaluating answer quality.")
+    try:
+        langfuse.api.datasets.create(name=DATASET_NAME, description="Golden QA test set for evaluating answer quality.")
+    except Exception:
+        print(f"   Dataset '{DATASET_NAME}' already exists, adding items.")
 
     for i, item in enumerate(TEST_ITEMS):
         langfuse.api.dataset_items.create(
@@ -74,8 +77,10 @@ def create_dataset():
 # Step 2: Define the pipeline to test
 # ---------------------------------------------------------------------------
 @observe(as_type="generation", name="qa-generation")
-def answer_question(question: str, temperature: float = 0.3) -> str:
-    """The pipeline function we want to evaluate."""
+def answer_question(question: str, temperature: float = 0.3) -> tuple[str, str]:
+    """The pipeline function we want to evaluate. Returns (answer, trace_id)."""
+    trace_id = langfuse.get_current_trace_id()
+
     messages = [
         {"role": "system", "content": load_prompt("04_qa_experiment_system.txt")},
         {"role": "user", "content": question},
@@ -98,7 +103,7 @@ def answer_question(question: str, temperature: float = 0.3) -> str:
             "output": response.usage.completion_tokens if response.usage else 0,
         },
     )
-    return answer
+    return answer, trace_id
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +113,6 @@ def run_experiment(run_name: str, temperature: float):
     """Run the pipeline against every dataset item and link results."""
     print(f"🧪 Running experiment '{run_name}' (temp={temperature}) ...")
 
-    dataset = langfuse.api.datasets.get(dataset_name=DATASET_NAME)
     items = langfuse.api.dataset_items.list(dataset_name=DATASET_NAME).data
 
     for item in items:
@@ -116,16 +120,32 @@ def run_experiment(run_name: str, temperature: float):
         expected = item.expected_output
 
         # Run the pipeline (this creates a trace)
-        output = answer_question(question, temperature=temperature)
+        output, trace_id = answer_question(question, temperature=temperature)
 
-        # Flush so trace ID is available
+        # Flush so the trace is persisted before linking
         langfuse.flush()
+
+        # Link this trace to the dataset item as an experiment run
+        langfuse.api.dataset_run_items.create(
+            run_name=run_name,
+            dataset_item_id=item.id,
+            trace_id=trace_id,
+        )
 
         # Simple similarity score: check if key words overlap
         expected_words = set(expected.lower().split())
         output_words = set(output.lower().split())
         overlap = len(expected_words & output_words) / max(len(expected_words), 1)
         score = round(overlap, 2)
+
+        # Attach the score to the trace
+        langfuse.create_score(
+            trace_id=trace_id,
+            name="word-overlap",
+            value=score,
+            data_type="NUMERIC",
+            comment=f"Word overlap with expected output: {score}",
+        )
 
         print(f"   Q: {question}")
         print(f"   A: {output[:120]}...")
