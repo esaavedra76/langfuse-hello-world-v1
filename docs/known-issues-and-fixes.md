@@ -501,6 +501,24 @@ The Tracing page has a **"fast (preview)"** toggle switch. When enabled, it quer
 2. If you want fast mode to work, run the backfill script: `bash scripts/fix_clickhouse_events_tables.sh --backfill`
 3. The toggle state persists in your browser — if you're confused about missing traces, always check this first
 
+**Why data differs between Fast ON and Fast OFF:**
+
+The `events_full`/`events_core` tables (used by Fast mode and Dashboards) are **NOT** populated by the live Langfuse ingestion pipeline. The worker writes new traces/observations to the `traces` and `observations` ClickHouse tables, but NOT to `events_full`. The `events_core_mv` materialized view only fires on INSERT to `events_full`, so it never sees live data. This means:
+
+- **Fast OFF (Postgres):** Shows all data in real-time — this is the reliable source of truth
+- **Fast ON (ClickHouse `events_core`):** Only shows data from the last backfill run — any traces ingested after the backfill are invisible
+
+**Symptoms caused by this gap:**
+- Traces appear with Fast OFF but disappear with Fast ON (or vice versa if you only ran the backfill after some scripts)
+- Traces without scores (if scores were ingested after the last backfill)
+- Dashboard charts showing stale or incomplete data
+- Session/User counts not matching between toggle states
+
+**Workaround:** Re-run the backfill after each batch of demo scripts:
+```bash
+bash scripts/fix_clickhouse_events_tables.sh --backfill
+```
+
 ---
 
 ## 7. ClickHouse `events_core` Table Missing — Empty Dashboard (Langfuse #11924)
@@ -539,7 +557,35 @@ bash scripts/fix_clickhouse_events_tables.sh
 
 ---
 
-## 8. Docker GPU Passthrough for Ollama
+## 8. Invalid Tokenizer Config for Custom Chat Models
+
+**Symptom:** The `langfuse-worker` container logs repeated errors like:
+```
+Invalid tokenizer config for chat model cmne5fes3000knt07ajmy1kin: {"tokenizerModel":"gpt-3.5-turbo"}
+```
+
+**Root cause:** When registering a custom model definition (e.g., `qwen3.5:4b`) with `tokenizerId="openai"`, the `tokenizerConfig` must include `tokensPerMessage` and `tokensPerName` fields for chat models. Using only `{"tokenizerModel": "gpt-3.5-turbo"}` is incomplete — the worker rejects it because it cannot calculate chat-specific token overhead.
+
+**Impact:** The worker fails to calculate token usage and costs for observations using this model. Traces still appear, but cost/usage data may be missing or zero.
+
+**Fix:** Use a complete tokenizer config with chat-specific fields:
+```python
+# WRONG — missing chat token fields, causes worker errors
+tokenizerConfig={"tokenizerModel": "gpt-3.5-turbo"}
+
+# CORRECT — includes required chat token fields
+tokenizerConfig={
+    "tokenizerModel": "gpt-4o",
+    "tokensPerMessage": 3,
+    "tokensPerName": 1,
+}
+```
+
+If the model already exists, delete and recreate it via the API or Langfuse UI (Settings > Model Definitions).
+
+---
+
+## 9. Docker GPU Passthrough for Ollama
 
 **Symptom:** `docker exec ollama ollama ps` shows `100% CPU` even on a machine with an NVIDIA GPU.
 

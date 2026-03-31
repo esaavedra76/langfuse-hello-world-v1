@@ -57,7 +57,11 @@ def setup_model_pricing():
             outputPrice=0.0002,  # $0.0002 per output token (hypothetical)
             totalPrice=None,
             tokenizerId="openai",
-            tokenizerConfig={"tokenizerModel": "gpt-3.5-turbo"},
+            tokenizerConfig={
+                "tokenizerModel": "gpt-4o",
+                "tokensPerMessage": 3,
+                "tokensPerName": 1,
+            },
         ))
         print(f"✅ Model '{MODEL}' registered with pricing.\n")
     except Exception as e:

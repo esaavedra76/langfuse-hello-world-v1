@@ -82,7 +82,11 @@
       "WebSearch",
       "Bash(bash scripts/fix_clickhouse_events_tables.sh)",
       "Bash(bash scripts/fix_clickhouse_events_tables.sh --backfill)",
-      "Bash(.venv/Scripts/python.exe scripts/01_tracing_basics.py)"
+      "Bash(.venv/Scripts/python.exe scripts/01_tracing_basics.py)",
+      "Bash(find /c/Users/Erwin John Saavedra/PycharmProjects/langfuse-hello-world-v1/docs -type f -name *.md)",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(f''''{m.get\\(id,?\\)} | {m.get\\(modelName,?\\)} | tokenizerId={m.get\\(tokenizerId,?\\)} | tokenizerConfig={m.get\\(tokenizerConfig,?\\)}''''\\) for m in data.get\\(''''data'''',data.get\\(''''models'''',[]\\)\\)]\")",
+      "Bash(python3 -c \":*)",
+      "Bash(python -c \":*)"
     ]
   }
 }

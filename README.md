@@ -370,8 +370,9 @@ docker volume rm langfuse-hello-world_ollama_data
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
-| Traces not showing in Tracing page | Disable the **"fast (preview)"** toggle at the top of the Tracing page — it uses ClickHouse which may be incomplete. See [known issue #6](docs/known-issues-and-fixes.md#6-langfuse-v3-ui-navigation-reference) |
+| Traces not showing in Tracing page | Disable the **"fast (preview)"** toggle — it queries `events_core` which is NOT in the live ingestion pipeline. Re-run `bash scripts/fix_clickhouse_events_tables.sh --backfill` to sync. See [known issue #6](docs/known-issues-and-fixes.md#6-langfuse-v3-ui-navigation-reference) |
 | Dashboard empty / "Internal error" | Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` — see [known issue #7](docs/known-issues-and-fixes.md#7-clickhouse-events_core-table-missing--empty-dashboard-langfuse-11924) |
+| Worker logs "Invalid tokenizer config" | Custom model needs chat fields in tokenizerConfig. See [known issue #8](docs/known-issues-and-fixes.md#8-invalid-tokenizer-config-for-custom-chat-models) |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
 
 ---
