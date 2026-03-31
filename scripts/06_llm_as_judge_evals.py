@@ -31,8 +31,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-# SDK v3 requires request wrapper objects for prompt creation (issue #5d).
-from langfuse.api.resources.prompts.types import CreateTextPromptRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -89,12 +87,12 @@ def create_judge_prompts():
         # so {{"score": ...}} passes through as-is — no special handling needed.
 
         print(f"   📝 Registering judge prompt '{name}' ...")
-        langfuse.api.prompts.create(request=CreateTextPromptRequest(
+        langfuse.create_prompt(
             name=name,
             prompt=langfuse_template,
             labels=["production"],
             config={"model": MODEL, "temperature": 0.1, "max_tokens": 200},
-        ))
+        )
 
     print("   ✅ Judge prompts registered!\n")
 

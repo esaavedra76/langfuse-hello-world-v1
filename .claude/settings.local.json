@@ -88,7 +88,13 @@
       "Bash(python3 -c \":*)",
       "Bash(python -c \":*)",
       "Read(//mnt/d/Documents/PycharmProjects/**)",
-      "Bash(pip show:*)"
+      "Bash(pip show:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(grep -r \"def \" /d/Documents/PycharmProjects/langfuse-hello-world-v1/scripts/*.py)",
+      "WebFetch(domain:python.reference.langfuse.com)",
+      "Bash(for f:*)",
+      "Bash(do echo:*)",
+      "Bash(done)"
     ]
   }
 }

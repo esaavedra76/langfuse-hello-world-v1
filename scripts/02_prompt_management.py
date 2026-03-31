@@ -22,9 +22,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-# SDK v3 requires request wrapper objects for prompt creation.
-# See docs/known-issues-and-fixes.md, issue #5d.
-from langfuse.api.resources.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt
 
@@ -40,35 +37,32 @@ openai_client = OllamaClient()
 def create_prompts():
     """Create two versions of a summarization prompt and one chat prompt.
 
-    Each call to prompts.create() creates a new version. Labels like
+    Each call to create_prompt() creates a new version. Labels like
     "production" and "staging" let you control which version your code uses
     without changing code — just move the label.
-
-    Note: SDK v3 requires wrapping args in CreateTextPromptRequest /
-    CreateChatPromptRequest. Direct kwargs (name=..., prompt=...) won't work.
     """
     # v1: simple template, labeled "production"
-    print("���� Creating prompt 'summarizer' v1 ...")
-    langfuse.api.prompts.create(request=CreateTextPromptRequest(
+    print("📝 Creating prompt 'summarizer' v1 ...")
+    langfuse.create_prompt(
         name="summarizer",
         prompt=load_prompt("02_summarizer_v1.txt"),       # "Summarize ... {{style}} ... {{text}}"
         labels=["production"],
         config={"model": MODEL, "temperature": 0.3, "max_tokens": 150},
-    ))
+    )
 
     # v2: improved template with rules, labeled "staging"
     print("📝 Creating prompt 'summarizer' v2 (improved) ...")
-    langfuse.api.prompts.create(request=CreateTextPromptRequest(
+    langfuse.create_prompt(
         name="summarizer",
         prompt=load_prompt("02_summarizer_v2.txt"),       # More detailed with rules
         labels=["staging"],
         config={"model": MODEL, "temperature": 0.2, "max_tokens": 100},
-    ))
+    )
 
     # Chat prompt: multi-message template with {{domain}} and {{question}}
     qa_system = load_prompt("02_qa_assistant_system.txt")
     print("📝 Creating chat prompt 'qa-assistant' ...")
-    langfuse.api.prompts.create(request=CreateChatPromptRequest(
+    langfuse.create_prompt(
         name="qa-assistant",
         type="chat",
         prompt=[
@@ -77,7 +71,7 @@ def create_prompts():
         ],
         labels=["production"],
         config={"model": MODEL, "temperature": 0.5},
-    ))
+    )
 
     print("✅ Prompts created!\n")
 

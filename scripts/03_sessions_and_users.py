@@ -8,14 +8,13 @@ related traces together; user IDs enable per-user debugging and analytics.
 Shows:
   - Grouping multiple traces into a session (conversation)
   - Associating traces with user IDs
-  - Using update_current_trace() to set trace-level properties
+  - Using propagate_attributes() to set trace-level properties
 
 UI: After running, go to Sessions (sidebar) to see grouped conversations,
     then Users (sidebar) to see alice and bob.
 
-Note: session_id, user_id, and tags are trace-level properties.
-Use update_current_trace() to set them (NOT update_current_span).
-See docs/known-issues-and-fixes.md, issue #5b.
+Note: session_id, user_id, and tags are set via propagate_attributes(),
+which wraps the call site so all child observations inherit them.
 """
 
 import os, sys, uuid
@@ -24,7 +23,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from langfuse import get_client, observe
+from langfuse import get_client, observe, propagate_attributes
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -39,19 +38,13 @@ openai_client = OllamaClient()
 # ---------------------------------------------------------------------------
 
 @observe(as_type="generation", name="chat-turn")
-def chat_turn(messages: list[dict], session_id: str, user_id: str) -> str:
+def chat_turn(messages: list[dict]) -> str:
     """Single chat turn, tracked under a session and user.
 
-    The @observe decorator creates the trace automatically, but session_id,
-    user_id, and tags must be set via update_current_trace() — NOT
-    update_current_span() which doesn't accept these fields.
+    The @observe decorator creates the trace automatically. Session_id,
+    user_id, and tags are set via propagate_attributes() at the call site,
+    which propagates them to all observations created within its context.
     """
-    langfuse.update_current_trace(
-        session_id=session_id,
-        user_id=user_id,
-        tags=["chat", "demo-sessions"],
-    )
-
     # Record model and input on the generation
     langfuse.update_current_generation(
         model=MODEL,
@@ -92,7 +85,8 @@ def simulate_conversation(user_id: str, session_id: str, conversation: list[str]
         print(f"  👤 User: {user_msg}")
         messages.append({"role": "user", "content": user_msg})
 
-        assistant_reply = chat_turn(messages, session_id=session_id, user_id=user_id)
+        with propagate_attributes(session_id=session_id, user_id=user_id, tags=["chat", "demo-sessions"]):
+            assistant_reply = chat_turn(messages)
         messages.append({"role": "assistant", "content": assistant_reply})
         print(f"  🤖 Bot:  {assistant_reply[:150]}...\n")
 

@@ -23,8 +23,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from langfuse import get_client, observe
-from langfuse.api.resources.models.types import CreateModelRequest
+from langfuse import get_client, observe, propagate_attributes
+from langfuse.api import LangfuseAPI
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -32,6 +32,14 @@ langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
 openai_client = OllamaClient()
+
+# Low-level REST API client for operations not exposed on the high-level SDK
+# (e.g., model pricing registration).
+rest_api = LangfuseAPI(
+    base_url=os.getenv("LANGFUSE_HOST", "http://localhost:3000"),
+    username=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
+    password=os.getenv("LANGFUSE_SECRET_KEY", ""),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -49,20 +57,20 @@ def setup_model_pricing():
     """
     print("💰 Creating custom model definition with pricing ...")
     try:
-        langfuse.api.models.create(request=CreateModelRequest(
-            modelName=MODEL,
-            matchPattern=MODEL.replace(".", r"\."),  # Escape dots for regex
+        rest_api.models.create(
+            model_name=MODEL,
+            match_pattern=MODEL.replace(".", r"\."),  # Escape dots for regex
             unit="TOKENS",
-            inputPrice=0.0001,   # $0.0001 per input token (hypothetical)
-            outputPrice=0.0002,  # $0.0002 per output token (hypothetical)
-            totalPrice=None,
-            tokenizerId="openai",
-            tokenizerConfig={
+            input_price=0.0001,   # $0.0001 per input token (hypothetical)
+            output_price=0.0002,  # $0.0002 per output token (hypothetical)
+            total_price=None,
+            tokenizer_id="openai",
+            tokenizer_config={
                 "tokenizerModel": "gpt-4o",
                 "tokensPerMessage": 3,
                 "tokensPerName": 1,
             },
-        ))
+        )
         print(f"✅ Model '{MODEL}' registered with pricing.\n")
     except Exception as e:
         if "already exists" in str(e).lower() or "409" in str(e):
@@ -76,22 +84,17 @@ def setup_model_pricing():
 # ---------------------------------------------------------------------------
 
 @observe(name="cost-tracked-pipeline")
-def tracked_generation(prompt: str, user_id: str, tag: str) -> str:
+def tracked_generation(prompt: str) -> str:
     """Generate a response with explicit cost and usage tracking.
 
-    Sets trace-level user_id and tags via update_current_trace() so Langfuse
-    can aggregate costs in the Users and Dashboards views.
+    User_id and tags are set via propagate_attributes() at the call site,
+    which propagates them to all observations so Langfuse can aggregate
+    costs in the Users and Dashboards views.
 
     The generation span reports both:
       - usage_details: raw token counts (input/output)
       - cost_details: dollar amounts calculated from the model pricing
     """
-    # Set user_id and tags on the trace (required for Users view and Dashboard filters)
-    langfuse.update_current_trace(
-        user_id=user_id,
-        tags=["demo-cost", tag],
-    )
-
     # Create a generation span with explicit cost tracking
     with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
         messages = [
@@ -149,7 +152,8 @@ if __name__ == "__main__":
     for s in scenarios:
         print(f"\n👤 {s['user']} | 🏷️ {s['tag']}")
         print(f"❓ {s['prompt']}")
-        answer = tracked_generation(s["prompt"], s["user"], s["tag"])
+        with propagate_attributes(user_id=s["user"], tags=["demo-cost", s["tag"]]):
+            answer = tracked_generation(s["prompt"])
         print(f"💬 {answer[:120]}...")
 
     langfuse.flush()

@@ -16,8 +16,7 @@ UI: After running, go to Scores (sidebar) to see all scores in a table.
     Or click any trace in Tracing → Scores tab to see per-trace scores.
     Note: Dashboards shows cost/latency, NOT score charts by default.
 
-Note: SDK v3 uses langfuse.create_score() — NOT langfuse.api.score.create().
-See docs/known-issues-and-fixes.md, issue #5e.
+Note: Use langfuse.create_score() to attach scores to traces.
 """
 
 import os, sys, random

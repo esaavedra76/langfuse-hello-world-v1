@@ -15,8 +15,8 @@ Shows:
 
 UI: After running, go to Datasets (sidebar) → qa-golden-set → Runs tab.
 
-Note: Experiment runs require explicit linking via dataset_run_items.create().
-See docs/known-issues-and-fixes.md, issue #5i.
+Note: Experiment runs require explicit linking via dataset_run_items.create()
+on the LangfuseAPI REST client.
 """
 
 import os, sys
@@ -26,9 +26,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-from langfuse.api.resources.datasets.types import CreateDatasetRequest
-from langfuse.api.resources.dataset_items.types import CreateDatasetItemRequest
-from langfuse.api.resources.dataset_run_items.types import CreateDatasetRunItemRequest
+from langfuse.api import LangfuseAPI
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -36,6 +34,14 @@ langfuse = get_client()
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
 openai_client = OllamaClient()
+
+# Low-level REST API client for operations not exposed on the high-level SDK
+# (e.g., linking dataset run items).
+rest_api = LangfuseAPI(
+    base_url=os.getenv("LANGFUSE_HOST", "http://localhost:3000"),
+    username=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
+    password=os.getenv("LANGFUSE_SECRET_KEY", ""),
+)
 
 # ---------------------------------------------------------------------------
 # Step 1: Create a dataset
@@ -54,20 +60,20 @@ def create_dataset():
     """
     print(f"📊 Creating dataset '{DATASET_NAME}' ...")
     try:
-        langfuse.api.datasets.create(request=CreateDatasetRequest(
+        langfuse.create_dataset(
             name=DATASET_NAME,
             description="Golden QA test set for evaluating answer quality.",
-        ))
+        )
     except Exception:
         print(f"   Dataset '{DATASET_NAME}' already exists, adding items.")
 
     for i, item in enumerate(TEST_ITEMS):
-        langfuse.api.dataset_items.create(request=CreateDatasetItemRequest(
-            datasetName=DATASET_NAME,
+        langfuse.create_dataset_item(
+            dataset_name=DATASET_NAME,
             input=item["input"],
-            expectedOutput=item["expected_output"],
+            expected_output=item["expected_output"],
             metadata={"index": i},
-        ))
+        )
         print(f"   Added item {i + 1}: {item['input']['question']}")
 
     print(f"✅ Dataset created with {len(TEST_ITEMS)} items.\n")
@@ -127,7 +133,8 @@ def run_experiment(run_name: str, temperature: float):
     """
     print(f"🧪 Running experiment '{run_name}' (temp={temperature}) ...")
 
-    items = langfuse.api.dataset_items.list(dataset_name=DATASET_NAME).data
+    dataset = langfuse.get_dataset(DATASET_NAME)
+    items = dataset.items
 
     for item in items:
         question = item.input["question"]
@@ -141,11 +148,11 @@ def run_experiment(run_name: str, temperature: float):
 
         # Link this trace to the dataset item as an experiment run.
         # This is what makes the run appear in Datasets → Runs tab.
-        langfuse.api.dataset_run_items.create(request=CreateDatasetRunItemRequest(
-            runName=run_name,
-            datasetItemId=item.id,
-            traceId=trace_id,
-        ))
+        rest_api.dataset_run_items.create(
+            run_name=run_name,
+            dataset_item_id=item.id,
+            trace_id=trace_id,
+        )
 
         # Compute a simple word-overlap score as a quality heuristic
         expected_words = set(expected.lower().split())
