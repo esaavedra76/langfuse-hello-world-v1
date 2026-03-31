@@ -26,6 +26,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
+from langfuse.api.resources.datasets.types import CreateDatasetRequest
+from langfuse.api.resources.dataset_items.types import CreateDatasetItemRequest
+from langfuse.api.resources.dataset_run_items.types import CreateDatasetRunItemRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -51,20 +54,20 @@ def create_dataset():
     """
     print(f"📊 Creating dataset '{DATASET_NAME}' ...")
     try:
-        langfuse.api.datasets.create(
+        langfuse.api.datasets.create(request=CreateDatasetRequest(
             name=DATASET_NAME,
             description="Golden QA test set for evaluating answer quality.",
-        )
+        ))
     except Exception:
         print(f"   Dataset '{DATASET_NAME}' already exists, adding items.")
 
     for i, item in enumerate(TEST_ITEMS):
-        langfuse.api.dataset_items.create(
-            dataset_name=DATASET_NAME,
+        langfuse.api.dataset_items.create(request=CreateDatasetItemRequest(
+            datasetName=DATASET_NAME,
             input=item["input"],
-            expected_output=item["expected_output"],
+            expectedOutput=item["expected_output"],
             metadata={"index": i},
-        )
+        ))
         print(f"   Added item {i + 1}: {item['input']['question']}")
 
     print(f"✅ Dataset created with {len(TEST_ITEMS)} items.\n")
@@ -138,11 +141,11 @@ def run_experiment(run_name: str, temperature: float):
 
         # Link this trace to the dataset item as an experiment run.
         # This is what makes the run appear in Datasets → Runs tab.
-        langfuse.api.dataset_run_items.create(
-            run_name=run_name,
-            dataset_item_id=item.id,
-            trace_id=trace_id,
-        )
+        langfuse.api.dataset_run_items.create(request=CreateDatasetRunItemRequest(
+            runName=run_name,
+            datasetItemId=item.id,
+            traceId=trace_id,
+        ))
 
         # Compute a simple word-overlap score as a quality heuristic
         expected_words = set(expected.lower().split())

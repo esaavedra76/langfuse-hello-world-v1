@@ -65,7 +65,23 @@
       "Bash(.venv/Scripts/python.exe scripts/06_llm_as_judge_evals.py 2>&1)",
       "WebFetch(domain:ollama.com)",
       "Bash(mv \".claude/skills/langfuse-setup/SKILL.md\" \"docs/.claude/skills/langfuse-setup/SKILL.md\")",
-      "Bash(rm -rf \".claude/skills/langfuse-setup\")"
+      "Bash(rm -rf \".claude/skills/langfuse-setup\")",
+      "Bash(.venv/Scripts/python.exe -c \"import langfuse; print\\(langfuse.__version__\\); print\\([m for m in dir\\(langfuse.Langfuse\\) if ''trace'' in m.lower\\(\\) or ''current'' in m.lower\\(\\)]\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"from langfuse import Langfuse; print\\([m for m in dir\\(Langfuse\\) if ''trace'' in m.lower\\(\\) or ''current'' in m.lower\\(\\)]\\)\")",
+      "Bash(.venv/Scripts/pip.exe show:*)",
+      "Bash(.venv/Scripts/python.exe -m pip show langfuse)",
+      "Bash(.venv/Scripts/python.exe -c \"import importlib.metadata; print\\(importlib.metadata.version\\(''langfuse''\\)\\)\")",
+      "Bash(uv sync:*)",
+      "Bash(.venv/Scripts/python.exe --version)",
+      "Bash(uv pip:*)",
+      "Bash(uv python:*)",
+      "Bash(uv venv:*)",
+      "Bash(../\".venv/Scripts/python.exe\" 07_cost_tracking.py)",
+      "Bash(../\".venv/Scripts/python.exe\" 04_datasets_and_experiments.py)",
+      "Bash(docker compose:*)",
+      "WebSearch",
+      "Bash(bash scripts/fix_clickhouse_events_tables.sh)",
+      "Bash(bash scripts/fix_clickhouse_events_tables.sh --backfill)"
     ]
   }
 }

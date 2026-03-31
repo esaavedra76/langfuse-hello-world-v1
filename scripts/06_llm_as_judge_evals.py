@@ -32,7 +32,7 @@ load_dotenv()
 
 from langfuse import get_client, observe
 # SDK v3 requires request wrapper objects for prompt creation (issue #5d).
-from langfuse.api.prompts.types import CreateTextPromptRequest
+from langfuse.api.resources.prompts.types import CreateTextPromptRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 

@@ -17,17 +17,14 @@ UI: After running, go to Dashboards (sidebar) for cost/token charts.
     Go to Users (sidebar) to compare cost per user (alice, bob, charlie).
 """
 
-import os, sys, uuid
-from datetime import datetime, timezone
+import os, sys
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from langfuse import get_client, observe
-# IngestionEvent_TraceCreate + TraceBody for setting trace-level user_id and tags.
-# See docs/known-issues-and-fixes.md, issue #5f.
-from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+from langfuse.api.resources.models.types import CreateModelRequest
 from ollama_client import OllamaClient
 from prompt_loader import load_prompt, load_json
 
@@ -52,16 +49,16 @@ def setup_model_pricing():
     """
     print("💰 Creating custom model definition with pricing ...")
     try:
-        langfuse.api.models.create(
-            model_name=MODEL,
-            match_pattern=MODEL.replace(".", r"\."),  # Escape dots for regex
+        langfuse.api.models.create(request=CreateModelRequest(
+            modelName=MODEL,
+            matchPattern=MODEL.replace(".", r"\."),  # Escape dots for regex
             unit="TOKENS",
-            input_price=0.0001,   # $0.0001 per input token (hypothetical)
-            output_price=0.0002,  # $0.0002 per output token (hypothetical)
-            total_price=None,
-            tokenizer_id="openai",
-            tokenizer_config={"tokenizerModel": "gpt-3.5-turbo"},
-        )
+            inputPrice=0.0001,   # $0.0001 per input token (hypothetical)
+            outputPrice=0.0002,  # $0.0002 per output token (hypothetical)
+            totalPrice=None,
+            tokenizerId="openai",
+            tokenizerConfig={"tokenizerModel": "gpt-3.5-turbo"},
+        ))
         print(f"✅ Model '{MODEL}' registered with pricing.\n")
     except Exception as e:
         if "already exists" in str(e).lower() or "409" in str(e):
@@ -78,26 +75,18 @@ def setup_model_pricing():
 def tracked_generation(prompt: str, user_id: str, tag: str) -> str:
     """Generate a response with explicit cost and usage tracking.
 
-    Sets trace-level user_id and tags via the ingestion API so Langfuse
+    Sets trace-level user_id and tags via update_current_trace() so Langfuse
     can aggregate costs in the Users and Dashboards views.
 
     The generation span reports both:
       - usage_details: raw token counts (input/output)
       - cost_details: dollar amounts calculated from the model pricing
     """
-    # Set user_id and tags on the trace (required for Users view)
-    trace_id = langfuse.get_current_trace_id()
-    langfuse.api.ingestion.batch(batch=[
-        IngestionEvent_TraceCreate(
-            id=str(uuid.uuid4()),
-            timestamp=datetime.now(timezone.utc).isoformat(),
-            body=TraceBody(
-                id=trace_id,
-                user_id=user_id,
-                tags=["demo-cost", tag],
-            ),
-        ),
-    ])
+    # Set user_id and tags on the trace (required for Users view and Dashboard filters)
+    langfuse.update_current_trace(
+        user_id=user_id,
+        tags=["demo-cost", tag],
+    )
 
     # Create a generation span with explicit cost tracking
     with langfuse.start_as_current_observation(name="llm-call", as_type="generation", model=MODEL) as gen:
