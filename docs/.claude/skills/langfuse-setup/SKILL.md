@@ -14,8 +14,10 @@ For the full known-issues reference, read: `docs/known-issues-and-fixes.md`
 
 ## 1. Installation & Setup
 
+**Recommended SDK version:** `langfuse>=3.14.0` (verified). This guide targets the v3 SDK exclusively. Do **not** use v2 — its API surface differs significantly (`update_current_trace()`, `start_as_current_span()`, import paths, and scoring all changed). If upgrading from v2, see [Langfuse Python SDK v3 migration guide](https://langfuse.com/docs/sdk/python#upgrading-from-v2).
+
 ```bash
-pip install langfuse python-dotenv
+pip install "langfuse>=3.14.0" python-dotenv
 ```
 
 ```python
@@ -79,30 +81,37 @@ langfuse.update_current_span(tags=["demo"], session_id="abc", user_id="alice")
 langfuse.update_current_span(metadata={"tags": ["demo"]})
 ```
 
-### 3b. session_id, user_id, and tags require the ingestion API
+### 3b. session_id, user_id, and tags — use update_current_trace(), NOT update_current_span()
 
-Putting them in `metadata` does NOT populate the Sessions or Users sidebar views. You must use the ingestion API:
+`update_current_span()` does NOT accept these fields (see 3a). Use `update_current_trace()` instead, which directly supports them:
+
+```python
+@observe(name="my-function")
+def my_function(session_id: str, user_id: str):
+    langfuse.update_current_trace(
+        session_id=session_id,
+        user_id=user_id,
+        tags=["my-tag"],
+    )
+```
+
+This populates the Sessions and Users sidebar views in the Langfuse UI.
+
+**Alternative (low-level ingestion API):** If you need to set trace fields from outside the SDK's decorator context, you can use the ingestion API directly. Note the import path — `langfuse.api.resources`, not `langfuse.api`:
 
 ```python
 import uuid
 from datetime import datetime, timezone
-from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
+from langfuse.api.resources.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 
-@observe(name="my-function")
-def my_function(session_id: str, user_id: str):
-    trace_id = langfuse.get_current_trace_id()
-    langfuse.api.ingestion.batch(batch=[
-        IngestionEvent_TraceCreate(
-            id=str(uuid.uuid4()),                          # event ID, not trace ID
-            timestamp=datetime.now(timezone.utc).isoformat(),  # must be ISO string
-            body=TraceBody(
-                id=trace_id,                               # must match current trace
-                session_id=session_id,
-                user_id=user_id,
-                tags=["my-tag"],
-            ),
-        ),
-    ])
+trace_id = langfuse.get_current_trace_id()
+langfuse.api.ingestion.batch(batch=[
+    IngestionEvent_TraceCreate(
+        id=str(uuid.uuid4()),
+        timestamp=datetime.now(timezone.utc).isoformat(),
+        body=TraceBody(id=trace_id, session_id=session_id, user_id=user_id, tags=["my-tag"]),
+    ),
+])
 ```
 
 ### 3c. update_current_generation() silently does nothing on spans
@@ -137,14 +146,16 @@ def summarize(text: str) -> str:
 
 ### 3e. api.prompts.create() requires request wrapper objects
 
+Note the import path uses `langfuse.api.resources`, not `langfuse.api`:
+
 ```python
-from langfuse.api.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
+from langfuse.api.resources.prompts.types import CreatePromptRequest_Text, CreatePromptRequest_Chat
 
 # WRONG
 langfuse.api.prompts.create(name="my-prompt", prompt="...", labels=["production"])
 
 # CORRECT
-langfuse.api.prompts.create(request=CreateTextPromptRequest(
+langfuse.api.prompts.create(request=CreatePromptRequest_Text(
     name="my-prompt",
     prompt="Summarize: {{text}}",
     labels=["production"],
@@ -154,14 +165,22 @@ langfuse.api.prompts.create(request=CreateTextPromptRequest(
 
 Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, models) still accept direct kwargs.
 
-### 3f. api.score.create() does not exist — use langfuse.create_score()
+### 3f. Scoring — prefer langfuse.create_score() or score_current_trace()
+
+`api.score.create()` exists but requires a `request=CreateScoreRequest(...)` wrapper. The high-level helpers are simpler:
 
 ```python
-# WRONG
-langfuse.api.score.create(trace_id=tid, name="quality", value=0.9, data_type="NUMERIC")
+# Low-level (works but verbose)
+from langfuse.api.resources.score.types import CreateScoreRequest
+langfuse.api.score.create(request=CreateScoreRequest(
+    trace_id=tid, name="quality", value=0.9, data_type="NUMERIC",
+))
 
-# CORRECT
+# PREFERRED — high-level helper (accepts kwargs directly)
 langfuse.create_score(trace_id=tid, name="quality", value=0.9, data_type="NUMERIC")
+
+# Inside @observe — even simpler (auto-resolves current trace)
+langfuse.score_current_trace(name="quality", value=0.9, data_type="NUMERIC")
 
 # For categorical scores, use value= (not string_value=)
 langfuse.create_score(trace_id=tid, name="label", value="good", data_type="CATEGORICAL")
@@ -192,35 +211,42 @@ for item in langfuse.api.dataset_items.list(dataset_name="my-dataset").data:
     )
 ```
 
-### 3i. start_as_current_span() and start_as_current_generation() removed
+### 3i. start_as_current_span() and start_as_current_generation() still exist
+
+These methods were NOT removed in v3 (contrary to some migration guides). Both work:
 
 ```python
-# WRONG
+# These work fine in v3.14+
 with langfuse.start_as_current_span(name="my-span") as span: ...
 with langfuse.start_as_current_generation(name="llm", model="gpt-4") as gen: ...
 
-# CORRECT
+# Also valid — start_as_current_observation with as_type is more flexible
+# (supports "generation", "span", "agent", "tool", "chain", "retriever", etc.)
 with langfuse.start_as_current_observation(name="my-span") as span: ...
 with langfuse.start_as_current_observation(name="llm", as_type="generation", model="gpt-4") as gen: ...
 ```
 
 ---
 
-## 4. SDK v3 Method Quick Reference
+## 4. SDK v3 Method Quick Reference (verified on v3.14.5)
 
 | Method | Purpose |
 |--------|---------|
-| `langfuse.update_current_span(...)` | Update active span (name, input, output, metadata, version, level, status_message) |
-| `langfuse.update_current_generation(...)` | Update active generation (+ model, usage_details, cost_details, prompt) |
-| `langfuse.start_as_current_observation(...)` | Context manager for child span/generation |
+| `langfuse.update_current_trace(...)` | Update active trace (session_id, user_id, tags, metadata, name, input, output) |
+| `langfuse.update_current_span(...)` | Update active span (name, input, output, metadata, version, level, status_message) — **no** session_id/user_id/tags |
+| `langfuse.update_current_generation(...)` | Update active generation (+ model, usage_details, cost_details, prompt) — requires `as_type="generation"` |
+| `langfuse.start_as_current_observation(...)` | Context manager for child span/generation (flexible `as_type`) |
+| `langfuse.start_as_current_span(...)` | Context manager for child span (convenience shortcut) |
+| `langfuse.start_as_current_generation(...)` | Context manager for child generation (convenience shortcut) |
 | `langfuse.get_current_trace_id()` | Current trace ID (None outside @observe) |
+| `langfuse.get_current_observation_id()` | Current observation/span ID (None outside @observe) |
 | `langfuse.create_score(...)` | Score a trace/observation by ID |
 | `langfuse.score_current_trace(...)` | Score current trace (inside @observe) |
 | `langfuse.score_current_span(...)` | Score current span (inside @observe) |
 | `langfuse.create_trace_id(seed=...)` | Deterministic trace ID |
-| `langfuse.api.prompts.create(request=...)` | Create prompt (requires wrapper object) |
+| `langfuse.api.prompts.create(request=...)` | Create prompt (requires wrapper object — see 3e) |
 | `langfuse.get_prompt(name, label=...)` | Fetch prompt by name and label |
-| `langfuse.api.ingestion.batch(batch=[...])` | Set trace-level session_id, user_id, tags |
+| `langfuse.api.ingestion.batch(batch=[...])` | Low-level ingestion (alternative to update_current_trace) |
 | `langfuse.api.dataset_run_items.create(...)` | Link trace to dataset item |
 | `langfuse.flush()` | Force-send all buffered events |
 
