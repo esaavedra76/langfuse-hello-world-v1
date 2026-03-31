@@ -86,7 +86,9 @@
       "Bash(find /c/Users/Erwin John Saavedra/PycharmProjects/langfuse-hello-world-v1/docs -type f -name *.md)",
       "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(f''''{m.get\\(id,?\\)} | {m.get\\(modelName,?\\)} | tokenizerId={m.get\\(tokenizerId,?\\)} | tokenizerConfig={m.get\\(tokenizerConfig,?\\)}''''\\) for m in data.get\\(''''data'''',data.get\\(''''models'''',[]\\)\\)]\")",
       "Bash(python3 -c \":*)",
-      "Bash(python -c \":*)"
+      "Bash(python -c \":*)",
+      "Read(//mnt/d/Documents/PycharmProjects/**)",
+      "Bash(pip show:*)"
     ]
   }
 }
