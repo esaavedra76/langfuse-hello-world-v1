@@ -149,13 +149,13 @@ def summarize(text: str) -> str:
 Note the import path uses `langfuse.api.resources`, not `langfuse.api`:
 
 ```python
-from langfuse.api.resources.prompts.types import CreatePromptRequest_Text, CreatePromptRequest_Chat
+from langfuse.api.resources.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
 
 # WRONG
 langfuse.api.prompts.create(name="my-prompt", prompt="...", labels=["production"])
 
 # CORRECT
-langfuse.api.prompts.create(request=CreatePromptRequest_Text(
+langfuse.api.prompts.create(request=CreateTextPromptRequest(
     name="my-prompt",
     prompt="Summarize: {{text}}",
     labels=["production"],
@@ -163,7 +163,7 @@ langfuse.api.prompts.create(request=CreatePromptRequest_Text(
 ))
 ```
 
-Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, models) still accept direct kwargs.
+Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, dataset_run_items, models) also require request wrapper objects with **camelCase** parameter names. See 3h for the dataset example.
 
 ### 3f. Scoring — prefer langfuse.create_score() or score_current_trace()
 
@@ -201,14 +201,16 @@ def my_pipeline(q: str) -> tuple[str, str]:
 ### 3h. Dataset experiment runs need explicit linking
 
 ```python
+from langfuse.api.resources.dataset_run_items.types import CreateDatasetRunItemRequest
+
 for item in langfuse.api.dataset_items.list(dataset_name="my-dataset").data:
     answer, trace_id = my_pipeline(item.input["question"])
     langfuse.flush()
-    langfuse.api.dataset_run_items.create(
-        run_name="experiment-v1",
-        dataset_item_id=item.id,
-        trace_id=trace_id,
-    )
+    langfuse.api.dataset_run_items.create(request=CreateDatasetRunItemRequest(
+        runName="experiment-v1",
+        datasetItemId=item.id,
+        traceId=trace_id,
+    ))
 ```
 
 ### 3i. start_as_current_span() and start_as_current_generation() still exist
@@ -244,10 +246,14 @@ with langfuse.start_as_current_observation(name="llm", as_type="generation", mod
 | `langfuse.score_current_trace(...)` | Score current trace (inside @observe) |
 | `langfuse.score_current_span(...)` | Score current span (inside @observe) |
 | `langfuse.create_trace_id(seed=...)` | Deterministic trace ID |
-| `langfuse.api.prompts.create(request=...)` | Create prompt (requires wrapper object — see 3e) |
+| `langfuse.api.prompts.create(request=...)` | Create prompt (requires `CreateTextPromptRequest` or `CreateChatPromptRequest` — see 3e) |
 | `langfuse.get_prompt(name, label=...)` | Fetch prompt by name and label |
+| `langfuse.api.datasets.create(request=...)` | Create dataset (requires `CreateDatasetRequest`) |
+| `langfuse.api.dataset_items.create(request=...)` | Create dataset item (requires `CreateDatasetItemRequest` with camelCase params) |
+| `langfuse.api.dataset_items.list(dataset_name=...)` | List dataset items (accepts direct kwargs) |
+| `langfuse.api.dataset_run_items.create(request=...)` | Link trace to dataset item (requires `CreateDatasetRunItemRequest` — see 3h) |
+| `langfuse.api.models.create(request=...)` | Create model definition (requires `CreateModelRequest` with camelCase params) |
 | `langfuse.api.ingestion.batch(batch=[...])` | Low-level ingestion (alternative to update_current_trace) |
-| `langfuse.api.dataset_run_items.create(...)` | Link trace to dataset item |
 | `langfuse.flush()` | Force-send all buffered events |
 
 ---

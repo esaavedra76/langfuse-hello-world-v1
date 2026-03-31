@@ -102,7 +102,19 @@ uv sync
 
 This creates a `.venv` and installs all dependencies from `pyproject.toml`. If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
 
-### 3. Run Setup (Pull Model + Verify)
+### 3. Fix ClickHouse Missing Tables
+
+Langfuse v3 has a known bug where dashboard tables are missing from production migrations ([#11924](https://github.com/langfuse/langfuse/issues/11924)). Run the fix script once after first startup:
+
+```bash
+# Bash (Linux/macOS/WSL/Git Bash)
+bash scripts/fix_clickhouse_events_tables.sh
+
+# PowerShell (Windows)
+.\scripts\fix_clickhouse_events_tables.ps1
+```
+
+### 4. Run Setup (Pull Model + Verify)
 
 ```bash
 python scripts/00_setup.py
@@ -110,7 +122,7 @@ python scripts/00_setup.py
 
 This pulls the `qwen3.5:4b` model into Ollama and verifies both Langfuse and Ollama are ready.
 
-### 4. Run the Demos (in order)
+### 5. Run the Demos (in order)
 
 ```bash
 python scripts/01_tracing_basics.py
@@ -122,7 +134,7 @@ python scripts/06_llm_as_judge_evals.py
 python scripts/07_cost_tracking.py
 ```
 
-### 5. Explore the UI
+### 6. Explore the UI
 
 Open **http://localhost:3000** in your browser.
 
@@ -188,7 +200,7 @@ You'll see:
 - The **Users** view aggregates all traces by user — useful for investigating "user X reported a problem, what happened?"
 - Session + User tracking enables per-user analytics: response times, error rates, costs
 
-**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are trace-level properties set via the ingestion API (the `@observe` decorator does not expose them directly).
+**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are trace-level properties set via `update_current_trace()` (the `@observe` decorator does not expose them directly).
 
 ---
 
@@ -358,6 +370,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
+| Dashboard empty / "Internal error" | Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` — see [known issue #7](docs/known-issues-and-fixes.md#7-clickhouse-events_core-table-missing--empty-dashboard-langfuse-11924) |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
 
 ---
@@ -394,8 +407,7 @@ You are a helpful assistant. Answer questions clearly and concisely.
 #!/usr/bin/env python3
 """My first Langfuse-traced LLM app."""
 
-import os, sys, uuid
-from datetime import datetime, timezone
+import os, sys
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")  # Windows fix
@@ -404,7 +416,6 @@ from dotenv import load_dotenv
 load_dotenv()  # Reads LANGFUSE_* and OLLAMA_* from the project .env
 
 from langfuse import get_client, observe
-from langfuse.api.ingestion.types import IngestionEvent_TraceCreate, TraceBody
 
 # --- Reuse the project's Ollama client (handles thinking-mode models) ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -421,14 +432,10 @@ SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding
 @observe(name="my-llm-call", as_type="generation")
 def ask(question: str, user_id: str) -> str:
     # Set user_id on the trace (required for Users view)
-    trace_id = langfuse.get_current_trace_id()
-    langfuse.api.ingestion.batch(batch=[
-        IngestionEvent_TraceCreate(
-            id=str(uuid.uuid4()),
-            timestamp=datetime.now(timezone.utc).isoformat(),
-            body=TraceBody(id=trace_id, user_id=user_id, tags=["my-app"]),
-        ),
-    ])
+    langfuse.update_current_trace(
+        user_id=user_id,
+        tags=["my-app"],
+    )
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -487,14 +494,14 @@ Once the basics work, try adding:
 
 - **Scoring:** Call `langfuse.score_current_trace(name="quality", value=0.8, data_type="NUMERIC")` inside `ask()` to attach a score
 - **Prompt management:** Register your system prompt in Langfuse with `api.prompts.create()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
-- **Sessions:** Add a `session_id` to the `TraceBody` to group multiple questions into a conversation
+- **Sessions:** Add `session_id` to `update_current_trace()` to group multiple questions into a conversation
 - **LLM-as-a-Judge:** Add a judge step that evaluates the answer (see demo 06 for the pattern)
 
 ### Key Patterns to Remember
 
 1. **`as_type="generation"`** on `@observe` for LLM calls — without it, `update_current_generation()` is silently ignored
 2. **`langfuse.flush()`** before exit — or events are lost
-3. **Ingestion API** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
+3. **`update_current_trace()`** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
 4. **`prompt=prompt`** to link generations to managed prompts
 5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
 6. **External prompt files** — keep prompts out of your Python code

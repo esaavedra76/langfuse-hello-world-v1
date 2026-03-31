@@ -246,7 +246,7 @@ Note the import path uses `langfuse.api.resources`, not `langfuse.api`:
 
 **Fix:**
 ```python
-from langfuse.api.resources.prompts.types import CreatePromptRequest_Text, CreatePromptRequest_Chat
+from langfuse.api.resources.prompts.types import CreateTextPromptRequest, CreateChatPromptRequest
 
 # WRONG
 langfuse.api.prompts.create(
@@ -257,15 +257,15 @@ langfuse.api.prompts.create(
 )
 
 # CORRECT — wrap in request object
-langfuse.api.prompts.create(request=CreatePromptRequest_Text(
+langfuse.api.prompts.create(request=CreateTextPromptRequest(
     name="summarizer",
     prompt="Summarize: {{text}}",
     labels=["production"],
     config={"model": "gpt-4", "temperature": 0.3},
 ))
 
-# For chat prompts, use CreatePromptRequest_Chat with type="chat"
-langfuse.api.prompts.create(request=CreatePromptRequest_Chat(
+# For chat prompts, use CreateChatPromptRequest with type="chat"
+langfuse.api.prompts.create(request=CreateChatPromptRequest(
     name="qa-assistant",
     type="chat",
     prompt=[
@@ -276,7 +276,7 @@ langfuse.api.prompts.create(request=CreatePromptRequest_Chat(
 ))
 ```
 
-Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, models) still accept direct kwargs.
+Note: Other `langfuse.api.*` endpoints (datasets, dataset_items, dataset_run_items, models) also require request wrapper objects with **camelCase** parameter names. See 5i for the dataset example and scripts `04_datasets_and_experiments.py` / `07_cost_tracking.py` for models.
 
 ### 5e. Scoring — prefer `langfuse.create_score()` or `score_current_trace()`
 
@@ -391,18 +391,20 @@ answer, trace_id = my_pipeline("What is X?")
 
 **Fix:**
 ```python
+from langfuse.api.resources.dataset_run_items.types import CreateDatasetRunItemRequest
+
 items = langfuse.api.dataset_items.list(dataset_name="my-dataset").data
 
 for item in items:
     answer, trace_id = my_pipeline(item.input["question"])
     langfuse.flush()  # ensure trace is persisted
 
-    # Link the trace to the dataset item
-    langfuse.api.dataset_run_items.create(
-        run_name="experiment-v1",
-        dataset_item_id=item.id,
-        trace_id=trace_id,
-    )
+    # Link the trace to the dataset item (requires wrapper with camelCase params)
+    langfuse.api.dataset_run_items.create(request=CreateDatasetRunItemRequest(
+        runName="experiment-v1",
+        datasetItemId=item.id,
+        traceId=trace_id,
+    ))
 ```
 
 ### 5j. Available methods quick reference (verified on v3.14.5)
@@ -421,10 +423,14 @@ for item in items:
 | `langfuse.score_current_trace(...)` | Score current trace (inside @observe) |
 | `langfuse.score_current_span(...)` | Score current span (inside @observe) |
 | `langfuse.create_trace_id(seed=...)` | Deterministic trace ID |
-| `langfuse.api.prompts.create(request=...)` | Create prompt (requires wrapper object — see 5d) |
+| `langfuse.api.prompts.create(request=...)` | Create prompt (requires `CreateTextPromptRequest` or `CreateChatPromptRequest` — see 5d) |
 | `langfuse.get_prompt(name, label=...)` | Fetch prompt by name and label |
+| `langfuse.api.datasets.create(request=...)` | Create dataset (requires `CreateDatasetRequest`) |
+| `langfuse.api.dataset_items.create(request=...)` | Create dataset item (requires `CreateDatasetItemRequest` with camelCase params) |
+| `langfuse.api.dataset_items.list(dataset_name=...)` | List dataset items (accepts direct kwargs) |
+| `langfuse.api.dataset_run_items.create(request=...)` | Link trace to dataset item (requires `CreateDatasetRunItemRequest` — see 5i) |
+| `langfuse.api.models.create(request=...)` | Create model definition (requires `CreateModelRequest` with camelCase params) |
 | `langfuse.api.ingestion.batch(batch=[...])` | Low-level ingestion (alternative to update_current_trace) |
-| `langfuse.api.dataset_run_items.create(...)` | Link trace to dataset item |
 | `langfuse.flush()` | Force-send all buffered events |
 
 ---
@@ -488,7 +494,43 @@ The sidebar menu labels in Langfuse v3 differ from what many tutorials and older
 
 ---
 
-## 7. Docker GPU Passthrough for Ollama
+## 7. ClickHouse `events_core` Table Missing — Empty Dashboard (Langfuse #11924)
+
+**Symptom:** The **Dashboards** page in Langfuse shows no charts, or displays "Internal error. Please check error logs in your self-hosted deployment." Cost/latency/trace-count widgets are all empty even after running demo scripts that produce traces.
+
+**Root cause:** Langfuse v3's production migrations do not create the `events_full`, `events_core`, or `events_core_mv` tables in ClickHouse. These tables are defined in Langfuse's dev setup script (`packages/shared/clickhouse/scripts/dev-tables.sh`) but are missing from the migration pipeline. The dashboard queries depend on `events_core`, so they fail silently or error out.
+
+This is tracked as [Langfuse GitHub issue #11924](https://github.com/langfuse/langfuse/issues/11924).
+
+**How to verify:**
+```bash
+# Check if the table exists
+curl -s "http://localhost:8123/?user=clickhouse&password=clickhouse" \
+  --data "SELECT name FROM system.tables WHERE database='default' AND name='events_core'"
+# Empty response = table is missing
+```
+
+**Fix:** Run the included fix scripts, which create the missing tables and backfill data from existing `observations` and `traces` tables:
+
+```bash
+# Bash (Linux/macOS/WSL/Git Bash)
+bash scripts/fix_clickhouse_events_tables.sh
+
+# PowerShell (Windows)
+.\scripts\fix_clickhouse_events_tables.ps1
+```
+
+**When to run:**
+- Once after first `docker compose up -d` (creates the missing tables)
+- With `--backfill` / `-Backfill` after running demo scripts to sync historical data into the events tables
+- After `docker compose down -v && docker compose up -d` (volume reset deletes the tables)
+- Not needed once Langfuse ships the official migration fix
+
+**Note:** This is a Langfuse bug, not a project issue. The fix scripts are a workaround until the upstream fix lands.
+
+---
+
+## 8. Docker GPU Passthrough for Ollama
 
 **Symptom:** `docker exec ollama ollama ps` shows `100% CPU` even on a machine with an NVIDIA GPU.
 
