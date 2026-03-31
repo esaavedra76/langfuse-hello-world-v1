@@ -370,6 +370,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
+| Traces not showing in Tracing page | Disable the **"fast (preview)"** toggle at the top of the Tracing page — it uses ClickHouse which may be incomplete. See [known issue #6](docs/known-issues-and-fixes.md#6-langfuse-v3-ui-navigation-reference) |
 | Dashboard empty / "Internal error" | Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` — see [known issue #7](docs/known-issues-and-fixes.md#7-clickhouse-events_core-table-missing--empty-dashboard-langfuse-11924) |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
 

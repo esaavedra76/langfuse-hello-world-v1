@@ -192,12 +192,15 @@ add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
     "  Metadata panel shows custom annotations",
 ], 16, GRAY)
 
-add_card(slide, 0.8, 4.8, 11.7, 1.8, RGBColor(0x20, 0x30, 0x20))
+add_card(slide, 0.8, 4.8, 11.7, 1.2, RGBColor(0x20, 0x30, 0x20))
 add_text_box(slide, 1.1, 4.9, 11, 0.4, "Key Insight", 20, GREEN, True)
-add_text_box(slide, 1.1, 5.3, 11, 1.2,
-             "Tracing answers the #1 debugging question: \"What did the model actually see, and what did it return?\" "
-             "Without traces, you're guessing. With traces, you have the full picture — every prompt, every response, "
-             "every step in the pipeline.", 16, WHITE)
+add_text_box(slide, 1.1, 5.3, 11, 0.6,
+             "Tracing answers the #1 debugging question: \"What did the model actually see, and what did it return?\"", 16, WHITE)
+
+add_card(slide, 0.8, 6.1, 11.7, 0.8, RGBColor(0x30, 0x20, 0x20))
+add_text_box(slide, 1.1, 6.2, 11, 0.6,
+             "Tip: If traces are missing in the UI, disable the \"fast (preview)\" toggle at the top of the Tracing page. "
+             "It uses ClickHouse which may be incomplete in self-hosted setups.", 14, YELLOW)
 
 # ==========================================================================
 # SLIDE 6 — Demo 02: Prompt Management

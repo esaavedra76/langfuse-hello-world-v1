@@ -81,7 +81,8 @@
       "Bash(docker compose:*)",
       "WebSearch",
       "Bash(bash scripts/fix_clickhouse_events_tables.sh)",
-      "Bash(bash scripts/fix_clickhouse_events_tables.sh --backfill)"
+      "Bash(bash scripts/fix_clickhouse_events_tables.sh --backfill)",
+      "Bash(.venv/Scripts/python.exe scripts/01_tracing_basics.py)"
     ]
   }
 }

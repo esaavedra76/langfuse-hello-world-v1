@@ -294,6 +294,8 @@ Exact sidebar labels (tutorials often get these wrong):
 | **Datasets** | Datasets + experiment runs |
 | **Settings > LLM Connections** | LLM provider config (NOT "LLM API Keys") |
 
+**"fast (preview)" toggle:** The Tracing page has a toggle that switches queries from Postgres to ClickHouse. If traces appear missing, **disable this toggle first**. The ClickHouse backend may be incomplete due to missing `events_core` tables (Langfuse bug #11924). Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` to fix, or just use the standard (non-fast) mode.
+
 ---
 
 ## 7. Windows-Specific Issues

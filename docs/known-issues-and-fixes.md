@@ -491,6 +491,15 @@ The sidebar menu labels in Langfuse v3 differ from what many tutorials and older
 | Per-user traces | **Users** (sidebar) | Only works if `user_id` was set on the trace via `update_current_trace()` or ingestion API (not just in metadata) |
 | Dataset experiment runs | **Datasets** > click dataset > Runs tab | Only works if `dataset_run_items.create()` was called to link traces |
 | Add LLM provider for server-side evals | **Settings** > **LLM Connections** tab | ~~Settings > LLM API Keys~~ (renamed in v3) |
+| Traces not showing in Tracing page | **Disable the "fast (preview)" toggle** at the top of the Tracing page (see section 7 below) | Don't assume traces aren't being ingested — check the API first |
+
+**"fast (preview)" toggle on the Tracing page:**
+
+The Tracing page has a **"fast (preview)"** toggle switch. When enabled, it queries ClickHouse directly for faster loading. When disabled, it queries Postgres (the standard backend). If traces appear to be missing:
+
+1. **Turn off the "fast (preview)" toggle** — traces should appear immediately via the Postgres backend
+2. If you want fast mode to work, run the backfill script: `bash scripts/fix_clickhouse_events_tables.sh --backfill`
+3. The toggle state persists in your browser — if you're confused about missing traces, always check this first
 
 ---
 
