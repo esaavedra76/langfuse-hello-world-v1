@@ -240,7 +240,7 @@ with langfuse.start_as_current_observation(name="llm", as_type="generation", mod
 
 **Symptom:** `TypeError: PromptsClient.create() got an unexpected keyword argument 'name'`
 
-**Root cause:** The prompts API in SDK v3 takes a single `request` parameter that must be a `CreatePromptRequest_Text` or `CreatePromptRequest_Chat` object. It no longer accepts flat keyword arguments.
+**Root cause:** The prompts API in SDK v3 takes a single `request` parameter that must be a `CreateTextPromptRequest` or `CreateChatPromptRequest` object. It no longer accepts flat keyword arguments.
 
 Note the import path uses `langfuse.api.resources`, not `langfuse.api`:
 

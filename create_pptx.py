@@ -417,7 +417,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.5, [
     "  1. mkdir my-app",
     "  2. Write system_prompt.txt (external file)",
     "  3. Write app.py with @observe + OllamaClient",
-    "  4. Set user_id via ingestion API",
+    "  4. Set user_id via update_current_trace()",
     "  5. Record input/output on generation",
     "  6. langfuse.flush() before exit",
     "  7. Check Tracing + Users in Langfuse UI",
@@ -437,7 +437,7 @@ add_card(slide, 0.8, 5.8, 11.7, 1.2, RGBColor(0x20, 0x30, 0x20))
 add_text_box(slide, 1.1, 5.9, 11, 0.4, "Stretch Goals", 20, GREEN, True)
 add_text_box(slide, 1.1, 6.3, 11, 0.6,
              "Add scoring (score_current_trace)  |  Prompt management (get_prompt + prompt=)  |  "
-             "Sessions (session_id in TraceBody)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
+             "Sessions (session_id via update_current_trace)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
 
 # ==========================================================================
 # SLIDE 14 — Recap / Key Takeaways

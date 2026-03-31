@@ -75,7 +75,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 ## Prerequisites
 
 - **Docker Desktop** (with at least **8 GB RAM** allocated, 12+ recommended)
-- **Python 3.10+**
+- **Python 3.12–3.13** (3.14 is incompatible with Langfuse v3 due to Pydantic v1; see `pyproject.toml`)
 - ~5 GB disk space (Docker images + Ollama model)
 
 ---
