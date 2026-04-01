@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrow1" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pipeline / Prompt Chain</text>
+  <text x="450" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Sequential processing with validation gates</text>
+
+  <!-- Input -->
+  <rect x="20" y="120" width="100" height="50" rx="25" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow1)"/>
+  <text x="70" y="150" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Input</text>
+
+  <!-- Arrow -->
+  <line x1="120" y1="145" x2="155" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrow1)"/>
+
+  <!-- Stage 1 -->
+  <rect x="160" y="110" width="120" height="70" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow1)"/>
+  <text x="220" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#1E40AF">Stage 1</text>
+  <text x="220" y="156" text-anchor="middle" font-size="11" fill="#3B82F6">Extract</text>
+
+  <!-- Arrow to Gate 1 -->
+  <line x1="280" y1="145" x2="315" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrow1)"/>
+
+  <!-- Gate 1 -->
+  <polygon points="350,110 385,145 350,180 315,145" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow1)"/>
+  <text x="350" y="142" text-anchor="middle" font-size="10" font-weight="600" fill="#92400E">Gate</text>
+  <text x="350" y="154" text-anchor="middle" font-size="9" fill="#92400E">1</text>
+
+  <!-- Pass arrow -->
+  <line x1="385" y1="145" x2="420" y2="145" stroke="#059669" stroke-width="1.5" marker-end="url(#arrowGreen)"/>
+  <text x="402" y="137" text-anchor="middle" font-size="9" font-weight="600" fill="#059669">PASS</text>
+
+  <!-- Fail arrow down -->
+  <line x1="350" y1="180" x2="350" y2="240" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrowRed)"/>
+  <text x="365" y="215" font-size="9" font-weight="600" fill="#DC2626">FAIL</text>
+
+  <!-- Error box -->
+  <rect x="300" y="245" width="100" height="40" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="350" y="269" text-anchor="middle" font-size="11" fill="#DC2626">Retry / Abort</text>
+
+  <!-- Stage 2 -->
+  <rect x="425" y="110" width="120" height="70" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow1)"/>
+  <text x="485" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#1E40AF">Stage 2</text>
+  <text x="485" y="156" text-anchor="middle" font-size="11" fill="#3B82F6">Classify</text>
+
+  <!-- Arrow to Gate 2 -->
+  <line x1="545" y1="145" x2="580" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrow1)"/>
+
+  <!-- Gate 2 -->
+  <polygon points="615,110 650,145 615,180 580,145" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow1)"/>
+  <text x="615" y="142" text-anchor="middle" font-size="10" font-weight="600" fill="#92400E">Gate</text>
+  <text x="615" y="154" text-anchor="middle" font-size="9" fill="#92400E">2</text>
+
+  <!-- Pass arrow -->
+  <line x1="650" y1="145" x2="685" y2="145" stroke="#059669" stroke-width="1.5" marker-end="url(#arrowGreen)"/>
+  <text x="668" y="137" text-anchor="middle" font-size="9" font-weight="600" fill="#059669">PASS</text>
+
+  <!-- Stage 3 -->
+  <rect x="690" y="110" width="120" height="70" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow1)"/>
+  <text x="750" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#1E40AF">Stage 3</text>
+  <text x="750" y="156" text-anchor="middle" font-size="11" fill="#3B82F6">Summarize</text>
+
+  <!-- Arrow to Output -->
+  <line x1="810" y1="145" x2="835" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrow1)"/>
+
+  <!-- Output -->
+  <rect x="840" y="120" width="50" height="50" rx="25" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadow1)"/>
+  <text x="865" y="149" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">Out</text>
+
+  <!-- Legend -->
+  <rect x="20" y="275" width="12" height="12" rx="2" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="38" y="285" font-size="10" fill="#6B7280">LLM Stage</text>
+  <polygon points="130,275 136,281 130,287 124,281" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="142" y="285" font-size="10" fill="#6B7280">Validation Gate</text>
+</svg>

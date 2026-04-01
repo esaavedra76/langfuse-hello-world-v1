@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow14" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr14" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr14g" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arr14r" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Code Generation Agent</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Write-Execute-Debug loop with sandboxed execution</text>
+
+  <!-- Task -->
+  <rect x="30" y="105" width="110" height="50" rx="25" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow14)"/>
+  <text x="85" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#374151">Task / Issue</text>
+
+  <line x1="140" y1="130" x2="175" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr14)"/>
+
+  <!-- Plan -->
+  <rect x="180" y="105" width="120" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow14)"/>
+  <text x="240" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">Plan</text>
+  <text x="240" y="144" text-anchor="middle" font-size="10" fill="#7C3AED">Break down task</text>
+
+  <line x1="300" y1="130" x2="335" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr14)"/>
+
+  <!-- Write Code -->
+  <rect x="340" y="100" width="130" height="60" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow14)"/>
+  <text x="405" y="125" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Write Code</text>
+  <text x="405" y="145" text-anchor="middle" font-size="10" fill="#3B82F6">Generate code_vN</text>
+
+  <line x1="470" y1="130" x2="510" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr14)"/>
+
+  <!-- Run Tests (sandbox) -->
+  <rect x="515" y="95" width="130" height="70" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow14)"/>
+  <text x="580" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Run Tests</text>
+  <text x="580" y="140" text-anchor="middle" font-size="10" fill="#B45309">Sandboxed</text>
+  <text x="580" y="155" text-anchor="middle" font-size="10" fill="#B45309">execution</text>
+
+  <!-- All pass -->
+  <line x1="645" y1="115" x2="695" y2="115" stroke="#059669" stroke-width="2" marker-end="url(#arr14g)"/>
+  <text x="670" y="107" text-anchor="middle" font-size="9" font-weight="600" fill="#059669">ALL PASS</text>
+
+  <rect x="700" y="95" width="80" height="42" rx="21" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow14)"/>
+  <text x="740" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Done</text>
+
+  <!-- Failures path -->
+  <line x1="580" y1="165" x2="580" y2="210" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr14r)"/>
+  <text x="598" y="192" font-size="9" font-weight="600" fill="#DC2626">FAIL</text>
+
+  <!-- Error Analyzer -->
+  <rect x="510" y="215" width="140" height="55" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shadow14)"/>
+  <text x="580" y="238" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">Error Analyzer</text>
+  <text x="580" y="256" text-anchor="middle" font-size="9" fill="#DC2626">Parse stack traces</text>
+
+  <!-- Loop back to Write Code -->
+  <path d="M510,245 L405,245 Q375,245 375,225 L375,160" stroke="#2563EB" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arr14)"/>
+  <text x="440" y="238" text-anchor="middle" font-size="9" font-weight="600" fill="#2563EB">Fix + Retry</text>
+
+  <!-- Debug loop iteration indicator -->
+  <rect x="335" y="285" width="315" height="30" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="492" y="305" text-anchor="middle" font-size="10" fill="#2563EB">Write → Test → Debug → repeat (max 3 iterations)</text>
+
+  <!-- Performance callout -->
+  <rect x="30" y="220" width="200" height="60" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="130" y="242" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">2025 Benchmarks</text>
+  <text x="130" y="262" text-anchor="middle" font-size="10" fill="#059669">80%+ SWE-Bench with</text>
+  <text x="130" y="276" text-anchor="middle" font-size="10" fill="#059669">frontier LLMs</text>
+
+  <!-- ACI callout -->
+  <rect x="30" y="310" width="200" height="55" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="130" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#5B21B6">Agent-Computer Interface</text>
+  <text x="130" y="348" text-anchor="middle" font-size="9" fill="#7C3AED">Shell, editor, browser,</text>
+  <text x="130" y="360" text-anchor="middle" font-size="9" fill="#7C3AED">test runner, file nav</text>
+</svg>

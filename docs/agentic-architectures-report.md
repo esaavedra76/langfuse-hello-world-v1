@@ -69,6 +69,8 @@ Pipeline → Router → Parallel → Eval-Opt → Tool-Use → ReAct → Plannin
 
 ## 2. Foundational Concepts
 
+![The Augmented LLM](images/20-augmented-llm.svg)
+
 ### Workflows vs. Agents
 
 Anthropic draws a critical distinction:
@@ -121,6 +123,8 @@ langfuse = get_client()
 ### 3.1 Pipeline / Prompt Chain
 
 **Complexity: Low** | **Control: Developer** | **Type: Workflow**
+
+![Pipeline / Prompt Chain](images/01-pipeline-chain.svg)
 
 #### How It Works
 
@@ -175,6 +179,8 @@ Anthropic's Prompt Chaining, LangChain LCEL, Google ADK SequentialAgent, Azure L
 
 **Complexity: Low** | **Control: Developer** | **Type: Workflow**
 
+![Router Architecture](images/02-router.svg)
+
 #### How It Works
 
 Classifies incoming queries and routes them to specialized handlers with tailored prompts, tools, and configurations.
@@ -217,6 +223,8 @@ Query → [Router/Classifier] → Handler A (general)
 
 **Complexity: Low-Medium** | **Control: Developer** | **Type: Workflow**
 
+![Parallelization Patterns](images/03-parallelization.svg)
+
 #### How It Works
 
 Executes multiple LLM tasks simultaneously, then aggregates. Four sub-patterns:
@@ -257,6 +265,8 @@ Query → [Source A] + [Source B] + [Source C] → Synthesize → Output
 ### 3.4 Evaluator-Optimizer Loop
 
 **Complexity: Medium** | **Control: Developer** | **Type: Workflow**
+
+![Evaluator-Optimizer Loop](images/04-evaluator-optimizer.svg)
 
 #### How It Works
 
@@ -302,6 +312,8 @@ Request → [Generator] → draft_v1
 
 **Complexity: Medium** | **Control: Model** | **Type: Agent**
 
+![Tool-Use Agent](images/05-tool-use-agent.svg)
+
 #### How It Works
 
 Leverages the LLM's native function calling to interact with external systems via typed tool schemas.
@@ -346,6 +358,8 @@ Query + Tool Schemas → [LLM decides: respond OR call tool(s)]
 ### 3.6 ReAct Agent
 
 **Complexity: Medium** | **Control: Model** | **Type: Agent**
+
+![ReAct Agent](images/06-react-agent.svg)
 
 #### How It Works
 
@@ -394,6 +408,8 @@ Query → [Thought: "I need to search for X"]
 
 **Complexity: Medium-High** | **Control: Model** | **Type: Agent**
 
+![Planning Agent](images/07-planning-agent.svg)
+
 #### How It Works
 
 Separates planning from execution -- LLM generates a multi-step plan, then executes each step.
@@ -437,6 +453,8 @@ Plan-then-Execute locks in control flow **before** ingesting external data throu
 
 **Complexity: Medium-High** | **Control: Model** | **Type: Agent**
 
+![Reflection Agent](images/08-reflection-agent.svg)
+
 #### How It Works
 
 Agent generates output, then explicitly critiques and revises it in iterative loops.
@@ -478,6 +496,8 @@ Query → [Generate v1]
 
 **Complexity: Medium-High** | **Control: Model** | **Type: Agent**
 
+![RAG Agent](images/09-rag-agent.svg)
+
 #### How It Works
 
 Goes beyond static RAG by embedding autonomous agents into the retrieval pipeline -- dynamically decides what/where/how to retrieve.
@@ -512,6 +532,8 @@ Query → [Plan retrieval strategy]
 ### 3.10 Orchestrator-Worker
 
 **Complexity: High** | **Control: Model** | **Type: Agent**
+
+![Orchestrator-Worker Pattern](images/10-orchestrator-worker.svg)
 
 #### How It Works
 
@@ -548,6 +570,8 @@ Complex Task → [Orchestrator: analyze & decompose]
 ### 3.11 Multi-Agent Systems
 
 **Complexity: High** | **Control: Model** | **Type: Agent**
+
+![Multi-Agent Topologies](images/11-multi-agent-topologies.svg)
 
 #### Three Primary Topologies
 
@@ -601,6 +625,8 @@ User → [Supervisor] → [Billing Agent] + [Tech Agent] → [Supervisor synthes
 
 **Complexity: High** | **Control: Shared** | **Type: Agent**
 
+![Human-in-the-Loop Agent](images/12-human-in-the-loop.svg)
+
 #### How It Works
 
 Establishes explicit boundaries between agent decisions and execution, with risk-tiered approval policies.
@@ -637,6 +663,8 @@ Agent → [Policy Check: is this risky?]
 
 **Complexity: High** | **Control: Model** | **Type: Agent**
 
+![Agent with Memory](images/13-agent-with-memory.svg)
+
 #### Memory Type Taxonomy
 
 | Type | Analogous To | Storage | Purpose |
@@ -667,6 +695,8 @@ Agent → [Policy Check: is this risky?]
 ### 3.14 Code Generation Agent
 
 **Complexity: High** | **Control: Model** | **Type: Agent**
+
+![Code Generation Agent](images/14-code-generation-agent.svg)
 
 #### How It Works
 
@@ -699,6 +729,8 @@ Devin, SWE-Agent, Claude Code, GitHub Copilot Workspace, Cursor, OpenHands
 ### 3.15 Autonomous Agent
 
 **Complexity: Very High** | **Control: Model** | **Type: Agent**
+
+![Autonomous Agent](images/15-autonomous-agent.svg)
 
 #### How It Works
 
@@ -739,11 +771,15 @@ High-Level Objective
 
 ## 4. Langfuse Observability for Agents
 
+![Langfuse Trace Hierarchy](images/16-langfuse-trace-hierarchy.svg)
+
 ### Why Agent Observability Is Different
 
 Traditional monitoring tracks logs, error rates, and latency. Agent observability must track **prompts, tool calls, decision paths, context relevance, and costs**. Agent failures are subtle -- a flawed retrieval in step 2 shapes reasoning in step 5, which determines the tool call in step 8.
 
 ### The Error Compounding Problem
+
+![Error Compounding in Agent Systems](images/17-error-compounding.svg)
 
 | Steps | Per-Step Accuracy | End-to-End Accuracy |
 |-------|-------------------|---------------------|
@@ -1438,6 +1474,10 @@ Objective → [Create tasks] → [Prioritize] → [Execute top task]
 ---
 
 ## 6. Architecture Selection Decision Framework
+
+![Architecture Complexity Spectrum](images/18-complexity-spectrum.svg)
+
+![Architecture Selection Decision Tree](images/19-decision-framework.svg)
 
 ### Quick Selection Guide
 

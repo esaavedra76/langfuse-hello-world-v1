@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow3" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr3" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="425" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Parallelization Patterns</text>
+
+  <!-- === SECTIONING (top half) === -->
+  <text x="425" y="68" text-anchor="middle" font-size="14" font-weight="600" fill="#7C3AED">Sectioning — Independent subtasks in parallel</text>
+
+  <!-- Input -->
+  <rect x="30" y="105" width="100" height="45" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="80" y="132" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Input</text>
+
+  <!-- Fan-out arrows -->
+  <path d="M130,115 L205,95" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="130" y1="127" x2="205" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M130,140 L205,160" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <!-- Parallel tasks -->
+  <rect x="210" y="78" width="180" height="38" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="102" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">Sentiment Analysis</text>
+
+  <rect x="210" y="126" width="180" height="38" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="150" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">Topic Extraction</text>
+
+  <rect x="210" y="174" width="180" height="38" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Safety Screening</text>
+
+  <!-- Fan-in arrows -->
+  <path d="M390,97 L465,115" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="390" y1="145" x2="465" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M390,193 L465,140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <!-- Aggregate -->
+  <rect x="470" y="105" width="130" height="45" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow3)"/>
+  <text x="535" y="132" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">Aggregate</text>
+
+  <line x1="600" y1="127" x2="650" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <rect x="655" y="105" width="90" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="700" y="132" text-anchor="middle" font-size="12" font-weight="600" fill="#059669">Output</text>
+
+  <!-- Divider -->
+  <line x1="30" y1="250" x2="820" y2="250" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="6,4"/>
+
+  <!-- === VOTING (bottom half) === -->
+  <text x="425" y="284" text-anchor="middle" font-size="14" font-weight="600" fill="#2563EB">Voting — Same task, multiple attempts, majority wins</text>
+
+  <!-- Input -->
+  <rect x="30" y="318" width="100" height="45" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="80" y="345" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Input</text>
+
+  <!-- Fan-out arrows -->
+  <path d="M130,328 L205,310" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="130" y1="340" x2="205" y2="340" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M130,353 L205,370" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <!-- Same task, different prompts -->
+  <rect x="210" y="293" width="180" height="38" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="316" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">LLM (Prompt A) → Yes</text>
+
+  <rect x="210" y="341" width="180" height="38" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="364" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">LLM (Prompt B) → Yes</text>
+
+  <rect x="210" y="389" width="180" height="38" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="300" y="412" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">LLM (Prompt C) → No</text>
+
+  <!-- Fan-in arrows -->
+  <path d="M390,312 L465,328" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="390" y1="360" x2="465" y2="340" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M390,408 L465,352" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <!-- Vote -->
+  <rect x="470" y="315" width="130" height="45" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow3)"/>
+  <text x="535" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">Majority Vote</text>
+  <text x="535" y="350" text-anchor="middle" font-size="10" fill="#B45309">2/3 → Yes</text>
+
+  <line x1="600" y1="337" x2="650" y2="337" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <rect x="655" y="315" width="90" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadow3)"/>
+  <text x="700" y="338" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Yes</text>
+
+  <!-- Labels -->
+  <text x="770" y="132" font-size="10" fill="#9CA3AF" font-style="italic">Speed</text>
+  <text x="770" y="342" font-size="10" fill="#9CA3AF" font-style="italic">Confidence</text>
+</svg>

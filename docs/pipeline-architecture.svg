@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="150" viewBox="0 0 920 150">
+    <title>Pipeline/Prompt Chain Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .gate { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); }
+    </style>
+
+    <!-- Nodes -->
+    <rect x="10" y="55" width="80" height="40" rx="5" class="box" />
+    <text x="50" y="75" class="text">Input</text>
+
+    <rect x="130" y="55" width="120" height="40" rx="5" class="box" />
+    <text x="190" y="75" class="text">Step 1: Parse</text>
+
+    <rect x="290" y="55" width="60" height="40" rx="20" class="gate" />
+    <text x="320" y="75" class="text">gate</text>
+
+    <rect x="390" y="55" width="120" height="40" rx="5" class="box" />
+    <text x="450" y="75" class="text">Step 2: Extract</text>
+
+    <rect x="550" y="55" width="60" height="40" rx="20" class="gate" />
+    <text x="580" y="75" class="text">gate</text>
+
+    <rect x="650" y="55" width="140" height="40" rx="5" class="box" />
+    <text x="720" y="75" class="text">Step 3: Summarize</text>
+
+    <rect x="830" y="55" width="80" height="40" rx="5" class="box" />
+    <text x="870" y="75" class="text">Output</text>
+
+    <!-- Arrows -->
+    <line x1="90" y1="75" x2="130" y2="75" class="arrow-line" />
+    <line x1="250" y1="75" x2="290" y2="75" class="arrow-line" />
+    <line x1="350" y1="75" x2="390" y2="75" class="arrow-line" />
+    <line x1="510" y1="75" x2="550" y2="75" class="arrow-line" />
+    <line x1="610" y1="75" x2="650" y2="75" class="arrow-line" />
+    <line x1="790" y1="75" x2="830" y2="75" class="arrow-line" />
+</svg>

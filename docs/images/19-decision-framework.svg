@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow19" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr19" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr19y" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arr19n" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Architecture Selection Decision Tree</text>
+
+  <!-- Root question -->
+  <polygon points="450,55 570,95 450,135 330,95" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow19)"/>
+  <text x="450" y="92" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">Decomposition</text>
+  <text x="450" y="105" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">known in advance?</text>
+
+  <!-- YES branch (left) -->
+  <path d="M360,115 L230,155" stroke="#059669" stroke-width="1.5" marker-end="url(#arr19y)"/>
+  <text x="290" y="128" font-size="9" font-weight="700" fill="#059669">YES</text>
+
+  <!-- Can steps run independently? -->
+  <polygon points="200,160 290,190 200,220 110,190" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow19)"/>
+  <text x="200" y="188" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">Steps run</text>
+  <text x="200" y="200" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">independently?</text>
+
+  <!-- YES → Parallelization -->
+  <path d="M140,210 L80,240" stroke="#059669" stroke-width="1.5" marker-end="url(#arr19y)"/>
+  <text x="100" y="222" font-size="8" font-weight="700" fill="#059669">YES</text>
+
+  <rect x="25" y="245" width="110" height="35" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow19)"/>
+  <text x="80" y="267" text-anchor="middle" font-size="10" font-weight="700" fill="#1E40AF">Parallelization</text>
+
+  <!-- NO → Pipeline -->
+  <path d="M260,210 L320,240" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr19n)"/>
+  <text x="298" y="222" font-size="8" font-weight="700" fill="#DC2626">NO</text>
+
+  <rect x="270" y="245" width="100" height="35" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow19)"/>
+  <text x="320" y="267" text-anchor="middle" font-size="10" font-weight="700" fill="#1E40AF">Pipeline</text>
+
+  <!-- NO branch (right) from root -->
+  <path d="M540,115 L620,155" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr19n)"/>
+  <text x="590" y="128" font-size="9" font-weight="700" fill="#DC2626">NO</text>
+
+  <!-- Requires external tools? -->
+  <polygon points="660,160 760,195 660,230 560,195" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadow19)"/>
+  <text x="660" y="190" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">Requires</text>
+  <text x="660" y="202" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">external tools?</text>
+
+  <!-- NO → Needs iterative improvement? -->
+  <path d="M590,215 L510,250" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr19n)"/>
+  <text x="543" y="230" font-size="8" font-weight="700" fill="#DC2626">NO</text>
+
+  <polygon points="480,255 560,280 480,305 400,280" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadow19)"/>
+  <text x="480" y="277" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">Iterative</text>
+  <text x="480" y="289" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">improvement?</text>
+
+  <!-- YES → Eval-Opt or Reflection -->
+  <path d="M430,300 L380,330" stroke="#059669" stroke-width="1.5" marker-end="url(#arr19y)"/>
+  <text x="398" y="312" font-size="8" font-weight="700" fill="#059669">YES</text>
+
+  <rect x="300" y="335" width="120" height="35" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" filter="url(#shadow19)"/>
+  <text x="360" y="352" text-anchor="middle" font-size="9" font-weight="700" fill="#5B21B6">Eval-Optimizer</text>
+  <text x="360" y="364" text-anchor="middle" font-size="9" font-weight="700" fill="#5B21B6">or Reflection</text>
+
+  <!-- NO → Router or single LLM -->
+  <path d="M530,300 L580,330" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr19n)"/>
+  <text x="563" y="312" font-size="8" font-weight="700" fill="#DC2626">NO</text>
+
+  <rect x="535" y="335" width="120" height="35" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow19)"/>
+  <text x="595" y="352" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">Router or</text>
+  <text x="595" y="364" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">Single LLM</text>
+
+  <!-- YES → Tools: How complex is reasoning? -->
+  <path d="M730,215 L780,250" stroke="#059669" stroke-width="1.5" marker-end="url(#arr19y)"/>
+  <text x="762" y="228" font-size="8" font-weight="700" fill="#059669">YES</text>
+
+  <polygon points="800,255 880,285 800,315 720,285" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadow19)"/>
+  <text x="800" y="282" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">How complex</text>
+  <text x="800" y="294" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">is reasoning?</text>
+
+  <!-- Simple → Tool-Use -->
+  <path d="M740,305 L680,345" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr19)"/>
+  <text x="700" y="322" font-size="8" fill="#6B7280">Simple</text>
+
+  <rect x="630" y="350" width="100" height="30" rx="6" fill="#FCE7F3" stroke="#DB2777" stroke-width="1.5"/>
+  <text x="680" y="370" text-anchor="middle" font-size="9" font-weight="700" fill="#9D174D">Tool-Use</text>
+
+  <!-- Moderate → ReAct -->
+  <line x1="800" y1="315" x2="800" y2="350" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr19)"/>
+  <text x="813" y="335" font-size="8" fill="#6B7280">Moderate</text>
+
+  <rect x="750" y="355" width="100" height="30" rx="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <text x="800" y="375" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">ReAct</text>
+
+  <!-- Complex → Planning -->
+  <path d="M800,315 L800,400" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr19)"/>
+  <text x="815" y="398" font-size="8" fill="#6B7280">Complex</text>
+
+  <rect x="750" y="405" width="100" height="30" rx="6" fill="#FED7AA" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="800" y="425" text-anchor="middle" font-size="9" font-weight="700" fill="#9A3412">Planning</text>
+
+  <!-- Very complex → Multi-Agent -->
+  <path d="M860,305 L880,345" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr19)"/>
+  <text x="878" y="322" font-size="8" fill="#6B7280">Very</text>
+
+  <rect x="840" y="350" width="55" height="42" rx="6" fill="#FECACA" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="867" y="368" text-anchor="middle" font-size="8" font-weight="700" fill="#991B1B">Multi-</text>
+  <text x="867" y="382" text-anchor="middle" font-size="8" font-weight="700" fill="#991B1B">Agent</text>
+
+  <!-- Tip -->
+  <rect x="30" y="440" width="400" height="55" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="50" y="460" font-size="11" font-weight="600" fill="#92400E">Anthropic's recommendation:</text>
+  <text x="50" y="480" font-size="10" fill="#B45309">"Begin with straightforward solutions; add complexity</text>
+  <text x="50" y="494" font-size="10" fill="#B45309">only when demonstrably beneficial."</text>
+</svg>

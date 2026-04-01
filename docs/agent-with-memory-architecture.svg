@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="450" viewBox="0 0 700 450">
+    <title>Agent with Memory Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .llm { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .memory { fill: #e6ffe6; stroke: #008000; stroke-width: 1.5; }
+        .controller { fill: #fff0e6; stroke: #d95f02; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Input -->
+    <rect x="250" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="350" y="30" class="text">Query + Current Context</text>
+
+    <!-- Memory Controller (Read) -->
+    <rect x="200" y="80" width="300" height="40" rx="5" class="controller" />
+    <text x="350" y="100" class="text">Memory Controller: What to recall?</text>
+
+    <!-- Memory Types (Read) -->
+    <rect x="50" y="150" width="180" height="40" rx="5" class="memory" />
+    <text x="140" y="170" class="text">Episodic Memory</text>
+
+    <rect x="260" y="150" width="180" height="40" rx="5" class="memory" />
+    <text x="350" y="170" class="text">Semantic Memory</text>
+
+    <rect x="470" y="150" width="180" height="40" rx="5" class="memory" />
+    <text x="560" y="170" class="text">Procedural Memory</text>
+
+    <!-- Augmented Context -->
+    <rect x="200" y="220" width="300" height="40" rx="5" class="box" />
+    <text x="350" y="240" class="text">Augment context with memories</text>
+
+    <!-- LLM -->
+    <rect x="200" y="290" width="300" height="40" rx="5" class="llm" />
+    <text x="350" y="310" class="text">LLM processes context</text>
+
+    <!-- Memory Controller (Write) -->
+    <rect x="200" y="360" width="300" height="40" rx="5" class="controller" />
+    <text x="350" y="380" class="text">Memory Controller: What to remember?</text>
+
+    <!-- Arrows -->
+    <line x1="350" y1="50" x2="350" y2="80" class="arrow-line" />
+
+    <path d="M 350 120 C 350 135, 140 135, 140 150" class="arrow-line" />
+    <line x1="350" y1="120" x2="350" y2="150" class="arrow-line" />
+    <path d="M 350 120 C 350 135, 560 135, 560 150" class="arrow-line" />
+
+    <path d="M 140 190 C 140 205, 350 205, 350 220" class="arrow-line" />
+    <line x1="350" y1="190" x2="350" y2="220" class="arrow-line" />
+    <path d="M 560 190 C 560 205, 350 205, 350 220" class="arrow-line" />
+
+    <line x1="350" y1="260" x2="350" y2="290" class="arrow-line" />
+    <line x1="350" y1="330" x2="350" y2="360" class="arrow-line" />
+
+    <!-- Write back to memory -->
+    <path d="M 350 400 C 350 430, 140 430, 140 190" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+    <path d="M 350 400 C 350 430, 350 430, 350 190" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+    <path d="M 350 400 C 350 430, 560 430, 560 190" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+</svg>

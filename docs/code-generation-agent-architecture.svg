@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="500" viewBox="0 0 600 500">
+    <title>Code Generation Agent Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .llm { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .env { fill: #e6ffe6; stroke: #008000; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Task Description -->
+    <rect x="200" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="300" y="30" class="text">Task / Issue / Spec</text>
+
+    <!-- Planning -->
+    <rect x="200" y="80" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="100" class="text">Planning Module</text>
+
+    <!-- Code Generator -->
+    <rect x="200" y="150" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="170" class="text">Code Generator (code_v1)</text>
+
+    <!-- Execution/Test Runner -->
+    <rect x="200" y="220" width="200" height="40" rx="5" class="env" />
+    <text x="300" y="240" class="text">Test Runner (Sandbox)</text>
+
+    <!-- Outcomes -->
+    <rect x="50" y="290" width="150" height="40" rx="5" class="box" />
+    <text x="125" y="310" class="text">All Pass</text>
+
+    <rect x="400" y="290" width="150" height="40" rx="5" class="box" />
+    <text x="475" y="310" class="text">Failures</text>
+
+    <!-- Verify / Done -->
+    <rect x="50" y="360" width="150" height="40" rx="5" class="box" />
+    <text x="125" y="380" class="text">Verify &amp; Done</text>
+
+    <!-- Error Analyzer -->
+    <rect x="400" y="360" width="150" height="40" rx="5" class="llm" />
+    <text x="475" y="380" class="text">Error Analyzer</text>
+
+    <!-- Code Generator v2 -->
+    <rect x="350" y="430" width="250" height="40" rx="5" class="llm" />
+    <text x="475" y="450" class="text">Code Generator (targeted fix)</text>
+
+    <!-- Arrows -->
+    <line x1="300" y1="50" x2="300" y2="80" class="arrow-line" />
+    <line x1="300" y1="120" x2="300" y2="150" class="arrow-line" />
+    <line x1="300" y1="190" x2="300" y2="220" class="arrow-line" />
+
+    <!-- Branching -->
+    <path d="M 300 260 C 300 275, 125 275, 125 290" class="arrow-line" />
+    <path d="M 300 260 C 300 275, 475 275, 475 290" class="arrow-line" />
+
+    <line x1="125" y1="330" x2="125" y2="360" class="arrow-line" />
+    <line x1="475" y1="330" x2="475" y2="360" class="arrow-line" />
+    <line x1="475" y1="400" x2="475" y2="430" class="arrow-line" />
+
+    <!-- Loop back -->
+    <path d="M 475 470 C 475 510, 600 510, 600 240 C 600 170, 400 170, 400 170" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+</svg>

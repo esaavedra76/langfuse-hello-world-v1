@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="500" viewBox="0 0 600 500">
+    <title>Autonomous Agent Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .llm { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .memory { fill: #e6ffe6; stroke: #008000; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Objective -->
+    <rect x="200" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="300" y="30" class="text">High-Level Objective</text>
+
+    <!-- Task Creation -->
+    <rect x="200" y="80" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="100" class="text">Task Creation Agent</text>
+
+    <!-- Task Prioritization -->
+    <rect x="200" y="150" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="170" class="text">Task Prioritization Agent</text>
+
+    <!-- Task Execution -->
+    <rect x="200" y="220" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="240" class="text">Task Execution Agent</text>
+
+    <!-- Memory -->
+    <rect x="200" y="290" width="200" height="40" rx="5" class="memory" />
+    <text x="300" y="310" class="text">Store results in Vector Memory</text>
+
+    <!-- New Tasks -->
+    <rect x="200" y="360" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="380" class="text">Generate New Tasks</text>
+
+    <!-- Reprioritize -->
+    <rect x="200" y="430" width="200" height="40" rx="5" class="llm" />
+    <text x="300" y="450" class="text">Reprioritize Tasks</text>
+
+    <!-- Arrows -->
+    <line x1="300" y1="50" x2="300" y2="80" class="arrow-line" />
+    <line x1="300" y1="120" x2="300" y2="150" class="arrow-line" />
+    <line x1="300" y1="190" x2="300" y2="220" class="arrow-line" />
+    <line x1="300" y1="260" x2="300" y2="290" class="arrow-line" />
+    <line x1="300" y1="330" x2="300" y2="360" class="arrow-line" />
+    <line x1="300" y1="400" x2="300" y2="430" class="arrow-line" />
+
+    <!-- Loop back -->
+    <path d="M 400 450 C 500 450, 500 170, 400 170" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+    <text x="470" y="310" class="text" style="font-size: 12px;">Repeat</text>
+</svg>

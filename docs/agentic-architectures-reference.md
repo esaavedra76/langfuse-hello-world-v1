@@ -33,6 +33,8 @@
 
 ## 1. Foundational Concepts
 
+![The Augmented LLM](images/20-augmented-llm.svg)
+
 ### Workflows vs. Agents
 
 Anthropic draws a critical architectural distinction:
@@ -68,6 +70,8 @@ Start simple. Anthropic recommends: "Begin with straightforward solutions; add c
 ---
 
 ## 2. Simple ReAct Agent
+
+![ReAct Agent](images/06-react-agent.svg)
 
 ### Description
 
@@ -159,6 +163,8 @@ User Query
 ---
 
 ## 3. Tool-Use Agent
+
+![Tool-Use Agent](images/05-tool-use-agent.svg)
 
 ### Description
 
@@ -256,6 +262,8 @@ User Query + Tool Schemas
 ---
 
 ## 4. Planning Agent
+
+![Planning Agent](images/07-planning-agent.svg)
 
 ### Description
 
@@ -357,6 +365,8 @@ Plan-then-Execute provides an architectural mitigation against prompt injection:
 ---
 
 ## 5. Reflection / Self-Critique Agent
+
+![Reflection Agent](images/08-reflection-agent.svg)
 
 ### Description
 
@@ -468,6 +478,8 @@ User Query
 ---
 
 ## 6. Multi-Agent Systems
+
+![Multi-Agent Topologies](images/11-multi-agent-topologies.svg)
 
 ### Description
 
@@ -593,6 +605,8 @@ User Query
 
 ## 7. Router Architecture
 
+![Router Architecture](images/02-router.svg)
+
 ### Description
 
 A Router Architecture classifies incoming inputs and directs them to specialized downstream handlers, each with tailored prompts, tools, and configurations. The router acts as a traffic dispatcher, ensuring each request reaches the most appropriate handler.
@@ -684,6 +698,8 @@ Semantic routing uses vector embeddings instead of LLM inference for routing dec
 ---
 
 ## 8. Orchestrator-Worker Pattern
+
+![Orchestrator-Worker Pattern](images/10-orchestrator-worker.svg)
 
 ### Description
 
@@ -782,6 +798,8 @@ User Query
 ---
 
 ## 9. Evaluator-Optimizer Loops
+
+![Evaluator-Optimizer Loop](images/04-evaluator-optimizer.svg)
 
 ### Description
 
@@ -890,6 +908,8 @@ Two key indicators (from Anthropic):
 ---
 
 ## 10. RAG Agent
+
+![RAG Agent](images/09-rag-agent.svg)
 
 ### Description
 
@@ -1001,6 +1021,8 @@ User Query
 ---
 
 ## 11. Human-in-the-Loop Agent
+
+![Human-in-the-Loop Agent](images/12-human-in-the-loop.svg)
 
 ### Description
 
@@ -1131,6 +1153,8 @@ Agent Processing
 
 ## 12. Autonomous Agent
 
+![Autonomous Agent](images/15-autonomous-agent.svg)
+
 ### Description
 
 An Autonomous Agent (AutoGPT-style) operates with minimal human intervention, pursuing high-level objectives through self-directed task decomposition, execution, and prioritization loops. The agent continuously generates new tasks, executes them, and reprioritizes based on results -- essentially running an open-ended task management system.
@@ -1241,6 +1265,8 @@ High-Level Objective
 
 ## 13. Agent with Memory
 
+![Agent with Memory](images/13-agent-with-memory.svg)
+
 ### Description
 
 An Agent with Memory augments the core LLM with persistent storage systems that extend beyond the context window. Drawing from cognitive science, agent memory systems implement multiple memory types that serve different purposes, enabling agents to learn from experience, maintain context across sessions, and accumulate knowledge over time.
@@ -1350,6 +1376,8 @@ User Query + Current Context
 ---
 
 ## 14. Code Generation Agent
+
+![Code Generation Agent](images/14-code-generation-agent.svg)
 
 ### Description
 
@@ -1471,6 +1499,8 @@ By 2025, coding agents using frontier LLMs routinely complete over 80% of SWE-Be
 ---
 
 ## 15. Parallelization Patterns
+
+![Parallelization Patterns](images/03-parallelization.svg)
 
 ### Description
 
@@ -1607,6 +1637,8 @@ Final Comprehensive Answer
 
 ## 16. Pipeline / Chain Patterns
 
+![Pipeline / Chain Patterns](images/01-pipeline-chain.svg)
+
 ### Description
 
 Pipeline patterns decompose complex tasks into a **sequence of steps** where each LLM call processes the output of the previous one. This trades latency for higher accuracy by giving each step focused attention. Also known as prompt chaining, sequential processing, or linear delegation.
@@ -1723,6 +1755,10 @@ Final Output
 ---
 
 ## 17. Observability and Tracing
+
+![Langfuse Trace Hierarchy](images/16-langfuse-trace-hierarchy.svg)
+
+![Error Compounding](images/17-error-compounding.svg)
 
 ### Why Agent Observability Is Different
 
