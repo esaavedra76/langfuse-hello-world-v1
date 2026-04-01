@@ -2,7 +2,7 @@
 
 This guide walks you through enabling the Gemini API on Google Cloud and connecting it to the Langfuse Hello World demo scripts.
 
-> **Last verified:** March 2026 — Google Cloud Console, Gemini 2.5 Pro/Flash models, Vertex AI Model Garden.
+> **Last verified:** March 2026 — Google Cloud Console, Gemini 2.5/3.1 Pro/Flash models, Vertex AI Model Garden.
 
 ---
 
@@ -33,7 +33,7 @@ Edit your `.env` file:
 ```env
 LLM_PROVIDER=gcp
 GEMINI_API_KEY=your-api-key-here
-LLM_MODEL=gemini-2.5-flash
+LLM_MODEL=gemini-3.1-flash
 ```
 
 Skip to [Step — Install and Run](#install-and-run) below.
@@ -71,10 +71,11 @@ For production workloads or if you need Vertex AI features (VPC-SC, CMEK, IAM), 
 
 | Model ID | Description |
 |----------|-------------|
-| `gemini-2.5-pro` | Highest capability — complex reasoning, coding, 1M token context |
-| `gemini-2.5-flash` | Fast and capable — balanced cost/performance (recommended) |
+| `gemini-3.1-pro` | Latest — highest capability, complex reasoning, coding |
+| `gemini-3.1-flash` | Latest — fast and capable, balanced cost/performance (recommended) |
+| `gemini-2.5-pro` | Previous gen — complex reasoning, coding, 1M token context |
+| `gemini-2.5-flash` | Previous gen — balanced cost/performance |
 | `gemini-2.5-flash-lite` | Lowest latency — optimized for high-volume, simple tasks |
-| `gemini-2.0-flash` | Previous gen — stable, well-tested |
 
 3. Click on a model card to see pricing, capabilities, and a **Try it** playground.
 
@@ -95,7 +96,7 @@ Edit your `.env` file:
 ```env
 LLM_PROVIDER=gcp
 GEMINI_API_KEY=your-api-key-here
-LLM_MODEL=gemini-2.5-flash
+LLM_MODEL=gemini-3.1-flash
 ```
 
 ---
@@ -118,7 +119,7 @@ python scripts/00_setup.py
 You should see:
 
 ```
-  Provider: gcp | Model: gemini-2.5-flash
+  Provider: gcp | Model: gemini-3.1-flash
   ...
   LLM says: <response from Gemini>
 ```
@@ -137,10 +138,11 @@ python scripts/02_prompt_management.py
 
 | Model ID | Context | Best for | Pricing (per 1M tokens, input/output) |
 |----------|---------|----------|---------------------------------------|
-| `gemini-2.5-pro` | 1M tokens | Complex reasoning, code generation | ~$1.25 / $10.00 |
-| `gemini-2.5-flash` | 1M tokens | General-purpose, balanced | ~$0.15 / $0.60 |
+| `gemini-3.1-pro` | 2M tokens | Complex reasoning, code generation | Check current pricing |
+| `gemini-3.1-flash` | 1M tokens | General-purpose, balanced | Check current pricing |
+| `gemini-2.5-pro` | 1M tokens | Complex reasoning, proven | ~$1.25 / $10.00 |
+| `gemini-2.5-flash` | 1M tokens | General-purpose, proven | ~$0.15 / $0.60 |
 | `gemini-2.5-flash-lite` | 1M tokens | High-volume, low-latency | ~$0.075 / $0.30 |
-| `gemini-2.0-flash` | 1M tokens | Proven, stable | ~$0.10 / $0.40 |
 
 > See [Google AI pricing](https://ai.google.dev/gemini-api/docs/pricing) or [Vertex AI pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) for current rates.
 
@@ -152,7 +154,7 @@ python scripts/02_prompt_management.py
 |-------|----------|
 | `401 Unauthorized` | Check that `GEMINI_API_KEY` is correct and not expired |
 | `403 Permission Denied` | Enable the Vertex AI API in GCP Console; check billing is linked |
-| `Model not found` | Verify the model ID matches exactly (e.g. `gemini-2.5-flash`, not `gemini-2.5-flash-001`) |
+| `Model not found` | Verify the model ID matches exactly (e.g. `gemini-3.1-flash`, not `gemini-3.1-flash-001`) |
 | Slow first response | First call may take a few seconds for cold-start; subsequent calls are faster |
 | `429 Rate limit` | Free tier has rate limits — upgrade to a paid plan or reduce request frequency |
 
