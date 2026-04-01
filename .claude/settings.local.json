@@ -96,7 +96,17 @@
       "Bash(do echo:*)",
       "Bash(done)",
       "Bash(docker ps:*)",
-      "Bash(pip index:*)"
+      "Bash(pip index:*)",
+      "WebFetch(domain:www.anthropic.com)",
+      "Bash(wc -l /d/Documents/PycharmProjects/langfuse-hello-world-v1/scripts/*.py)",
+      "WebFetch(domain:cresta.com)",
+      "Bash(git -C /d/Documents/PycharmProjects/langfuse-hello-world-v1 log --oneline)",
+      "Bash(grep -r \"from langfuse import\" /d/Documents/PycharmProjects/langfuse-hello-world-v1/scripts/*.py)",
+      "WebFetch(domain:www.agentpatterns.tech)",
+      "WebFetch(domain:blog.langchain.com)",
+      "WebFetch(domain:arxiv.org)",
+      "WebFetch(domain:developers.googleblog.com)",
+      "WebFetch(domain:microsoft.github.io)"
     ]
   }
 }
