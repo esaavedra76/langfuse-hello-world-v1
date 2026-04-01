@@ -95,7 +95,8 @@
       "Bash(for f:*)",
       "Bash(do echo:*)",
       "Bash(done)",
-      "Bash(docker ps:*)"
+      "Bash(docker ps:*)",
+      "Bash(pip index:*)"
     ]
   }
 }

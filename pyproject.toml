@@ -2,10 +2,10 @@
 name = "langfuse-hello-world-v1"
 version = "0.1.0"
 description = "Add your description here"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.12,<4.0"
 dependencies = [
-    "langfuse>=4.0.4",
-    "openai>=1.0.0",
-    "python-dotenv>=1.2.2",
-    "requests>=2.33.1",
+    "langfuse>=4.0.4,<5",
+    "openai>=2.30.0,<3",
+    "python-dotenv>=1.2.2,<2",
+    "requests>=2.33.1,<3",
 ]

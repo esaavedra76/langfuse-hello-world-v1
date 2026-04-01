@@ -14,10 +14,10 @@ For the full known-issues reference, read: `docs/known-issues-and-fixes.md`
 
 ## 1. Installation & Setup
 
-**Recommended SDK version:** `langfuse>=4.0.0` (verified on v4.0.4). This guide targets the v4 SDK. Do **not** use v3 patterns — `update_current_trace()`, `langfuse.api.*`, and request wrapper objects are all removed or changed in v4.
+**Recommended SDK version:** `langfuse>=4.0.4,<5` (verified on v4.0.4). This guide targets the v4 SDK. Do **not** use v3 patterns — `update_current_trace()`, `langfuse.api.*`, and request wrapper objects are all removed or changed in v4.
 
 ```bash
-pip install "langfuse>=4.0.0" python-dotenv
+pip install "langfuse>=4.0.4,<5" python-dotenv
 ```
 
 ```python
