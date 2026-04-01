@@ -1,6 +1,8 @@
-# Langfuse v3 Hello World
+# Langfuse Hello World
 
 A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
+
+> **Stack:** Langfuse server v3.163.0 (self-hosted) + Python SDK v4 + Ollama
 
 ---
 
@@ -75,7 +77,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 ## Prerequisites
 
 - **Docker Desktop** (with at least **8 GB RAM** allocated, 12+ recommended)
-- **Python 3.12–3.13** (3.14 is incompatible with Langfuse v3 due to Pydantic v1; see `pyproject.toml`)
+- **Python 3.12–3.13** (see `pyproject.toml` for version constraints)
 - ~5 GB disk space (Docker images + Ollama model)
 
 ---
@@ -200,7 +202,7 @@ You'll see:
 - The **Users** view aggregates all traces by user — useful for investigating "user X reported a problem, what happened?"
 - Session + User tracking enables per-user analytics: response times, error rates, costs
 
-**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are trace-level properties set via `update_current_trace()` (the `@observe` decorator does not expose them directly).
+**Key concept:** `session_id` groups traces into conversations. `user_id` enables per-user debugging and analytics. Both are set via `propagate_attributes()` which wraps the call site so all child observations inherit them.
 
 ---
 
@@ -417,7 +419,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # Reads LANGFUSE_* and OLLAMA_* from the project .env
 
-from langfuse import get_client, observe
+from langfuse import get_client, observe, propagate_attributes
 
 # --- Reuse the project's Ollama client (handles thinking-mode models) ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -432,13 +434,7 @@ SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding
 
 
 @observe(name="my-llm-call", as_type="generation")
-def ask(question: str, user_id: str) -> str:
-    # Set user_id on the trace (required for Users view)
-    langfuse.update_current_trace(
-        user_id=user_id,
-        tags=["my-app"],
-    )
-
+def ask(question: str) -> str:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": question},
@@ -473,7 +469,9 @@ if __name__ == "__main__":
 
     for q in questions:
         print(f"\nQ: {q}")
-        a = ask(q, user_id="me")
+        # propagate_attributes sets user_id and tags on the trace
+        with propagate_attributes(user_id="me", tags=["my-app"]):
+            a = ask(q)
         print(f"A: {a[:200]}...")
 
     langfuse.flush()
@@ -495,15 +493,15 @@ After running `python my-app/app.py`:
 Once the basics work, try adding:
 
 - **Scoring:** Call `langfuse.score_current_trace(name="quality", value=0.8, data_type="NUMERIC")` inside `ask()` to attach a score
-- **Prompt management:** Register your system prompt in Langfuse with `api.prompts.create()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
-- **Sessions:** Add `session_id` to `update_current_trace()` to group multiple questions into a conversation
+- **Prompt management:** Register your system prompt with `langfuse.create_prompt()`, fetch it with `get_prompt()`, and pass `prompt=prompt` to `update_current_generation()` — then check Prompts > Linked Generations
+- **Sessions:** Add `session_id` to `propagate_attributes()` to group multiple questions into a conversation
 - **LLM-as-a-Judge:** Add a judge step that evaluates the answer (see demo 06 for the pattern)
 
 ### Key Patterns to Remember
 
 1. **`as_type="generation"`** on `@observe` for LLM calls — without it, `update_current_generation()` is silently ignored
 2. **`langfuse.flush()`** before exit — or events are lost
-3. **`update_current_trace()`** for `session_id`, `user_id`, `tags` — `update_current_span()` doesn't support them
+3. **`propagate_attributes()`** for `session_id`, `user_id`, `tags` — wraps the call site to propagate to all child observations
 4. **`prompt=prompt`** to link generations to managed prompts
 5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
 6. **External prompt files** — keep prompts out of your Python code
@@ -514,6 +512,6 @@ Once the basics work, try adding:
 
 - [Langfuse Docs](https://langfuse.com/docs)
 - [Langfuse Self-Hosting Guide](https://langfuse.com/self-hosting)
-- [Langfuse Python SDK v3](https://langfuse.com/docs/observability/sdk/overview)
+- [Langfuse Python SDK v4](https://langfuse.com/docs/observability/sdk/overview)
 - [Ollama Models](https://ollama.com/library)
 - [Langfuse GitHub](https://github.com/langfuse/langfuse)

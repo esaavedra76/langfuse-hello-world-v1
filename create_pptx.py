@@ -80,9 +80,9 @@ def add_card(slide, left, top, width, height, color=BG_CARD):
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])  # blank
 add_bg(slide)
-add_text_box(slide, 1, 1.5, 11.3, 1.2, "Langfuse v3 Hello World", 44, WHITE, True, PP_ALIGN.CENTER)
+add_text_box(slide, 1, 1.5, 11.3, 1.2, "Langfuse Hello World", 44, WHITE, True, PP_ALIGN.CENTER)
 add_text_box(slide, 1, 2.8, 11.3, 0.8, "A Hands-On Workshop for LLM Observability", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
-add_text_box(slide, 1, 4.2, 11.3, 0.6, "100% local  |  Docker + Ollama  |  No cloud accounts  |  No costs", 18, GRAY, False, PP_ALIGN.CENTER)
+add_text_box(slide, 1, 4.2, 11.3, 0.6, "Langfuse server v3.163.0  |  Python SDK v4  |  Docker + Ollama  |  100% local", 18, GRAY, False, PP_ALIGN.CENTER)
 add_text_box(slide, 1, 5.5, 11.3, 0.6, "http://localhost:3000", 20, GREEN, False, PP_ALIGN.CENTER)
 
 # ==========================================================================
@@ -420,7 +420,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.5, [
     "  1. mkdir my-app",
     "  2. Write system_prompt.txt (external file)",
     "  3. Write app.py with @observe + OllamaClient",
-    "  4. Set user_id via update_current_trace()",
+    "  4. Set user_id via propagate_attributes()",
     "  5. Record input/output on generation",
     "  6. langfuse.flush() before exit",
     "  7. Check Tracing + Users in Langfuse UI",
@@ -430,7 +430,7 @@ add_text_box(slide, 7, 1.6, 5.5, 0.5, "Key patterns:", 22, GREEN, True)
 add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
     "  as_type=\"generation\" for LLM calls",
     "  OllamaClient (not OpenAI) for think:false",
-    "  Ingestion API for session_id / user_id",
+    "  propagate_attributes() for session_id / user_id",
     "  prompt= to link managed prompts",
     "  External files for all prompts/data",
     "  flush() before script exit",
@@ -440,7 +440,7 @@ add_card(slide, 0.8, 5.8, 11.7, 1.2, RGBColor(0x20, 0x30, 0x20))
 add_text_box(slide, 1.1, 5.9, 11, 0.4, "Stretch Goals", 20, GREEN, True)
 add_text_box(slide, 1.1, 6.3, 11, 0.6,
              "Add scoring (score_current_trace)  |  Prompt management (get_prompt + prompt=)  |  "
-             "Sessions (session_id via update_current_trace)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
+             "Sessions (session_id via propagate_attributes)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
 
 # ==========================================================================
 # SLIDE 14 — Recap / Key Takeaways
@@ -474,7 +474,7 @@ add_text_box(slide, 0.8, 0.5, 11.7, 0.7, "References & Next Steps", 36, WHITE, T
 refs = [
     ("Langfuse Docs", "langfuse.com/docs"),
     ("Langfuse Self-Hosting", "langfuse.com/self-hosting"),
-    ("Langfuse Python SDK v3", "langfuse.com/docs/observability/sdk/overview"),
+    ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
 ]
