@@ -224,6 +224,119 @@ For stricter environments, set this to match your organization's session policy 
 
 ---
 
+## RBAC & Multitenancy — Protecting Sensitive Traces
+
+When some traces contain sensitive data (PII, financial records, internal prompts, etc.), you need to control **who can see what**. Langfuse provides two isolation mechanisms: **organizations** and **projects**.
+
+### Langfuse's RBAC model
+
+Langfuse has five roles, applicable at both organization and project level:
+
+| Role | Org-level permissions | Project-level permissions |
+|------|----------------------|--------------------------|
+| **Owner** | Full control: billing, users, projects, settings | Full control of project resources |
+| **Admin** | Create projects, manage API keys, invite users | Manage project settings, API keys, members |
+| **Member** | Read org members | Create scores, manage datasets, prompts, run evals |
+| **Viewer** | None | Read-only access to all project data (traces, scores, prompts) |
+| **None** | No access to any project by default | *(used to restrict users to specific projects only)* |
+
+### Strategy 1 — Separate projects by sensitivity (recommended)
+
+Use **one organization** with **multiple projects** to isolate traces by sensitivity level or team:
+
+```
+HelloWorld Org
+├── project: "production-general"     ← all team members (Member role)
+├── project: "production-sensitive"   ← restricted team only (Member role)
+└── project: "development"            ← developers (Member role)
+```
+
+**How it works:**
+
+1. Create separate projects in the Langfuse UI for each sensitivity tier.
+2. Set a user's **org-level role to None** — this removes default access to all projects.
+3. Assign **project-level roles** to grant access only to the projects each user needs.
+4. In your application code, route traces to the correct project by using different API key pairs:
+
+```python
+# Sensitive traces → restricted project
+sensitive_langfuse = Langfuse(
+    public_key="pk-lf-sensitive-project",
+    secret_key="sk-lf-sensitive-project",
+)
+
+# General traces → open project
+general_langfuse = Langfuse(
+    public_key="pk-lf-general-project",
+    secret_key="sk-lf-general-project",
+)
+```
+
+> **Licensing note:** Project-level RBAC (assigning per-project roles with `None` at org level) requires an **Enterprise license** for self-hosted deployments. Without it, all org members see all projects in the organization.
+
+### Strategy 2 — Separate organizations (free, no Enterprise license)
+
+If you need data isolation **without** an Enterprise license, use separate organizations instead:
+
+```
+Org: "General Team"
+└── project: "production-general"
+
+Org: "Sensitive Data Team"
+└── project: "production-sensitive"
+```
+
+**How it works:**
+
+1. Create multiple organizations (each user can belong to multiple orgs).
+2. Invite only authorized users to the sensitive organization.
+3. Each org has its own projects and API keys — complete data isolation.
+4. Users switch between organizations via the Langfuse UI.
+
+**Trade-off:** No single unified view across organizations. Users must switch orgs to see different projects, and cross-project analytics (e.g., comparing traces) is not possible across org boundaries.
+
+### Strategy 3 — Separate Langfuse instances (maximum isolation)
+
+For the strictest requirements (regulatory, compliance, air-gapped):
+
+- Deploy **separate Langfuse stacks** (separate databases, separate Docker Compose files).
+- Each instance is fully independent — no shared state whatsoever.
+- Use Entra ID app registrations per instance to control access at the identity layer.
+
+**Trade-off:** Higher infrastructure cost and operational overhead. Only use this when regulatory requirements mandate physical data separation.
+
+### Combining Entra ID with RBAC
+
+Entra ID controls **who can log in**; Langfuse RBAC controls **what they can see**. Together:
+
+| Layer | Controls | Configured in |
+|-------|----------|--------------|
+| **Entra ID — App Assignment** | Who can access Langfuse at all | Entra admin center (Enterprise App > Users & Groups) |
+| **Entra ID — Groups** | Logical grouping of users (manual assignment basis) | Entra admin center |
+| **Langfuse — Org role** | Default access level across all projects | Langfuse UI > Organization > Members |
+| **Langfuse — Project role** | Per-project access override (Enterprise) | Langfuse UI > Project > Members |
+
+**Recommended flow for sensitive data:**
+
+1. In **Entra ID**: assign only authorized personnel to the Langfuse Enterprise App.
+2. In **Langfuse**: set new SSO users' org role to **None** by default.
+3. In **Langfuse**: grant project-level **Member** or **Viewer** roles per user, per project.
+4. In your **application code**: route sensitive traces to the restricted project using separate API keys.
+
+> **Note:** There is currently no automatic mapping from Entra ID groups to Langfuse roles. Role assignment in Langfuse is manual (or via the SCIM/Instance Management API with an Enterprise license).
+
+### Summary: what's free vs Enterprise
+
+| Capability | Free (MIT) | Enterprise |
+|------------|:----------:|:----------:|
+| Org-level RBAC (Owner/Admin/Member/Viewer) | Yes | Yes |
+| Multiple organizations for isolation | Yes | Yes |
+| Project-level RBAC (None org role + per-project roles) | — | Yes |
+| SCIM provisioning (auto-sync users from Entra ID) | — | Yes |
+| Instance Management API | — | Yes |
+
+---
+
 ## Environment Variables Reference
 
 | Variable | Required | Description |
@@ -256,5 +369,8 @@ For stricter environments, set this to match your organization's session policy 
 ## Further Reading
 
 - [Langfuse Authentication & SSO docs](https://langfuse.com/self-hosting/security/authentication-and-sso)
+- [Langfuse RBAC docs](https://langfuse.com/docs/administration/rbac)
+- [Langfuse Deployment Strategies (self-hosted)](https://langfuse.com/self-hosting/security/deployment-strategies)
 - [Microsoft: Register an application with Entra ID](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)
 - [Langfuse GitHub Discussion: Azure Entra ID](https://github.com/orgs/langfuse/discussions/4591)
+- [Langfuse GitHub Discussion: RBAC with Azure SSO](https://github.com/orgs/langfuse/discussions/8740)
