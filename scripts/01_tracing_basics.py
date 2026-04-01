@@ -25,16 +25,13 @@ load_dotenv()
 # Initialize Langfuse SDK + Ollama client
 # ---------------------------------------------------------------------------
 from langfuse import get_client, observe
-from ollama_client import OllamaClient      # Native Ollama API with think:false
+from llm_client import get_llm_client, get_model, get_provider
 from prompt_loader import load_prompt, load_json  # Load prompts/data from files
 
 langfuse = get_client()  # Reads LANGFUSE_PUBLIC_KEY, SECRET_KEY, HOST from .env
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
+MODEL = get_model()
 
-# OllamaClient wraps the native /api/chat endpoint with think:false.
-# We do NOT use the OpenAI SDK because Qwen 3.5's thinking mode causes empty
-# responses via the /v1 endpoint (see docs/known-issues-and-fixes.md, issue #1).
-openai_client = OllamaClient()
+openai_client = get_llm_client()
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +85,7 @@ def generate_answer(query: str, context: str) -> str:
     langfuse.update_current_generation(
         input=messages,
         model=MODEL,
-        metadata={"provider": "ollama"},
+        metadata={"provider": get_provider()},
     )
 
     response = openai_client.chat.completions.create(

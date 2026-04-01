@@ -26,13 +26,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-from ollama_client import OllamaClient
+from llm_client import get_llm_client, get_model
 from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
+MODEL = get_model()
 
-openai_client = OllamaClient()
+openai_client = get_llm_client()
 
 
 # ---------------------------------------------------------------------------

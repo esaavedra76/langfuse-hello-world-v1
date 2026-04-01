@@ -18,13 +18,15 @@ import os, sys, time, requests
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 from prompt_loader import load_prompt
+from llm_client import get_provider, get_model, get_llm_client
 
 load_dotenv()
 
 # Read connection details from .env (set in docker-compose.yml).
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "http://localhost:3000")
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
+MODEL = get_model()
+PROVIDER = get_provider()
 
 
 def wait_for_service(name: str, url: str, max_retries: int = 30):
@@ -85,27 +87,35 @@ def verify_langfuse():
 if __name__ == "__main__":
     print("=" * 60)
     print("  Langfuse Hello World — Setup")
+    print(f"  Provider: {PROVIDER} | Model: {MODEL}")
     print("=" * 60)
 
-    # 1. Wait for services to be healthy.
-    wait_for_service("Ollama", f"{OLLAMA_BASE}/api/tags")
+    # 1. Wait for Langfuse (always needed).
     wait_for_service("Langfuse", f"{LANGFUSE_HOST}/api/public/health")
     verify_langfuse()
 
-    # 2. Pull the model (no-op if already present).
-    pull_model(MODEL)
+    if PROVIDER == "ollama":
+        # Ollama-specific setup: wait for server, pull model, smoke test.
+        wait_for_service("Ollama", f"{OLLAMA_BASE}/api/tags")
+        pull_model(MODEL)
 
-    # 3. Quick smoke test — send a simple prompt and print the response.
-    #    Uses the native /api/generate endpoint (not /v1) so we don't need
-    #    the OllamaClient wrapper; this endpoint doesn't have the think issue
-    #    for short single-shot prompts.
-    print("🧪 Smoke test: generating a response from Ollama ...")
-    r = requests.post(
-        f"{OLLAMA_BASE}/api/generate",
-        json={"model": MODEL, "prompt": load_prompt("00_smoke_test.txt"), "stream": False},
-        timeout=300,
-    )
-    print(f"   Ollama says: {r.json().get('response', '(no response)')}\n")
+        print("🧪 Smoke test: generating a response from Ollama ...")
+        r = requests.post(
+            f"{OLLAMA_BASE}/api/generate",
+            json={"model": MODEL, "prompt": load_prompt("00_smoke_test.txt"), "stream": False},
+            timeout=300,
+        )
+        print(f"   Ollama says: {r.json().get('response', '(no response)')}\n")
+    else:
+        # Cloud provider smoke test — use the unified client.
+        print(f"🧪 Smoke test: generating a response via {PROVIDER} ...")
+        client = get_llm_client()
+        response = client.chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "user", "content": load_prompt("00_smoke_test.txt")}],
+            max_tokens=100,
+        )
+        print(f"   LLM says: {response.choices[0].message.content}\n")
 
     print("=" * 60)
     print("  Setup complete! Run the demos in order:")
