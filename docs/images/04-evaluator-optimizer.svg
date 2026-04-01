@@ -38,7 +38,7 @@
   <!-- Pass path (right, up) -->
   <path d="M530,150 L580,150" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arr4g)"/>
   <text x="555" y="142" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">PASS</text>
-  <text x="555" y="170" text-anchor="middle" font-size="9" fill="#059669">score &ge; 0.8</text>
+  <text x="555" y="170" text-anchor="middle" font-size="9" fill="#059669">score &#x2265; 0.8</text>
 
   <!-- Output -->
   <rect x="590" y="130" width="120" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow4)"/>

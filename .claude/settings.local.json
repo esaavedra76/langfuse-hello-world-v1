@@ -106,7 +106,9 @@
       "WebFetch(domain:blog.langchain.com)",
       "WebFetch(domain:arxiv.org)",
       "WebFetch(domain:developers.googleblog.com)",
-      "WebFetch(domain:microsoft.github.io)"
+      "WebFetch(domain:microsoft.github.io)",
+      "Bash(python3 -c ':*)",
+      "Bash(where python:*)"
     ]
   }
 }
