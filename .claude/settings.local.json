@@ -110,7 +110,15 @@
       "Bash(python3 -c ':*)",
       "Bash(where python:*)",
       "Bash(uv run:*)",
-      "Bash(uv add:*)"
+      "Bash(uv add:*)",
+      "Bash(grep -r \"lab\" /d/Documents/PycharmProjects/langfuse-hello-world-v1/docs/*.md)",
+      "WebFetch(domain:www.turing.com)",
+      "Bash(ls -la /d/Documents/PycharmProjects/langfuse-hello-world-v1/scripts/08_*)",
+      "WebFetch(domain:softmaxdata.com)",
+      "WebFetch(domain:rhesis.ai)",
+      "Bash(wc:*)",
+      "WebFetch(domain:blog.agentailor.com)",
+      "WebFetch(domain:ai.pydantic.dev)"
     ]
   }
 }
