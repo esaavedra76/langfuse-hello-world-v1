@@ -9,7 +9,7 @@ Supported providers
 -------------------
   ollama   — Local Ollama server (default). Uses the native /api/chat
              endpoint with ``think: false`` to avoid empty responses from
-             reasoning models like Qwen 3.5.
+             reasoning models like Gemma 4 and Qwen 3.5.
   azure    — Azure OpenAI Service. Requires AZURE_OPENAI_ENDPOINT,
              AZURE_OPENAI_API_KEY, and AZURE_OPENAI_API_VERSION.
   gcp      — Google Gemini via the OpenAI-compatible endpoint.

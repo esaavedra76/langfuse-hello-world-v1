@@ -277,9 +277,9 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
 
 1. **Pull a model for evaluations** (if not already available):
    ```bash
-   docker exec ollama ollama pull qwen3.5:9b
+   docker exec ollama ollama pull gemma4:26b
    ```
-   You can use any Ollama model. Larger models (9b, 27b) give better judge quality. Check available models with `docker exec ollama ollama list`.
+   You can use any Ollama model. Larger models give better judge quality — Gemma 4 26b or 31b are recommended. Check available models with `docker exec ollama ollama list`.
 
 2. **Add Ollama as an LLM Connection**:
    - Go to **Settings** (sidebar) > **LLM Connections** tab
@@ -287,7 +287,7 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
    - Provider: `OpenAI`
    - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost — Langfuse runs inside Docker and can't reach `localhost`)
    - API Key: `ollama` (Ollama doesn't validate keys)
-   - **Default model**: set this to a model you have pulled (e.g., `qwen3.5:9b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
+   - **Default model**: set this to a model you have pulled (e.g., `qwen3.5:4b` or `gemma4:26b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
    - Save
 
 3. **Set the Default Eval Model**:
@@ -303,7 +303,7 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
    - Configure which traces to evaluate (filter by tags, etc.)
    - Save — Langfuse will run evaluations asynchronously via the Worker
 
-**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Qwen 3.5, future reasoning models, etc.).
+**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Gemma 4 and Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Gemma 4, Qwen 3.5, etc.).
 
 ---
 
@@ -373,15 +373,16 @@ Edit `.env` to change the model:
 # Default
 OLLAMA_MODEL=qwen3.5:4b
 
-# Smaller/faster (good for demos)
-OLLAMA_MODEL=qwen2.5:0.5b
+# Recommended: Gemma 4 (April 2026) — better reasoning, multimodal, Apache 2.0
+OLLAMA_MODEL=gemma4:e2b    # 7.2 GB, edge, effective 2B params, 128K context
+OLLAMA_MODEL=gemma4:e4b    # 9.6 GB, edge, effective 4B params, 128K context
+OLLAMA_MODEL=gemma4:26b    # 18 GB, MoE (3.8B active), 256K context
+OLLAMA_MODEL=gemma4:31b    # 20 GB, dense, highest quality, 256K context
 
-# Larger/better quality
+# Other options
+OLLAMA_MODEL=qwen2.5:0.5b  # Smallest/fastest (good for quick demos)
 OLLAMA_MODEL=llama3.2:3b
 OLLAMA_MODEL=mistral:7b
-
-# With GPU support (enable GPU section in docker-compose.yml)
-OLLAMA_MODEL=llama3.1:8b
 ```
 
 Then re-run `python scripts/00_setup.py` to pull the new model.
@@ -408,7 +409,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | Issue | Solution |
 |-------|----------|
 | `langfuse-web` not starting | Wait 2-3 min; ClickHouse and Postgres need to initialize first |
-| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` in `.env` |
+| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` or `gemma4:e2b` in `.env` |
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |

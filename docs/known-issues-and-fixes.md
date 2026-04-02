@@ -1,16 +1,16 @@
 # Known Issues and Fixes: Ollama + Langfuse + Windows
 
-Collected during the setup of a Langfuse self-hosted stack (server v3.163.0, Python SDK v4) with Ollama running Qwen 3.5. These issues are not specific to this project — they will affect any project using similar components.
+Collected during the setup of a Langfuse self-hosted stack (server v3.163.0, Python SDK v4) with Ollama running Gemma 4 (and previously Qwen 3.5). These issues are not specific to this project — they will affect any project using similar components.
 
 ---
 
-## 1. Qwen 3.5 Thinking Mode Returns Empty Responses via OpenAI API
+## 1. Thinking Mode Returns Empty Responses via OpenAI API
 
-**Affected models:** Qwen 3.5 (all sizes), and any Ollama model with a built-in thinking/reasoning mode.
+**Affected models:** Gemma 4 (all sizes), Qwen 3.5 (all sizes), and any Ollama model with a built-in thinking/reasoning mode.
 
 **Symptom:** `response.choices[0].message.content` is an empty string `""`, and `finish_reason` is `"length"` even with generous `max_tokens`.
 
-**Root cause:** Qwen 3.5 enables a reasoning mode by default. The model spends tokens on internal chain-of-thought (stored in a separate `thinking`/`reasoning` field) before producing visible content. With typical `max_tokens` values (200-2000), the model exhausts its token budget on thinking and never produces actual output.
+**Root cause:** Gemma 4, Qwen 3.5, and similar reasoning models enable a thinking mode by default. The model spends tokens on internal chain-of-thought (stored in a separate `thinking`/`reasoning` field) before producing visible content. With typical `max_tokens` values (200-2000), the model exhausts its token budget on thinking and never produces actual output.
 
 **How to observe:**
 ```python
@@ -53,7 +53,7 @@ print(r.json()["message"]["content"])  # "Hello!"
 
 **Impact on LLM Connection creation:** When adding an LLM Connection in Settings > LLM Connections, Langfuse tests the connection by calling the configured model. Two common errors:
 
-1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `qwen3.5:4b`, `qwen3.5:9b`).
+1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `qwen3.5:4b`, `gemma4:26b`).
 
 2. **Connection test timeout/empty** — If using a thinking model, the connection test may time out because the model spends too long reasoning. This doesn't necessarily mean the connection is broken — save it and test with a higher output token limit in the evaluator template.
 
@@ -62,17 +62,25 @@ print(r.json()["message"]["content"])  # "Hello!"
 Provider:       OpenAI
 Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
 API Key:        ollama                     (Ollama doesn't validate keys)
-Default model:  qwen3.5:9b                (or any model from: docker exec ollama ollama list)
+Default model:  qwen3.5:4b                (or any model from: docker exec ollama ollama list)
 ```
 
-**Available Qwen 3.5 sizes in Ollama:**
+**Available Gemma 4 sizes in Ollama (recommended upgrade):**
+| Tag | Size | Notes |
+|-----|------|-------|
+| `gemma4:e2b` | 7.2 GB | Edge model, effective 2B params, 128K context |
+| `gemma4:e4b` | 9.6 GB | Edge model, effective 4B params, 128K context |
+| `gemma4:26b` | 18 GB | MoE (3.8B active), 256K context — **recommended** |
+| `gemma4:31b` | 20 GB | Dense, highest quality, 256K context, needs GPU with 24+ GB VRAM |
+
+**Available Qwen 3.5 sizes in Ollama (current default):**
 | Tag | Size | Notes |
 |-----|------|-------|
 | `qwen3.5:4b` | 3.4 GB | Good for demos, fast on CPU |
 | `qwen3.5:9b` | 6.6 GB | Better quality, recommended for evals |
 | `qwen3.5:27b` | 17 GB | High quality, needs GPU with 24+ GB VRAM |
 
-Pull with: `docker exec ollama ollama pull qwen3.5:9b`
+Pull with: `docker exec ollama ollama pull gemma4:26b` or `docker exec ollama ollama pull qwen3.5:4b`
 
 **Field mapping (native Ollama API vs OpenAI API):**
 | Native Ollama (`/api/chat`) | OpenAI (`/v1/chat/completions`) |

@@ -349,7 +349,7 @@ add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern + Server-Side Evals",
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
              "SDK: store judge rubrics as versioned prompts, track via Linked Generations.\n"
              "Server-side: Settings > LLM Connections (OpenAI provider, http://ollama:11434/v1,\n"
-             "model: qwen3.5:9b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
+             "model: gemma4:26b or qwen3.5:4b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking

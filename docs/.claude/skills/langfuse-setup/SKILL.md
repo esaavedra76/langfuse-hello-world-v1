@@ -192,7 +192,7 @@ SDK v4's `api.observations` and `api.metrics` point to v2 endpoints not availabl
 
 ## 5. Ollama + Thinking Models
 
-If using Ollama with Qwen 3.5 or any thinking-mode model:
+If using Ollama with Gemma 4, Qwen 3.5, or any thinking-mode model:
 
 **Problem:** The OpenAI-compatible `/v1/chat/completions` endpoint does NOT support `think: false`. Thinking models return empty `content` because all tokens are consumed by hidden reasoning.
 
@@ -205,7 +205,7 @@ If using Ollama with Qwen 3.5 or any thinking-mode model:
 Provider:       OpenAI
 Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
 API Key:        ollama
-Default model:  qwen3.5:9b               (must be a model you've pulled)
+Default model:  gemma4:26b               (or qwen3.5:4b — must be a model you've pulled)
 ```
 
 ---

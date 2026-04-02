@@ -3,11 +3,11 @@ Thin wrapper around the Ollama native /api/chat endpoint.
 
 WHY THIS EXISTS
 ---------------
-Qwen 3.5 (and similar "reasoning" models) enable a thinking/reasoning mode by
-default. When thinking is active, the model spends tokens on internal reasoning
-(stored in a separate ``thinking`` / ``reasoning`` field) before producing the
-visible ``content``. With a typical max_tokens of 200, the model exhausts its
-budget on thinking and returns an **empty** content string.
+Gemma 4, Qwen 3.5, and similar "reasoning" models enable a thinking/reasoning
+mode by default. When thinking is active, the model spends tokens on internal
+reasoning (stored in a separate ``thinking`` / ``reasoning`` field) before
+producing the visible ``content``. With a typical max_tokens of 200, the model
+exhausts its budget on thinking and returns an **empty** content string.
 
 The Ollama *native* API (``/api/chat``) supports a ``"think": false`` flag that
 disables this behavior, so the model produces content directly. However, the
@@ -92,7 +92,7 @@ class OllamaClient:
             json={
                 "model": model,
                 "messages": messages,
-                "think": False,   # <-- disables Qwen 3.5 reasoning mode
+                "think": False,   # <-- disables thinking/reasoning mode (Gemma 4, Qwen 3.5, etc.)
                 "stream": False,
                 "options": {
                     "num_predict": max_tokens,     # native equivalent of max_tokens
