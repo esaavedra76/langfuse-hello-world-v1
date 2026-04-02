@@ -108,7 +108,9 @@
       "WebFetch(domain:developers.googleblog.com)",
       "WebFetch(domain:microsoft.github.io)",
       "Bash(python3 -c ':*)",
-      "Bash(where python:*)"
+      "Bash(where python:*)",
+      "Bash(uv run:*)",
+      "Bash(uv add:*)"
     ]
   }
 }
