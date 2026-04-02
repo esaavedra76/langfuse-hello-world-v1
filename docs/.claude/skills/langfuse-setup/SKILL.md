@@ -273,3 +273,47 @@ project/
 ```
 
 Keep prompts in external files, not embedded in Python code. Register important prompts (especially judge rubrics) in Langfuse Prompt Management for versioning and tracking.
+
+---
+
+## 9. Agentic Architecture Labs
+
+The project includes 7 hands-on labs implementing agentic patterns with Langfuse monitoring. Each lab has 3 implementations (Pydantic AI, LangGraph, smolagents).
+
+**Lab scripts:** `labs/` directory  
+**Shared utilities:** `labs/_lab_common.py`  
+**Full guide:** `docs/labs-guide.md`
+
+### Key patterns used in labs:
+
+- `@observe` for trace hierarchy
+- `propagate_attributes(tags=[...])` for framework/pattern tagging
+- `traced_llm_call()` for LangGraph nodes (avoids langchain-openai dependency)
+- `score_trace()` for per-pattern quality scoring
+- `get_pydantic_model()` / `get_smolagents_model()` for framework-specific model config
+- Prompts in `prompts/labNN_*.txt` loaded via `load_prompt()`
+
+### Framework model setup:
+
+```python
+# Pydantic AI — uses OllamaProvider
+from labs._lab_common import get_pydantic_model, pydantic_model_settings
+model = get_pydantic_model()
+agent = Agent(model, system_prompt=load_prompt("lab01_extract_issues.txt"))
+result = agent.run_sync("query", model_settings=pydantic_model_settings())
+
+# LangGraph — uses existing llm_client via traced_llm_call
+from labs._lab_common import traced_llm_call
+content = traced_llm_call([{"role": "system", "content": "..."}, {"role": "user", "content": "..."}])
+
+# smolagents — uses OpenAIServerModel
+from labs._lab_common import get_smolagents_model
+model = get_smolagents_model()
+agent = ToolCallingAgent(tools=[...], model=model)
+```
+
+### Known framework issues:
+
+- **Pydantic AI + Ollama:** Uses OpenAI endpoint (no `think: false`). Set `max_tokens=2048+` via `pydantic_model_settings()`.
+- **LangGraph:** No `langchain-openai` dependency — uses `llm_client.py` via `traced_llm_call()`.
+- **smolagents:** Requires `Args:` sections in `@tool` docstrings or agent creation fails with `TypeError`.

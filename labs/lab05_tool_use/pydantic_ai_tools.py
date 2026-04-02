@@ -19,6 +19,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 KNOWLEDGE_BASE = {
     "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
@@ -39,11 +40,7 @@ FRAMEWORK = "pydantic-ai"
 model = get_pydantic_model()
 agent = Agent(
     model,
-    system_prompt=(
-        "You are a research assistant. Use the available tools to answer "
-        "questions accurately. Always use tools when a calculation or "
-        "lookup is needed - never guess."
-    ),
+    system_prompt=load_prompt("lab05_research_assistant.txt"),
 )
 
 

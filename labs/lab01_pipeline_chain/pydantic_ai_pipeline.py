@@ -20,6 +20,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 FEEDBACK_SAMPLES = [
     "The checkout process kept crashing on mobile. I lost my cart twice and almost gave up. Please fix this ASAP!",
@@ -33,28 +34,17 @@ model = get_pydantic_model()
 
 extract_agent = Agent(
     model,
-    system_prompt=(
-        "You extract key issues from customer feedback. "
-        "List each issue as a bullet point. Be concise."
-    ),
+    system_prompt=load_prompt("lab01_extract_issues.txt"),
 )
 
 classify_agent = Agent(
     model,
-    system_prompt=(
-        "You classify feedback. Given extracted issues, output exactly:\n"
-        "Sentiment: positive|negative|neutral\n"
-        "Urgency: high|medium|low\n"
-        "Reason: one line explanation"
-    ),
+    system_prompt=load_prompt("lab01_classify_feedback.txt"),
 )
 
 summarize_agent = Agent(
     model,
-    system_prompt=(
-        "You write action summaries. Given the original feedback, extracted issues, "
-        "and classification, write a 2-3 sentence action summary with specific recommendations."
-    ),
+    system_prompt=load_prompt("lab01_summarize_actions.txt"),
 )
 
 

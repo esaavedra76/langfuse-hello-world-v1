@@ -24,6 +24,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 REVIEWS = [
     "The laptop's battery life is incredible - easily 12+ hours. The keyboard feels great too. However, the webcam quality is terrible and the speakers are tinny. For the price, I expected better audio.",
@@ -39,15 +40,7 @@ model = get_smolagents_model()
 def analyze_sentiment(review: str) -> str:
     """Analyze the sentiment of a product review. Returns sentiment (positive/negative/mixed), confidence score, and a brief explanation."""
     return traced_llm_call([
-        {
-            "role": "system",
-            "content": (
-                "Analyze the sentiment of this product review. Output exactly:\n"
-                "Sentiment: positive|negative|mixed\n"
-                "Confidence: 0.0-1.0\n"
-                "Explanation: one sentence"
-            ),
-        },
+        {"role": "system", "content": load_prompt("lab03_analyze_sentiment.txt")},
         {"role": "user", "content": review},
     ])
 
@@ -56,13 +49,7 @@ def analyze_sentiment(review: str) -> str:
 def extract_features(review: str) -> str:
     """Extract product features mentioned in a review with positive/negative labels. Returns a list of features prefixed with + or -."""
     return traced_llm_call([
-        {
-            "role": "system",
-            "content": (
-                "Extract product features mentioned in this review. "
-                "List each as:\n+ feature (positive)\n- feature (negative)"
-            ),
-        },
+        {"role": "system", "content": load_prompt("lab03_extract_features.txt")},
         {"role": "user", "content": review},
     ])
 
@@ -71,13 +58,7 @@ def extract_features(review: str) -> str:
 def generate_recommendations(review: str) -> str:
     """Generate 2-3 specific improvement recommendations based on a product review."""
     return traced_llm_call([
-        {
-            "role": "system",
-            "content": (
-                "Based on this product review, suggest 2-3 specific improvements "
-                "the company should make. Be concise."
-            ),
-        },
+        {"role": "system", "content": load_prompt("lab03_recommend_improvements.txt")},
         {"role": "user", "content": review},
     ])
 

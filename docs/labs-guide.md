@@ -1,0 +1,542 @@
+# Agentic Architecture Labs
+
+Hands-on labs implementing 7 agentic architecture patterns across 3 frameworks with Langfuse observability.
+
+## Overview
+
+These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, and planning agents. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
+
+All lab scripts share a common module (`labs/_lab_common.py`) that provides model configuration, Langfuse initialization, tracing helpers (`@observe`, `traced_llm_call`), scoring utilities (`score_trace`), and display/timing utilities. This means every script works with whatever LLM provider you have configured (OpenAI, Ollama, Azure, GCP) without code changes.
+
+### Frameworks Used
+
+| Framework | Version | Role | Langfuse Integration |
+|-----------|---------|------|---------------------|
+| Pydantic AI | 1.76+ | Primary (most labs) | OpenTelemetry-native via `Agent.instrument_all()` |
+| LangGraph | 0.6+ | Stateful graph patterns | Raw LLM calls via `traced_llm_call` + `@observe` |
+| smolagents | 1.22+ | Agent-native patterns | OpenTelemetry-native via `SmolagentsInstrumentor` |
+
+### Prerequisites
+
+- Completed demos 01-07 (or at minimum demo 01 for basic Langfuse familiarity)
+- Docker stack running (`docker compose up -d`) for Langfuse server
+- Dependencies installed (`uv sync`)
+- A valid `.env` file with your LLM provider credentials and Langfuse keys
+
+## Running the Labs
+
+```bash
+# Run any lab script directly with uv:
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+
+# Or from the project root (if your venv is active):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+
+# Run all three framework implementations of a lab to compare:
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+```
+
+After each run, open Langfuse at `http://localhost:3000` and navigate to **Tracing** to inspect the generated traces, spans, and scores.
+
+## Lab Overview Table
+
+| Lab | Pattern | Use Case | Scripts |
+|-----|---------|----------|---------|
+| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` |
+| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` |
+| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` |
+| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` |
+| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` |
+| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` |
+| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` |
+
+---
+
+## Lab 01: Pipeline / Prompt Chain
+
+### Pattern Description
+
+Sequential processing where each stage's output feeds into the next. This is the simplest agentic pattern -- a fixed sequence of LLM calls where each stage transforms or enriches the data before passing it forward.
+
+![Pipeline Chain](images/01-pipeline-chain.svg)
+
+### Use Case
+
+Customer feedback processing through a three-stage pipeline:
+1. **Extract** key issues from raw customer feedback
+2. **Classify** sentiment (positive/negative/neutral) and urgency (high/medium/low)
+3. **Summarize** with an action summary including specific recommendations
+
+### Test Data
+
+Three customer feedback samples covering different scenarios:
+- A negative, high-urgency bug report (mobile checkout crashing)
+- A positive, low-urgency feature request (dashboard praise + PDF export request)
+- A neutral, low-urgency observation (satisfactory delivery)
+
+### Architecture
+
+![Pipeline Architecture](images/pipeline-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"pipeline-chain"` with 3 child stages (extract, classify, summarize)
+- Per-stage timing -- which stage is slowest? (classification tends to be fastest)
+- `pipeline-completeness` score (NUMERIC, 0.5 or 1.0) -- did all stages produce valid output?
+- `classification-valid` score (BOOLEAN) -- did the classifier include both sentiment and urgency?
+- Compare framework implementations side-by-side using tag filters
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | 3 separate `Agent` instances, called sequentially via `run_sync` | `StateGraph` with 3 nodes (`extract` -> `classify` -> `summarize`) connected by edges | `ToolCallingAgent` with 3 tools (`extract_issues`, `classify_feedback`, `summarize_actions`) |
+| State passing | Each agent receives the previous agent's output as input string | Typed `PipelineState` dict flows through the graph | Agent orchestrates tool calls, passing outputs between them |
+| Tracing | Agent auto-traces via OTEL; root `@observe("pipeline-chain")` wraps all | `@observe` on each node + `traced_llm_call` inside | Agent auto-traces; `traced_llm_call` inside each tool |
+| Key insight | Simplest and most readable; explicit sequential flow | Graph structure makes the flow explicit and visual | Agent decides tool order (may not always follow the intended sequence) |
+
+### Running
+
+```bash
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+```
+
+### Tags
+
+`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 02: Router
+
+### Pattern Description
+
+An LLM classifies incoming requests and routes them to specialized handlers. The router pattern is fundamental to any multi-skill support system -- it decides who should handle the request before any domain-specific work begins.
+
+![Router](images/02-router.svg)
+
+### Use Case
+
+Customer support ticket routing: classify incoming queries and route to one of three specialized handlers:
+- **Technical** -- software bugs, API errors, integration issues
+- **Billing** -- invoices, payments, refunds, pricing, billing address
+- **General** -- account info, feature requests, general inquiries
+
+### Test Data
+
+Five support queries with expected routing labels:
+
+| Query | Expected Route |
+|-------|---------------|
+| "500 error when calling /api/users endpoint..." | technical |
+| "Refund for double charge on invoice #12345..." | billing |
+| "What new features are planned for Q3?..." | general |
+| "Webhook integration with Slack stopped working..." | technical |
+| "How do I update my billing address?..." | billing |
+
+### Architecture
+
+![Router Architecture](images/router-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"router"` containing a classification step and a handler step
+- `routing-accuracy` score (BOOLEAN) -- did the router pick the correct handler?
+- Overall accuracy printed at the end (correct / total)
+- Trace metadata shows the chosen route and whether it matched the expected route
+- Compare routing consistency across frameworks
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | `router_agent` classifies, then dispatches to `technical_agent` / `billing_agent` / `general_agent` | `StateGraph` with `classify` node + conditional edges to 3 handler nodes | `ToolCallingAgent` with 3 handler tools (`handle_technical_issue`, `handle_billing_issue`, `handle_general_inquiry`) |
+| Routing mechanism | String matching on router agent output to select handler agent | `add_conditional_edges` on graph based on `route_decision` function | Agent natively picks the right tool based on tool descriptions |
+| Tracing | 2 agent runs: router + handler, each auto-traced | `@observe` on classify + each handler node; `traced_llm_call` inside | Agent auto-traces; route detected by inspecting `step_log` for tool name |
+| Key insight | Two explicit LLM calls make routing decision transparent | Conditional edges model routing naturally as a graph | Agent's tool selection IS the routing -- most natural for this pattern |
+
+### Running
+
+```bash
+uv run python labs/lab02_router/pydantic_ai_router.py
+uv run python labs/lab02_router/langgraph_router.py
+uv run python labs/lab02_router/smolagents_router.py
+```
+
+### Tags
+
+`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 03: Parallelization
+
+### Pattern Description
+
+Multiple independent analyses run concurrently on the same input, then an aggregator combines the results. This pattern demonstrates how to reduce latency by running non-dependent LLM calls in parallel.
+
+![Parallelization](images/03-parallelization.svg)
+
+### Use Case
+
+Product review multi-analysis with three parallel analyzers and a sequential aggregator:
+1. **Sentiment Analyzer** -- positive/negative/mixed with confidence score
+2. **Feature Extractor** -- lists positive (+) and negative (-) features mentioned
+3. **Recommendation Generator** -- suggests 2-3 specific product improvements
+4. **Aggregator** -- combines all three into a structured summary
+
+### Test Data
+
+Two product reviews:
+- A laptop review (great battery/keyboard, poor webcam/speakers)
+- A product with fast shipping and easy setup but a buggy companion app
+
+### Architecture
+
+![Parallelization Architecture](images/parallelization-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"parallel-analysis"` with 3 sibling analysis spans + 1 aggregation span
+- Parallel vs. sequential timing -- `parallel_time_s` vs. `aggregate_time_s` in metadata
+- `analysis-completeness` score (NUMERIC, 0.5 or 1.0) -- did all 3 analyses produce output?
+- Straggler detection: which of the 3 parallel branches took longest?
+- Cost comparison: parallel execution uses 3 LLM calls simultaneously
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | `asyncio.gather()` on 3 async agent `run()` calls | Fan-out from `START` to 3 parallel nodes, fan-in to `aggregate` node | `ToolCallingAgent` calls 3 tools sequentially (no native parallel support) |
+| Parallelism | True parallel via Python `asyncio` | Graph-level parallelism via fan-out edges from START | Sequential -- agent calls tools one at a time |
+| Aggregation | Separate `aggregator_agent.run()` after gather | Dedicated `aggregate` node with edges from all 3 analysis nodes | Agent synthesizes in its final reasoning step |
+| Tracing | 3 parallel agent traces + 1 aggregator trace | `@observe` on each of 4 nodes | Agent auto-traces; completeness checked via output text heuristics |
+| Key insight | True async parallelism, most efficient | Graph fan-out/fan-in makes parallelism structural | Agent decides tool order -- no parallelism guarantee |
+
+### Running
+
+```bash
+uv run python labs/lab03_parallelization/pydantic_ai_parallel.py
+uv run python labs/lab03_parallelization/langgraph_parallel.py
+uv run python labs/lab03_parallelization/smolagents_parallel.py
+```
+
+### Tags
+
+`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 04: Evaluator-Optimizer Loop
+
+### Pattern Description
+
+A generator produces an answer, an evaluator scores it on multiple dimensions, and if the score is below a threshold, an optimizer rewrites the answer incorporating the feedback. This cycle repeats until quality converges or a maximum number of iterations is reached.
+
+![Evaluator-Optimizer](images/04-evaluator-optimizer.svg)
+
+### Use Case
+
+Technical Q&A refinement: given a technical question, iteratively improve the answer quality.
+- **Generator** -- produces a comprehensive technical answer
+- **Evaluator** -- scores on Accuracy, Completeness, and Clarity (0.0-1.0 each) plus an Overall score
+- **Optimizer** -- rewrites the answer addressing the evaluator's specific feedback
+- **Threshold** -- Overall >= 0.7 triggers convergence; max 3 iterations
+
+### Test Data
+
+Three technical questions:
+- "Explain the difference between REST and GraphQL APIs. When should you use each?"
+- "What is a database index and how does it improve query performance?"
+- "How does garbage collection work in Python?"
+
+### Architecture
+
+![Evaluator-Optimizer Architecture](images/evaluator-optimizer-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"eval-opt-loop"` with nested generate/evaluate/optimize cycles
+- `iteration-{n}-quality` scores (NUMERIC) -- track quality progression across iterations
+- `final-quality` score -- the last evaluation score
+- Metadata: `iterations` count, `final_score`, `converged` (boolean)
+- Cost per final output including all iteration attempts
+- Compare convergence speed across frameworks
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | 3 separate `Agent` instances (generator, evaluator, optimizer) in a Python `for` loop | Cyclic `StateGraph`: `generate` -> `evaluate` -> conditional edge to `optimize` or `END` | `ToolCallingAgent` with `generate_answer`, `evaluate_answer`, `optimize_answer` tools |
+| Loop control | Python `for` loop with `break` on convergence | `should_continue` function returns `"optimize"` or `"done"` | Agent prompt instructs the loop; `max_steps=10` as safety limit |
+| State management | Local variables accumulate between iterations | Typed `EvalOptState` tracks question, answer, evaluation, score, iteration, converged | Agent manages state internally; scores extracted from `step_log` observations |
+| Tracing | Each agent call auto-traced; scores attached per iteration | `@observe` on each node; cyclic graph visible in trace tree | Agent auto-traces; evaluation scores parsed from tool observations |
+| Key insight | Simplest to understand; loop is explicit Python | Graph cycles model the pattern structurally; `should_continue` is clean | Agent autonomously decides when to stop -- most "agentic" but least predictable |
+
+### Running
+
+```bash
+uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt.py
+uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt.py
+uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt.py
+```
+
+### Tags
+
+`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 05: Tool Use
+
+### Pattern Description
+
+An LLM agent decides which tools to call, in what order, and with what arguments to answer a query. This is the foundation of agentic behavior -- the LLM controls the execution flow rather than following a fixed sequence.
+
+![Tool Use Agent](images/05-tool-use-agent.svg)
+
+### Use Case
+
+Research assistant with three tools:
+- **calculator** -- evaluates Python math expressions (e.g., `15/100 * 2500`, `42 * 17`)
+- **knowledge_lookup** -- looks up information about technology topics (python, rust, docker, kubernetes, langfuse)
+- **text_analyzer** -- analyzes text metrics (word count, character count, sentence count, keywords)
+
+### Test Data
+
+Three multi-step queries requiring combinations of tools:
+- "What is Python and how many characters are in its description?" (knowledge_lookup + text_analyzer)
+- "Calculate 15% of 2500 and tell me about Docker." (calculator + knowledge_lookup)
+- "How many words are in the Rust description? Also, what's 42 * 17?" (knowledge_lookup + text_analyzer + calculator)
+
+### Architecture
+
+![Tool Use Architecture](images/tool-use-agent-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"tool-use-agent"` with nested tool call spans
+- `tool-usage` score (NUMERIC, 0.0 or 1.0) -- did the agent use any tools at all?
+- `tool-count` score (NUMERIC) -- how many tool calls were made
+- Metadata: `tools_called` list, `tool_count`, `tool_time_s`
+- Per-tool spans showing input arguments and return values
+- Compare tool selection accuracy across frameworks
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | `Agent` with `@agent.tool_plain` decorated functions; native function calling | `StateGraph` with manual tool-calling loop; LLM outputs `TOOL: name(args)` text | `ToolCallingAgent` with `@tool` decorated functions; native tool calling |
+| Tool registration | `@agent.tool_plain` decorator on functions | Functions in a `TOOLS` dict; text-based dispatch via regex | `@tool` decorator; passed to agent constructor |
+| Tool execution | Framework handles call/return automatically | Manual: parse LLM output, regex-match tool calls, dispatch, feed result back | Framework handles call/return automatically |
+| Tracing | Tool calls appear as parts in message history; extracted via `_count_tool_calls` | `@observe("execute-tool")` on dispatch function; input/output logged | Tool calls visible in `step_log`; extracted via `_get_tools_used` |
+| Key insight | Cleanest API -- tools are just decorated functions | Most transparent -- you see exactly how tool calling works under the hood | Most concise -- `@tool` + `ToolCallingAgent` is minimal code |
+
+### Running
+
+```bash
+uv run python labs/lab05_tool_use/pydantic_ai_tools.py
+uv run python labs/lab05_tool_use/langgraph_tools.py
+uv run python labs/lab05_tool_use/smolagents_tools.py
+```
+
+### Tags
+
+`lab-05`, `tool-use`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 06: ReAct Agent
+
+### Pattern Description
+
+The ReAct (Reasoning + Acting) pattern interleaves thinking and acting. The agent reasons about what to do next, takes an action (tool call), observes the result, and repeats until it reaches a conclusion. This is the most common pattern for agents that need to gather information before answering.
+
+![ReAct Agent](images/06-react-agent.svg)
+
+### Use Case
+
+Fact-verification agent: given a claim, the agent searches a fact database for evidence, verifies the claim against the evidence, and provides a final verdict (VERIFIED: true or VERIFIED: false).
+
+### Test Data
+
+Three claims with expected verdicts:
+
+| Claim | Expected |
+|-------|----------|
+| "Python was created by Guido van Rossum and first released in 1991." | true |
+| "Docker was released before Kubernetes." | true |
+| "Rust was created at Google and first released in 2013." | false |
+
+Fact database includes entries for: python (creator, typing), docker (year), kubernetes (origin), rust (creator), linux (creator), git (creator).
+
+### Architecture
+
+![ReAct Architecture](images/react-agent-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"react-agent"` with iterative think/act/observe cycles
+- `verification-accuracy` score (BOOLEAN) -- did the agent reach the correct verdict?
+- `efficiency` score (NUMERIC, 0.0-1.0) -- penalizes excessive tool calls (1.0 - (tools - 2) * 0.2)
+- Metadata: `tools_called` list, `iterations` count, `verdict`, `correct`
+- In LangGraph: explicit `think` and `act` nodes alternate in the trace tree
+- Compare reasoning depth: how many search queries does each framework need?
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | `Agent` with `search_facts` and `verify_claim` tools; agent loop is implicit | Cyclic `StateGraph`: `think` -> `act` -> conditional back to `think` or `END` | `ToolCallingAgent` with `search_facts` and `verify_claim` tools; IS a ReAct agent by design |
+| ReAct loop | Implicit -- agent's native loop reasons, calls tools, observes | Explicit -- `think_node` generates Thought+Action, `act_node` executes and records Observation | Implicit -- ToolCallingAgent natively follows think-act-observe |
+| State tracking | Agent manages internally via message history | `ReActState` TypedDict tracks thoughts, actions, observations, iteration count, verdict | Agent manages via `step_log` |
+| Termination | Agent decides when to output final answer with `VERIFIED:` prefix | `should_continue` checks for verdict or max 5 iterations | Agent decides when to provide final answer; `max_steps=8` as limit |
+| Tracing | Tool calls in message parts; verdict parsed from output text | Each think/act is a named span; reasoning chain visible as numbered thoughts | Tool calls in step_log; steps counted for efficiency score |
+| Key insight | Simplest code -- ReAct is just an agent with tools | Most educational -- you see every Thought/Action/Observation explicitly | smolagents IS a ReAct framework -- this is its native pattern |
+
+### Running
+
+```bash
+uv run python labs/lab06_react_agent/pydantic_ai_react.py
+uv run python labs/lab06_react_agent/langgraph_react.py
+uv run python labs/lab06_react_agent/smolagents_react.py
+```
+
+### Tags
+
+`lab-06`, `react`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Lab 07: Planning Agent
+
+### Pattern Description
+
+A two-phase pattern: first, a planner LLM decomposes a high-level goal into a structured step-by-step plan; then, an executor carries out each step in order using available tools. This separates strategic thinking from tactical execution.
+
+![Planning Agent](images/07-planning-agent.svg)
+
+### Use Case
+
+Technology research planner: given a high-level research goal, the agent creates a numbered plan using structured actions (RESEARCH, COMPARE, SUMMARIZE) and then executes each step with tools.
+
+### Test Data
+
+Two research goals:
+- "Research and summarize the key differences between three database technologies: PostgreSQL, MongoDB, and Redis."
+- "Create a comparison of Python web frameworks: FastAPI, Django, and Flask, covering performance, ease of use, and ecosystem."
+
+Research database includes entries for: postgresql, mongodb, redis, fastapi, django, flask.
+
+### Architecture
+
+![Planning Architecture](images/planning-agent-architecture.svg)
+
+### What to Look For in Langfuse
+
+- Root trace `"planning-agent"` with a plan phase and execution steps
+- `step-{n}-complete` scores (NUMERIC, 1.0 each) -- one per completed step
+- `plan-completion` score (NUMERIC, 0.0-1.0) -- ratio of completed to planned steps
+- Metadata: `steps_planned`, `steps_completed`, and the full plan text
+- Plan quality: did the planner generate sensible steps? Are RESEARCH/COMPARE/SUMMARIZE actions appropriate?
+- Compare plan structure across frameworks
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Approach | `planner` Agent generates plan, `executor` Agent runs each step with tools (`research_topic`, `compare_items`, `write_summary`) | `StateGraph`: `plan` node -> `execute` node (loop) -> `summarize` node | `ToolCallingAgent` with planning instructions in system prompt + 3 tools |
+| Plan generation | Separate `planner` agent with specialized system prompt | `plan_node` with `traced_llm_call` | Agent generates plan as its first reasoning step |
+| Step execution | `executor` Agent called in a Python loop for each step, with 3 `@executor.tool_plain` tools | `execute_node` dispatches steps via regex-matching (RESEARCH, COMPARE, SUMMARIZE) with `should_continue` for looping | Agent calls tools based on its plan; `max_steps=12` as limit |
+| Plan-execution separation | Fully separated -- two distinct agents | Structurally separated -- plan and execute are distinct graph nodes | Blended -- agent both plans and executes in one run |
+| Tracing | Planner trace + N executor traces; each step scored | `@observe` on plan/execute/summarize nodes; cyclic execution visible | Agent auto-traces; tools_used extracted from step_log |
+| Key insight | Clearest separation of planning vs. execution | Graph structure models plan-execute-summarize naturally with loops | Least code, but plan quality depends on prompt engineering |
+
+### Running
+
+```bash
+uv run python labs/lab07_planning_agent/pydantic_ai_planning.py
+uv run python labs/lab07_planning_agent/langgraph_planning.py
+uv run python labs/lab07_planning_agent/smolagents_planning.py
+```
+
+### Tags
+
+`lab-07`, `planning`, `pydantic-ai` / `langgraph` / `smolagents`
+
+---
+
+## Langfuse Monitoring Patterns
+
+### Cross-Lab Scoring Summary
+
+| Lab | Scores | Type | What They Measure |
+|-----|--------|------|-------------------|
+| 01 | `pipeline-completeness` | NUMERIC (0.5/1.0) | Did all 3 stages produce valid output? |
+| 01 | `classification-valid` | BOOLEAN | Does classification contain both sentiment and urgency? |
+| 02 | `routing-accuracy` | BOOLEAN | Did the router pick the correct handler? |
+| 03 | `analysis-completeness` | NUMERIC (0.5/1.0) | Did all 3 parallel analyses produce output? |
+| 04 | `iteration-{n}-quality` | NUMERIC (0.0-1.0) | Overall quality score at each eval-opt iteration |
+| 04 | `final-quality` | NUMERIC (0.0-1.0) | Quality score of the final answer |
+| 05 | `tool-usage` | NUMERIC (0.0/1.0) | Did the agent use any tools? |
+| 05 | `tool-count` | NUMERIC | Total number of tool calls made |
+| 06 | `verification-accuracy` | BOOLEAN | Did the agent reach the correct verdict? |
+| 06 | `efficiency` | NUMERIC (0.0-1.0) | Penalizes excessive tool calls |
+| 07 | `step-{n}-complete` | NUMERIC (1.0) | Per-step completion tracking |
+| 07 | `plan-completion` | NUMERIC (0.0-1.0) | Ratio of completed to planned steps |
+
+### Trace Names by Lab
+
+| Lab | Root Trace Name | Key Child Spans |
+|-----|----------------|-----------------|
+| 01 | `pipeline-chain` | extract, classify, summarize (varies by framework) |
+| 02 | `router` | classify-route, handle-{technical/billing/general} |
+| 03 | `parallel-analysis` | sentiment, features, recommendations, aggregate |
+| 04 | `eval-opt-loop` | generate, evaluate, optimize (may repeat) |
+| 05 | `tool-use-agent` | tool calls: calculator, knowledge_lookup, text_analyzer |
+| 06 | `react-agent` | think, act (may repeat); search_facts, verify_claim |
+| 07 | `planning-agent` | create-plan, execute-step (repeats), summarize-results |
+
+### Tips for Comparing Frameworks
+
+1. **Filter by tag** -- Every trace is tagged with the framework name. In Langfuse Tracing, filter by `pydantic-ai`, `langgraph`, or `smolagents` to see only one framework's traces.
+
+2. **Filter by lab** -- Each lab uses a tag like `lab-01`, `lab-02`, etc. Combine with a framework tag for precise filtering (e.g., `lab-03` + `langgraph`).
+
+3. **Compare latency** -- Which framework adds the least overhead? Pydantic AI and smolagents have thinner wrappers; LangGraph's graph compilation adds a small cost but provides structural benefits.
+
+4. **Compare trace depth** -- Which creates the most useful trace trees? LangGraph tends to produce the deepest traces because each graph node is explicitly traced. Pydantic AI auto-traces agent runs. smolagents auto-traces but may combine steps.
+
+5. **Compare token usage** -- smolagents' agent needs extra tokens for its reasoning about which tools to call. LangGraph's manual tool dispatch avoids this overhead. Pydantic AI uses native function calling which is token-efficient.
+
+6. **Look at scores over time** -- Use Langfuse's score dashboards to see trends. Do routing accuracy or quality scores vary by framework or by model?
+
+### Common Metadata Fields
+
+All lab traces include these metadata fields:
+- `pattern` -- the architecture pattern name (e.g., `"pipeline-chain"`, `"router"`)
+- `framework` -- which framework produced this trace (e.g., `"pydantic-ai"`, `"langgraph"`, `"smolagents"`)
+
+Additional metadata varies by lab (timing, iteration counts, tool lists, etc.) and is documented in each lab section above.
+
+### Shared Module Reference
+
+All labs import from `labs/_lab_common.py`, which provides:
+
+| Export | Purpose |
+|--------|---------|
+| `langfuse` | Pre-initialized Langfuse client |
+| `observe` | Decorator for creating Langfuse spans |
+| `propagate_attributes` | Context manager for setting tags and metadata on traces |
+| `get_pydantic_model()` | Returns a Pydantic AI model configured for the active provider |
+| `pydantic_model_settings()` | Returns `ModelSettings` with sensible defaults (max_tokens=2048, temperature=0.7) |
+| `get_smolagents_model()` | Returns a smolagents model configured for the active provider |
+| `call_llm()` | Raw LLM call returning (content, usage) tuple |
+| `traced_llm_call()` | Langfuse-traced LLM call with input/output/model/usage logging |
+| `score_trace()` | Attach a score to the current Langfuse trace |
+| `print_header()` / `print_result()` / `print_footer()` | Console output formatting utilities |
+| `Timer` | Context-manager timer for measuring stage latency |

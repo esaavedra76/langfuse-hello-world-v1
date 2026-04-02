@@ -576,3 +576,39 @@ After updating, restart the container: `docker compose up -d ollama`. Verify wit
 docker exec ollama ollama ps
 # PROCESSOR column should show "GPU" instead of "CPU"
 ```
+
+---
+
+## 10. Agentic Framework Labs — Known Issues
+
+### 10a. Pydantic AI + Ollama Thinking Mode
+
+When using Pydantic AI with OllamaProvider, it uses the OpenAI-compatible `/v1/chat/completions` endpoint which does NOT support `think: false`. The lab scripts use `pydantic_model_settings(max_tokens=2048)` to give the model enough token budget to finish thinking and produce content. If you get empty responses, increase `max_tokens` further.
+
+### 10b. LangGraph — No langchain-openai Dependency
+
+The LangGraph lab scripts do NOT use langchain model wrappers (`ChatOpenAI`, etc.) — they use the project's existing `llm_client.py` via `traced_llm_call()` for all LLM calls. This avoids adding `langchain-openai` as a dependency. If you want to use `ChatOpenAI`, install it separately: `uv add langchain-openai`.
+
+### 10c. smolagents Tool Docstring Format
+
+smolagents requires tool functions decorated with `@tool` to have docstrings that follow a specific format with `Args:` sections. Missing or malformed docstrings cause `TypeError` at agent creation time.
+
+Example of correct format:
+```python
+@tool
+def my_tool(query: str) -> str:
+    """Search for information about a topic.
+
+    Args:
+        query: The search query string.
+    """
+    return "result"
+```
+
+### 10d. smolagents + Ollama — Max Tokens
+
+smolagents uses the OpenAI-compatible endpoint. For thinking models (Qwen 3.5, Gemma 4), the agent may produce incomplete or empty tool calls. This is the same thinking-mode issue as section 1. The lab scripts work with `max_steps=6-12` but quality depends on the model's ability to follow tool-calling instructions.
+
+### 10e. LangGraph Fan-Out Execution Order
+
+LangGraph's fan-out pattern (multiple edges from START) executes nodes sequentially by default in the synchronous `invoke()` mode, not truly in parallel. For true parallelism, use `ainvoke()` with async nodes. The lab scripts demonstrate the structural pattern; actual parallelism requires async execution.

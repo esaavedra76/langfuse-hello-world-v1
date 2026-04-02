@@ -13,6 +13,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 QUESTIONS = [
     "Explain the difference between REST and GraphQL APIs. When should you use each?",
@@ -24,14 +25,9 @@ FRAMEWORK = "smolagents"
 MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.7
 
-SYS_GEN = ("You are a technical expert. Provide clear, accurate, comprehensive "
-            "answers to technical questions. Include examples where helpful.")
-SYS_EVAL = ("You evaluate technical answers. Score each dimension 0.0-1.0. "
-             "Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\n"
-             "Clarity: X.X\nOverall: X.X\n"
-             "Feedback: one line of specific improvement suggestions")
-SYS_OPT = ("You improve technical answers based on evaluator feedback. "
-            "Rewrite the answer to address the specific feedback while keeping what was good.")
+SYS_GEN = load_prompt("lab04_generator.txt")
+SYS_EVAL = load_prompt("lab04_evaluator.txt")
+SYS_OPT = load_prompt("lab04_optimizer.txt")
 
 
 @tool

@@ -23,6 +23,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 REVIEWS = [
     "The laptop's battery life is incredible - easily 12+ hours. The keyboard feels great too. However, the webcam quality is terrible and the speakers are tinny. For the price, I expected better audio.",
@@ -36,36 +37,22 @@ settings = pydantic_model_settings()
 
 sentiment_agent = Agent(
     model,
-    system_prompt=(
-        "Analyze the sentiment of this product review. Output exactly:\n"
-        "Sentiment: positive|negative|mixed\n"
-        "Confidence: 0.0-1.0\n"
-        "Explanation: one sentence"
-    ),
+    system_prompt=load_prompt("lab03_analyze_sentiment.txt"),
 )
 
 feature_agent = Agent(
     model,
-    system_prompt=(
-        "Extract product features mentioned in this review. "
-        "List each as:\n+ feature (positive)\n- feature (negative)"
-    ),
+    system_prompt=load_prompt("lab03_extract_features.txt"),
 )
 
 recommend_agent = Agent(
     model,
-    system_prompt=(
-        "Based on this product review, suggest 2-3 specific improvements "
-        "the company should make. Be concise."
-    ),
+    system_prompt=load_prompt("lab03_recommend_improvements.txt"),
 )
 
 aggregator_agent = Agent(
     model,
-    system_prompt=(
-        "Combine the analysis results into a structured summary. Format:\n"
-        "## Sentiment\n...\n## Features\n...\n## Recommendations\n..."
-    ),
+    system_prompt=load_prompt("lab03_aggregate_summary.txt"),
 )
 
 

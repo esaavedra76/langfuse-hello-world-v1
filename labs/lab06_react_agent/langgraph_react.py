@@ -15,6 +15,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 FACT_DATABASE = {
     "python_creator": "Guido van Rossum created Python in 1991.",
@@ -64,13 +65,7 @@ def _format_history(s: ReActState) -> str:
 def think_node(state: ReActState) -> dict:
     """LLM reasons about what to do next."""
     content = traced_llm_call([
-        {"role": "system", "content": (
-            "You are fact-checking a claim. Given the claim and history, decide your next step.\n"
-            "Output EXACTLY one of these formats:\n"
-            "Thought: your reasoning\nAction: search(query)\n"
-            "OR\nThought: your reasoning\nAction: verify(evidence summary)\n"
-            "OR\nThought: your reasoning\nAction: conclude(true) or conclude(false)"
-        )},
+        {"role": "system", "content": load_prompt("lab06_react_think.txt")},
         {"role": "user", "content": f"Claim: {state['claim']}\n\nHistory:\n{_format_history(state)}"},
     ])
     thought = content.split("Action:")[0].replace("Thought:", "").strip() if "Action:" in content else content
@@ -98,8 +93,7 @@ def act_node(state: ReActState) -> dict:
         obs = search_facts(a_arg)
     elif a_type == "verify":
         obs = traced_llm_call([
-            {"role": "system", "content": "You verify claims against evidence. Output exactly:\n"
-             "VERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"},
+            {"role": "system", "content": load_prompt("lab06_verify_claim.txt")},
             {"role": "user", "content": f"Claim: {state['claim']}\nEvidence: {a_arg}"},
         ])
     else:

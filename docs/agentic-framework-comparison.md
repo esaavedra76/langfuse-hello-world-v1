@@ -833,18 +833,20 @@ Langfuse adds ~15% overhead to execution time -- a reasonable trade-off for the 
 
 ### Lab-to-Framework Mapping
 
-| Lab Topic | Primary Framework | Alternative |
-|-----------|------------------|-------------|
-| **Lab 1: Prompt Chaining** | Pydantic AI | LangGraph |
-| **Lab 2: Routing / Orchestrator** | Pydantic AI | LangGraph (conditional edges) |
-| **Lab 3: Parallelization** | Pydantic AI (async) | LangGraph (Send API) |
-| **Lab 4: ReAct Agent** | LangGraph (`create_react_agent`) | Pydantic AI (agent loop) |
-| **Lab 5: Planning Agent** | LangGraph (plan-execute graph) | Pydantic AI (deep agents) |
-| **Lab 6: Multi-Agent Supervisor** | LangGraph (supervisor pattern) | Pydantic AI (delegation) |
-| **Lab 7: Multi-Agent Peer-to-Peer** | OpenAI Agents SDK (handoffs) | LangGraph (swarm) |
-| **Lab 8: Evaluator-Optimizer** | Pydantic AI (retry + validation) | LangGraph (graph cycles) |
-| **Lab 9: Tool Use** | Pydantic AI | OpenAI Agents SDK |
-| **Lab 10: Agent Fundamentals** | smolagents | (read the framework source) |
+Labs 1-7 are implemented in `labs/` with all 3 frameworks. See [Labs Guide](labs-guide.md) for details.
+
+| Lab Topic | Primary Framework | Alternative | Implementation |
+|-----------|------------------|-------------|----------------|
+| **Lab 1: Pipeline Chain** | Pydantic AI | LangGraph | `labs/lab01_pipeline_chain/` |
+| **Lab 2: Router** | Pydantic AI | LangGraph (conditional edges) | `labs/lab02_router/` |
+| **Lab 3: Parallelization** | Pydantic AI (async) | LangGraph (fan-out/fan-in) | `labs/lab03_parallelization/` |
+| **Lab 4: Evaluator-Optimizer** | Pydantic AI (retry + validation) | LangGraph (graph cycles) | `labs/lab04_evaluator_optimizer/` |
+| **Lab 5: Tool Use** | Pydantic AI | smolagents | `labs/lab05_tool_use/` |
+| **Lab 6: ReAct Agent** | LangGraph (think-act cycle) | Pydantic AI (agent loop) | `labs/lab06_react_agent/` |
+| **Lab 7: Planning Agent** | LangGraph (plan-execute graph) | Pydantic AI (deep agents) | `labs/lab07_planning_agent/` |
+| Lab 8: Multi-Agent Supervisor | LangGraph (supervisor pattern) | Pydantic AI (delegation) | *planned* |
+| Lab 9: Multi-Agent Peer-to-Peer | OpenAI Agents SDK (handoffs) | LangGraph (swarm) | *planned* |
+| Lab 10: Agent Fundamentals | smolagents | (read the framework source) | *planned* |
 
 ---
 

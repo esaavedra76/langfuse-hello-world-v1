@@ -15,6 +15,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 GOALS = [
     "Research and summarize the key differences between three database technologies: PostgreSQL, MongoDB, and Redis.",
@@ -53,7 +54,7 @@ def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
 def write_summary(topic: str, research_notes: str) -> str:
     """Write a structured summary from research notes using LLM."""
     return traced_llm_call([
-        {"role": "system", "content": "Write a clear, structured summary from these research notes. Use bullet points for key differences."},
+        {"role": "system", "content": load_prompt("lab07_write_summary.txt")},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])
 
@@ -69,11 +70,7 @@ class PlanState(TypedDict):
 @observe(name="create-plan")
 def plan_node(state: PlanState) -> dict:
     content = traced_llm_call([
-        {"role": "system", "content": (
-            "Create a numbered step-by-step plan (5-8 steps) for this research goal.\n"
-            "Each step should be one of: RESEARCH(topic), COMPARE(item1, item2, dimension), or SUMMARIZE(topic).\n"
-            "Format: 1. ACTION(args)"
-        )},
+        {"role": "system", "content": load_prompt("lab07_planner_langgraph.txt")},
         {"role": "user", "content": state["goal"]},
     ])
     steps = [s.strip() for s in content.split("\n") if s.strip() and s.strip()[0].isdigit()]
@@ -125,7 +122,7 @@ def should_continue(state: PlanState) -> str:
 def summarize_node(state: PlanState) -> dict:
     notes = "\n\n".join(f"Step {i + 1}: {r}" for i, r in enumerate(state["step_results"]))
     content = traced_llm_call([
-        {"role": "system", "content": "Synthesize these research results into a clear, structured summary with bullet points."},
+        {"role": "system", "content": load_prompt("lab07_summarizer.txt")},
         {"role": "user", "content": f"Goal: {state['goal']}\n\nResearch results:\n{notes}"},
     ])
     completion = len(state["step_results"]) / max(len(state["plan"]), 1)

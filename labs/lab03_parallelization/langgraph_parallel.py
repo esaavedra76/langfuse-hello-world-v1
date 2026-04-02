@@ -19,6 +19,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 REVIEWS = [
     "The laptop's battery life is incredible - easily 12+ hours. The keyboard feels great too. However, the webcam quality is terrible and the speakers are tinny. For the price, I expected better audio.",
@@ -27,22 +28,10 @@ REVIEWS = [
 
 FRAMEWORK = "langgraph"
 
-SENTIMENT_PROMPT = (
-    "Analyze the sentiment of this product review. Output exactly:\n"
-    "Sentiment: positive|negative|mixed\nConfidence: 0.0-1.0\nExplanation: one sentence"
-)
-FEATURE_PROMPT = (
-    "Extract product features mentioned in this review. "
-    "List each as:\n+ feature (positive)\n- feature (negative)"
-)
-RECOMMEND_PROMPT = (
-    "Based on this product review, suggest 2-3 specific improvements "
-    "the company should make. Be concise."
-)
-AGGREGATE_PROMPT = (
-    "Combine the analysis results into a structured summary. Format:\n"
-    "## Sentiment\n...\n## Features\n...\n## Recommendations\n..."
-)
+SENTIMENT_PROMPT = load_prompt("lab03_analyze_sentiment.txt")
+FEATURE_PROMPT = load_prompt("lab03_extract_features.txt")
+RECOMMEND_PROMPT = load_prompt("lab03_recommend_improvements.txt")
+AGGREGATE_PROMPT = load_prompt("lab03_aggregate_summary.txt")
 
 
 class AnalysisState(TypedDict):

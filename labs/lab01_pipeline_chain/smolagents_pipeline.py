@@ -21,6 +21,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 FEEDBACK_SAMPLES = [
     "The checkout process kept crashing on mobile. I lost my cart twice and almost gave up. Please fix this ASAP!",
@@ -37,7 +38,7 @@ model = get_smolagents_model()
 def extract_issues(feedback: str) -> str:
     """Extract key issues from customer feedback text. Call this tool first with the raw feedback."""
     content = traced_llm_call([
-        {"role": "system", "content": "Extract key issues from this feedback as bullet points. Be concise."},
+        {"role": "system", "content": load_prompt("lab01_extract_issues_brief.txt")},
         {"role": "user", "content": feedback},
     ])
     return content
@@ -47,15 +48,7 @@ def extract_issues(feedback: str) -> str:
 def classify_feedback(feedback: str, issues: str) -> str:
     """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues."""
     content = traced_llm_call([
-        {
-            "role": "system",
-            "content": (
-                "Classify feedback. Output exactly:\n"
-                "Sentiment: positive|negative|neutral\n"
-                "Urgency: high|medium|low\n"
-                "Reason: one line explanation"
-            ),
-        },
+        {"role": "system", "content": load_prompt("lab01_classify_feedback.txt")},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}"},
     ])
     return content
@@ -65,10 +58,7 @@ def classify_feedback(feedback: str, issues: str) -> str:
 def summarize_actions(feedback: str, issues: str, classification: str) -> str:
     """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs."""
     content = traced_llm_call([
-        {
-            "role": "system",
-            "content": "Write a 2-3 sentence action summary with specific recommendations.",
-        },
+        {"role": "system", "content": load_prompt("lab01_summarize_actions_brief.txt")},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}\nClassification: {classification}"},
     ])
     return content

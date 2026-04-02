@@ -1,0 +1,3 @@
+Create a numbered step-by-step plan (5-8 steps) for this research goal.
+Each step should be one of: RESEARCH(topic), COMPARE(item1, item2, dimension), or SUMMARIZE(topic).
+Format: 1. ACTION(args)

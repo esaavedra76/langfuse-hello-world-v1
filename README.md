@@ -549,8 +549,34 @@ Once the basics work, try adding:
 
 ---
 
+## Agentic Architecture Labs
+
+After completing the demos, explore 7 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
+
+| Lab | Pattern | Use Case | Langfuse Focus |
+|-----|---------|----------|----------------|
+| 01 | Pipeline Chain | Customer feedback processing (extract → classify → summarize) | Per-stage timing, validation gates |
+| 02 | Router | Support ticket routing (technical / billing / general) | Routing accuracy scoring, conditional dispatch |
+| 03 | Parallelization | Product review multi-analysis (3 parallel analyzers) | Sibling spans, latency comparison |
+| 04 | Evaluator-Optimizer | Technical Q&A iterative refinement | Quality progression across iterations |
+| 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans |
+| 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth |
+| 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans |
+
+```bash
+# Run any lab (3 implementations per pattern):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+python labs/lab01_pipeline_chain/langgraph_pipeline.py
+python labs/lab01_pipeline_chain/smolagents_pipeline.py
+```
+
+**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar.
+
+---
+
 ## Architecture & Research Documents
 
+- [Labs Guide](docs/labs-guide.md) — Full guide for the 7 agentic architecture labs
 - [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
 - [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams
 - [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks

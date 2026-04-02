@@ -15,6 +15,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 FEEDBACK_SAMPLES = [
     "The checkout process kept crashing on mobile. I lost my cart twice and almost gave up. Please fix this ASAP!",
@@ -32,11 +33,9 @@ class PipelineState(TypedDict):
     summary: str
 
 
-EXTRACT_SYS = "You extract key issues from customer feedback. List each issue as a bullet point. Be concise."
-CLASSIFY_SYS = ("You classify feedback. Given extracted issues, output exactly:\n"
-                "Sentiment: positive|negative|neutral\nUrgency: high|medium|low\nReason: one line explanation")
-SUMMARIZE_SYS = ("You write action summaries. Given the original feedback, extracted issues, "
-                 "and classification, write a 2-3 sentence action summary with specific recommendations.")
+EXTRACT_SYS = load_prompt("lab01_extract_issues.txt")
+CLASSIFY_SYS = load_prompt("lab01_classify_feedback.txt")
+SUMMARIZE_SYS = load_prompt("lab01_summarize_actions.txt")
 
 
 @observe(name="extract-issues")

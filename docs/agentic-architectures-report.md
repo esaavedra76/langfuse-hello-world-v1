@@ -784,7 +784,7 @@ print(result.format())
 
 ## 5. Lab Guides
 
-Each lab is designed as a standalone exercise that can be implemented in this project using the existing `llm_client` and Langfuse infrastructure.
+Each lab is designed as a standalone exercise implemented in this project with full Langfuse monitoring. Labs 1-7 are implemented in the `labs/` directory with 3 framework variants each (Pydantic AI, LangGraph, smolagents). See [Labs Guide](labs-guide.md) for the full walkthrough.
 
 ---
 
@@ -798,7 +798,7 @@ Each lab is designed as a standalone exercise that can be implemented in this pr
 
 ![Pipeline How It Works](images/pipeline-how-it-works.svg)
 
-**Script:** `scripts/08_pipeline_chain.py`
+**Scripts:** `labs/lab01_pipeline_chain/` — `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py`
 
 **Steps:**
 
@@ -857,7 +857,7 @@ def pipeline(raw_text):
 
 ![Router How It Works](images/router-how-it-works.svg)
 
-**Script:** `scripts/09_router.py`
+**Scripts:** `labs/lab02_router/` — `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py`
 
 **Steps:**
 
@@ -912,7 +912,7 @@ def handle_query(query):
 
 ![Parallelization: Voting](images/parallelization-voting.svg)
 
-**Script:** `scripts/10_parallelization.py`
+**Scripts:** `labs/lab03_parallelization/` — `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py`
 
 **Steps:**
 
@@ -946,7 +946,7 @@ ThreadingInstrumentor().instrument()
 
 ![Evaluator-Optimizer Data Flow](images/evaluator-data-flow.svg)
 
-**Script:** `scripts/11_evaluator_optimizer.py`
+**Scripts:** `labs/lab04_evaluator_optimizer/` — `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py`
 
 **Steps:**
 
@@ -994,7 +994,7 @@ def eval_opt_loop(question, max_iterations=3):
 
 ![Tool-Use Data Flow](images/tool-use-data-flow.svg)
 
-**Script:** `scripts/12_tool_use_agent.py`
+**Scripts:** `labs/lab05_tool_use/` — `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py`
 
 **Steps:**
 
@@ -1035,7 +1035,7 @@ def execute_tool(tool_name, tool_args):
 
 ![ReAct How It Works](images/react-how-it-works.svg)
 
-**Script:** `scripts/13_react_agent.py`
+**Scripts:** `labs/lab06_react_agent/` — `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py`
 
 **Steps:**
 
@@ -1065,7 +1065,7 @@ def execute_tool(tool_name, tool_args):
 
 ![Planning Data Flow](images/planning-data-flow.svg)
 
-**Script:** `scripts/14_planning_agent.py`
+**Scripts:** `labs/lab07_planning_agent/` — `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py`
 
 **Steps:**
 

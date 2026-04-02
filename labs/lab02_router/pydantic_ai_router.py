@@ -18,6 +18,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 SUPPORT_QUERIES = [
     "I keep getting a 500 error when calling the /api/users endpoint. Started happening after your last update.",
@@ -35,33 +36,20 @@ model = get_pydantic_model()
 
 router_agent = Agent(
     model,
-    system_prompt=(
-        "You are a support ticket router. Classify the query into exactly one "
-        "category: technical, billing, or general. Reply with ONLY the category "
-        "name, nothing else."
-    ),
+    system_prompt=load_prompt("lab02_router_classify.txt"),
 )
 
 technical_agent = Agent(
     model,
-    system_prompt=(
-        "You are a technical support specialist. Diagnose the issue and "
-        "suggest specific troubleshooting steps."
-    ),
+    system_prompt=load_prompt("lab02_handle_technical.txt"),
 )
 billing_agent = Agent(
     model,
-    system_prompt=(
-        "You are a billing support specialist. Help with invoices, payments, "
-        "refunds, and pricing questions."
-    ),
+    system_prompt=load_prompt("lab02_handle_billing.txt"),
 )
 general_agent = Agent(
     model,
-    system_prompt=(
-        "You are a general support agent. Help with account info, feature "
-        "requests, and general inquiries."
-    ),
+    system_prompt=load_prompt("lab02_handle_general.txt"),
 )
 
 handlers = {

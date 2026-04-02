@@ -119,7 +119,8 @@
       "Bash(wc:*)",
       "WebFetch(domain:blog.agentailor.com)",
       "WebFetch(domain:ai.pydantic.dev)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(ls -1 prompts/lab*.txt)"
     ]
   }
 }

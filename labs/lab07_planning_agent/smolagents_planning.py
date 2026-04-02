@@ -15,6 +15,7 @@ from labs._lab_common import (
     traced_llm_call, score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 GOALS = [
     "Research and summarize the key differences between three database technologies: PostgreSQL, MongoDB, and Redis.",
@@ -80,7 +81,7 @@ def write_summary(topic: str, research_notes: str) -> str:
         A clear, structured summary with bullet points.
     """
     return traced_llm_call([
-        {"role": "system", "content": "Write a clear, structured summary from these research notes. Use bullet points for key differences."},
+        {"role": "system", "content": load_prompt("lab07_write_summary.txt")},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])
 
@@ -90,16 +91,7 @@ agent = ToolCallingAgent(
     tools=[research_topic, compare_items, write_summary],
     model=smolagents_model,
     max_steps=12,
-    system_prompt=(
-        "You are a planning research agent. Follow this two-phase approach:\n\n"
-        "PHASE 1 - PLAN: First, create a numbered step-by-step plan (5-8 steps) "
-        "for the research goal. Print the plan.\n\n"
-        "PHASE 2 - EXECUTE: Then execute each step in order using the available tools:\n"
-        "  - research_topic(topic) to look up technology information\n"
-        "  - compare_items(info1, info2, dimension) to compare technologies\n"
-        "  - write_summary(topic, notes) to create a final summary\n\n"
-        "Always finish with a write_summary call to produce the final output."
-    ),
+    system_prompt=load_prompt("lab07_planning_smolagents.txt"),
 )
 
 

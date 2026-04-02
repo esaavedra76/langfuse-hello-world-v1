@@ -9,6 +9,7 @@ from labs._lab_common import (
     traced_llm_call, score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 SUPPORT_QUERIES = [
     "I keep getting a 500 error when calling the /api/users endpoint. Started happening after your last update.",
@@ -35,7 +36,7 @@ def handle_technical_issue(query: str) -> str:
         query: The customer's technical support query.
     """
     return traced_llm_call([
-        {"role": "system", "content": "You are a technical support specialist. Diagnose the issue and suggest specific troubleshooting steps."},
+        {"role": "system", "content": load_prompt("lab02_handle_technical.txt")},
         {"role": "user", "content": query},
     ])
 
@@ -48,7 +49,7 @@ def handle_billing_issue(query: str) -> str:
         query: The customer's billing support query.
     """
     return traced_llm_call([
-        {"role": "system", "content": "You are a billing support specialist. Help with invoices, payments, refunds, and pricing questions."},
+        {"role": "system", "content": load_prompt("lab02_handle_billing.txt")},
         {"role": "user", "content": query},
     ])
 
@@ -61,7 +62,7 @@ def handle_general_inquiry(query: str) -> str:
         query: The customer's general inquiry.
     """
     return traced_llm_call([
-        {"role": "system", "content": "You are a general support agent. Help with account info, feature requests, and general inquiries."},
+        {"role": "system", "content": load_prompt("lab02_handle_general.txt")},
         {"role": "user", "content": query},
     ])
 

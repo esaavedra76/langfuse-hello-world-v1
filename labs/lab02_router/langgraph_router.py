@@ -10,6 +10,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 SUPPORT_QUERIES = [
     "I keep getting a 500 error when calling the /api/users endpoint. Started happening after your last update.",
@@ -32,10 +33,7 @@ class RouterState(TypedDict):
 @observe(name="classify-route")
 def classify_node(state: RouterState) -> dict:
     content = traced_llm_call([
-        {"role": "system", "content": (
-            "Classify the support query into exactly one category: "
-            "technical, billing, or general. Reply with ONLY the category name."
-        )},
+        {"role": "system", "content": load_prompt("lab02_router_classify.txt")},
         {"role": "user", "content": state["query"]},
     ])
     route = content.strip().lower()
@@ -50,9 +48,9 @@ def route_decision(state: RouterState) -> str:
 
 
 HANDLER_PROMPTS = {
-    "technical": "You are a technical support specialist. Diagnose the issue and suggest specific troubleshooting steps.",
-    "billing": "You are a billing support specialist. Help with invoices, payments, refunds, and pricing questions.",
-    "general": "You are a general support agent. Help with account info, feature requests, and general inquiries.",
+    "technical": load_prompt("lab02_handle_technical.txt"),
+    "billing": load_prompt("lab02_handle_billing.txt"),
+    "general": load_prompt("lab02_handle_general.txt"),
 }
 
 

@@ -17,6 +17,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from prompt_loader import load_prompt
 
 KNOWLEDGE_BASE = {
     "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
@@ -33,15 +34,7 @@ QUERIES = [
 FRAMEWORK = "langgraph"
 MAX_TOOL_ROUNDS = 8
 
-SYSTEM_PROMPT = (
-    "You are a research assistant. Use tools to answer accurately - never guess.\n\n"
-    "Available tools:\n"
-    "- calculator(expression): Evaluate a Python math expression like '15/100 * 2500'.\n"
-    "- knowledge_lookup(topic): Look up a tech topic (python/rust/docker/kubernetes/langfuse).\n"
-    "- text_analyzer(text, metric): Analyze text. metric: words, chars, sentences, keywords.\n\n"
-    "To use a tool reply EXACTLY: TOOL: tool_name(arg1, arg2)\n"
-    "When done reply: ANSWER: your complete final answer"
-)
+SYSTEM_PROMPT = load_prompt("lab05_research_assistant_tools.txt")
 
 class ToolState(TypedDict):
     query: str

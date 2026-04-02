@@ -21,6 +21,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 # ── Test data ────────────────────────────────────────────────────────────────
 
@@ -47,19 +48,12 @@ settings = pydantic_model_settings()
 
 planner = Agent(
     model,
-    system_prompt=(
-        "You create step-by-step research plans. Given a goal, output a numbered plan (5-8 steps).\n"
-        "Each step should be one of: RESEARCH(topic), COMPARE(item1, item2, dimension), or SUMMARIZE(topic, notes).\n"
-        "Format: 1. ACTION(args)\n2. ACTION(args)\n..."
-    ),
+    system_prompt=load_prompt("lab07_planner.txt"),
 )
 
 executor = Agent(
     model,
-    system_prompt=(
-        "You are a research executor. Given a plan step and context from previous steps, "
-        "use the available tools to execute it. Return a concise result."
-    ),
+    system_prompt=load_prompt("lab07_executor.txt"),
 )
 
 
@@ -86,7 +80,7 @@ def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
 def write_summary(topic: str, research_notes: str) -> str:
     """Write a structured summary from research notes using LLM."""
     return traced_llm_call([
-        {"role": "system", "content": "Write a clear, structured summary from these research notes. Use bullet points for key differences."},
+        {"role": "system", "content": load_prompt("lab07_write_summary.txt")},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])
 

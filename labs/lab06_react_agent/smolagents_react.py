@@ -16,6 +16,7 @@ from labs._lab_common import (
     traced_llm_call, score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_prompt
 
 FACT_DATABASE = {
     "python_creator": "Guido van Rossum created Python in 1991.",
@@ -63,10 +64,7 @@ def verify_claim(claim: str, evidence: str) -> str:
         evidence: The evidence to check the claim against.
     """
     return traced_llm_call([
-        {"role": "system", "content": (
-            "You verify claims against evidence. Output exactly:\n"
-            "VERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"
-        )},
+        {"role": "system", "content": load_prompt("lab06_verify_claim.txt")},
         {"role": "user", "content": f"Claim: {claim}\nEvidence: {evidence}"},
     ])
 
@@ -76,12 +74,7 @@ agent = ToolCallingAgent(
     tools=[search_facts, verify_claim],
     model=smolagents_model,
     max_steps=8,
-    system_prompt=(
-        "You are a fact-checking agent. Given a claim, you must verify it step by step.\n"
-        "1. Use search_facts to find relevant information for each part of the claim.\n"
-        "2. Use verify_claim to check the claim against the gathered evidence.\n"
-        "3. Provide your final answer clearly stating VERIFIED: true or VERIFIED: false."
-    ),
+    system_prompt=load_prompt("lab06_react_factcheck_smolagents.txt"),
 )
 
 

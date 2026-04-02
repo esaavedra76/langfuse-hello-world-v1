@@ -488,6 +488,97 @@ add_text_box(slide, 1.1, 6.3, 11, 0.6,
              "Sessions (session_id via propagate_attributes)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
 
 # ==========================================================================
+# SLIDE — Agentic Architecture Labs Overview
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "7 patterns x 3 frameworks = 21 lab scripts — all with Langfuse monitoring", 18, ACCENT_LIGHT)
+
+labs_data = [
+    ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),
+    ("02", "Router", "Support ticket routing", "Routing accuracy"),
+    ("03", "Parallelization", "Product review multi-analysis", "Sibling span latency"),
+    ("04", "Eval-Optimizer", "Technical Q&A refinement", "Quality progression"),
+    ("05", "Tool Use", "Research assistant", "Tool selection tracking"),
+    ("06", "ReAct Agent", "Fact verification", "Iteration depth"),
+    ("07", "Planning Agent", "Technology research planner", "Plan completion ratio"),
+]
+
+# Table header
+add_card(slide, 0.8, 1.5, 11.7, 0.5, ACCENT)
+add_text_box(slide, 1.0, 1.52, 1.0, 0.4, "Lab", 14, WHITE, True)
+add_text_box(slide, 2.1, 1.52, 2.5, 0.4, "Pattern", 14, WHITE, True)
+add_text_box(slide, 4.7, 1.52, 3.5, 0.4, "Use Case", 14, WHITE, True)
+add_text_box(slide, 8.5, 1.52, 3.8, 0.4, "Langfuse Focus", 14, WHITE, True)
+
+for i, (num, pattern, use_case, lf_focus) in enumerate(labs_data):
+    y = 2.1 + i * 0.6
+    bg = BG_CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
+    add_card(slide, 0.8, y, 11.7, 0.55, bg)
+    add_text_box(slide, 1.0, y + 0.05, 1.0, 0.4, num, 14, ACCENT_LIGHT, True)
+    add_text_box(slide, 2.1, y + 0.05, 2.5, 0.4, pattern, 14, WHITE, True)
+    add_text_box(slide, 4.7, y + 0.05, 3.5, 0.4, use_case, 13, GRAY)
+    add_text_box(slide, 8.5, y + 0.05, 3.8, 0.4, lf_focus, 13, GREEN)
+
+add_card(slide, 0.8, 6.4, 11.7, 0.8, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 1.1, 6.45, 11, 0.35, "Running Labs", 18, YELLOW, True)
+add_text_box(slide, 1.1, 6.8, 11, 0.35,
+             "python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py   |   "
+             "...langgraph_pipeline.py   |   ...smolagents_pipeline.py", 13, GRAY)
+
+# ==========================================================================
+# SLIDE — Frameworks Comparison
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Three Frameworks, One Pattern", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "Each lab implements the same use case in 3 frameworks — compare approaches in Langfuse", 18, ACCENT_LIGHT)
+
+# Pydantic AI
+add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
+add_text_box(slide, 0.7, 1.8, 3.6, 0.5, "Pydantic AI", 24, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — 6 of 7 labs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 0.7, 2.8, 3.6, 3.0, [
+    "  Type-safe agents with run_sync()",
+    "  @tool_plain / @tool decorators",
+    "  asyncio.gather for parallelism",
+    "  OllamaProvider for local models",
+    "  Most readable / transparent",
+], 14, GRAY)
+
+# LangGraph
+add_card(slide, 4.7, 1.7, 4.0, 4.5, RGBColor(0x2A, 0x1A, 0x45))
+add_text_box(slide, 4.9, 1.8, 3.6, 0.5, "LangGraph", 24, RGBColor(0xA7, 0x8B, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 4.9, 2.3, 3.6, 0.3, "Stateful — cyclic graphs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 4.9, 2.8, 3.6, 3.0, [
+    "  StateGraph + TypedDict state",
+    "  Conditional edges for routing",
+    "  Cyclic edges for loops",
+    "  Fan-out / fan-in for parallel",
+    "  Uses llm_client (no langchain)",
+], 14, GRAY)
+
+# smolagents
+add_card(slide, 8.9, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x35, 0x1A))
+add_text_box(slide, 9.1, 1.8, 3.6, 0.5, "smolagents", 24, RGBColor(0x6E, 0xE7, 0xB7), True, PP_ALIGN.CENTER)
+add_text_box(slide, 9.1, 2.3, 3.6, 0.3, "Agent-native — ReAct built-in", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 9.1, 2.8, 3.6, 3.0, [
+    "  ToolCallingAgent orchestrates",
+    "  @tool with Args: docstrings",
+    "  Agent decides tool call order",
+    "  Natural ReAct loop",
+    "  OpenAIServerModel for Ollama",
+], 14, GRAY)
+
+add_card(slide, 0.5, 6.4, 12.4, 0.8, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 0.8, 6.5, 12, 0.6,
+             "Tip: Filter traces by tag in Langfuse (pydantic-ai, langgraph, smolagents) "
+             "to compare framework overhead, trace depth, and quality scores side-by-side.", 15, YELLOW)
+
+# ==========================================================================
 # SLIDE 14 — Recap / Key Takeaways
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])

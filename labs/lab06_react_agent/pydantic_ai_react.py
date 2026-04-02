@@ -20,6 +20,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 FACT_DATABASE = {
     "python_creator": "Guido van Rossum created Python in 1991.",
@@ -43,15 +44,7 @@ FRAMEWORK = "pydantic-ai"
 model = get_pydantic_model()
 agent = Agent(
     model,
-    system_prompt=(
-        "You are a fact-checking agent. Given a claim, you must verify it step by step.\n"
-        "Use search_facts to find relevant information, then verify_claim to check "
-        "the claim against evidence.\n"
-        "Think carefully about what needs to be verified. Search for each key fact "
-        "separately if needed.\n"
-        "After verification, provide your final verdict clearly stating "
-        "VERIFIED: true or VERIFIED: false."
-    ),
+    system_prompt=load_prompt("lab06_react_factcheck.txt"),
 )
 
 
@@ -70,10 +63,7 @@ def search_facts(query: str) -> str:
 def verify_claim(claim: str, evidence: str) -> str:
     """Verify a specific claim against provided evidence. Returns VERIFIED: true/false with confidence and reason."""
     return traced_llm_call([
-        {"role": "system", "content": (
-            "You verify claims against evidence. Output exactly:\n"
-            "VERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"
-        )},
+        {"role": "system", "content": load_prompt("lab06_verify_claim.txt")},
         {"role": "user", "content": f"Claim: {claim}\nEvidence: {evidence}"},
     ])
 

@@ -21,6 +21,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
+from prompt_loader import load_prompt
 
 QUESTIONS = [
     "Explain the difference between REST and GraphQL APIs. When should you use each?",
@@ -37,29 +38,17 @@ settings = pydantic_model_settings()
 
 generator_agent = Agent(
     model,
-    system_prompt=(
-        "You are a technical expert. Provide clear, accurate, comprehensive "
-        "answers to technical questions. Include examples where helpful."
-    ),
+    system_prompt=load_prompt("lab04_generator.txt"),
 )
 
 evaluator_agent = Agent(
     model,
-    system_prompt=(
-        "You evaluate technical answers. Score each dimension 0.0-1.0. "
-        "Output EXACTLY this format:\n"
-        "Accuracy: X.X\nCompleteness: X.X\nClarity: X.X\nOverall: X.X\n"
-        "Feedback: one line of specific improvement suggestions"
-    ),
+    system_prompt=load_prompt("lab04_evaluator.txt"),
 )
 
 optimizer_agent = Agent(
     model,
-    system_prompt=(
-        "You improve technical answers based on evaluator feedback. "
-        "Rewrite the answer to address the specific feedback while "
-        "keeping what was good."
-    ),
+    system_prompt=load_prompt("lab04_optimizer.txt"),
 )
 
 
