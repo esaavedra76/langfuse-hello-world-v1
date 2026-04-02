@@ -56,14 +56,7 @@ Agentic AI has moved from research curiosity to production reality. This report 
 
 **The Complexity Spectrum:**
 
-```
-Simpler / More predictable                              More complex / More autonomous
-|                                                                                    |
-Pipeline → Router → Parallel → Eval-Opt → Tool-Use → ReAct → Planning → Multi-Agent → Autonomous
-   |         |         |          |          |         |         |           |              |
- Fixed    Static    Fixed      Fixed     Dynamic   Dynamic   Dynamic     Dynamic       Dynamic
- flow     routing   fan-out    loop      tools     reasoning planning    coordination  everything
-```
+![Complexity Spectrum](images/report-complexity-spectrum.svg)
 
 ---
 
@@ -130,9 +123,7 @@ langfuse = get_client()
 
 Decomposes a task into a fixed sequence of steps where each LLM call processes the output of the previous one. Optional validation gates between steps catch errors early.
 
-```
-Input → [Step 1: Parse] → gate → [Step 2: Extract] → gate → [Step 3: Summarize] → Output
-```
+![Pipeline How It Works](images/pipeline-how-it-works.svg)
 
 #### Components
 
@@ -185,12 +176,7 @@ Anthropic's Prompt Chaining, LangChain LCEL, Google ADK SequentialAgent, Azure L
 
 Classifies incoming queries and routes them to specialized handlers with tailored prompts, tools, and configurations.
 
-```
-Query → [Router/Classifier] → Handler A (general)
-                             → Handler B (refunds)
-                             → Handler C (tech support)
-                             → Handler D (escalation)
-```
+![Router How It Works](images/router-how-it-works.svg)
 
 #### Routing Approaches
 
@@ -230,24 +216,20 @@ Query → [Router/Classifier] → Handler A (general)
 Executes multiple LLM tasks simultaneously, then aggregates. Four sub-patterns:
 
 **Sectioning** -- independent subtasks in parallel for speed:
-```
-Input → [Analysis] + [Safety check] + [Sentiment] → Aggregate → Output
-```
+
+![Parallelization: Sectioning](images/parallelization-sectioning.svg)
 
 **Voting** -- same task N times, majority wins:
-```
-Input → [LLM v1] + [LLM v2] + [LLM v3] → Vote → Output
-```
+
+![Parallelization: Voting](images/parallelization-voting.svg)
 
 **Scatter-Gather** -- coordinated distribution with aggregation:
-```
-Query → [Source A] + [Source B] + [Source C] → Synthesize → Output
-```
+
+![Parallelization: Scatter-Gather](images/parallelization-scatter-gather.svg)
 
 **Map-Reduce** -- same operation on many items, then reduce:
-```
-[Doc1→Summary1] + [Doc2→Summary2] + ... + [DocN→SummaryN] → Synthesize → Final
-```
+
+![Parallelization: Map-Reduce](images/parallelization-map-reduce.svg)
 
 #### When to Use
 
@@ -272,17 +254,7 @@ Query → [Source A] + [Source B] + [Source C] → Synthesize → Output
 
 One LLM generates, another evaluates, in iterative cycles until quality threshold met.
 
-```
-Request → [Generator] → draft_v1
-                ↓
-         [Evaluator] → {score: 0.6, feedback: "Missing X"}
-                ↓
-         [Generator + feedback] → draft_v2
-                ↓
-         [Evaluator] → {score: 0.95, verdict: "PASS"}
-                ↓
-         Return draft_v2
-```
+![Evaluator-Optimizer Data Flow](images/evaluator-data-flow.svg)
 
 #### Two Key Indicators (Anthropic)
 
@@ -318,15 +290,7 @@ Request → [Generator] → draft_v1
 
 Leverages the LLM's native function calling to interact with external systems via typed tool schemas.
 
-```
-Query + Tool Schemas → [LLM decides: respond OR call tool(s)]
-                                         ↓
-                               [Executor validates & runs]
-                                         ↓
-                               [Results injected back]
-                                         ↓
-                               [LLM responds or calls more tools]
-```
+![Tool-Use Data Flow](images/tool-use-data-flow.svg)
 
 #### Key Differences: OpenAI vs. Anthropic
 
@@ -365,15 +329,7 @@ Query + Tool Schemas → [LLM decides: respond OR call tool(s)]
 
 The foundational agentic pattern -- interleaves reasoning traces (Thought) with actions (tool calls) in a loop.
 
-```
-Query → [Thought: "I need to search for X"]
-      → [Action: search("X")]
-      → [Observation: "Results show Y"]
-      → [Thought: "Now I need to calculate Z"]
-      → [Action: calculate("Z")]
-      → [Observation: "Result is 42"]
-      → [Final Answer: "The answer is 42"]
-```
+![ReAct Data Flow](images/react-data-flow.svg)
 
 #### Components
 
@@ -414,13 +370,7 @@ Query → [Thought: "I need to search for X"]
 
 Separates planning from execution -- LLM generates a multi-step plan, then executes each step.
 
-```
-Objective → [Planner: decompose into steps]
-           → [Execute Step 1] → result_1
-           → [Execute Step 2 (using result_1)] → result_2
-           → [Optional: Replan based on results]
-           → [Final synthesis]
-```
+![Planning Data Flow](images/planning-data-flow.svg)
 
 #### Planning Approaches
 
@@ -459,14 +409,7 @@ Plan-then-Execute locks in control flow **before** ingesting external data throu
 
 Agent generates output, then explicitly critiques and revises it in iterative loops.
 
-```
-Query → [Generate v1]
-      → [Critique: "Missing X, unclear Y"]
-      → [Store critique in episodic memory]
-      → [Generate v2 using critique]
-      → [Critique: "PASS"]
-      → Return v2
-```
+![Reflection Data Flow](images/reflection-data-flow.svg)
 
 #### Variants
 
@@ -502,13 +445,7 @@ Query → [Generate v1]
 
 Goes beyond static RAG by embedding autonomous agents into the retrieval pipeline -- dynamically decides what/where/how to retrieve.
 
-```
-Query → [Plan retrieval strategy]
-      → [Retrieve from selected sources]
-      → [Evaluate relevance]
-      → [Below threshold? → Refine query → Re-retrieve]
-      → [Synthesize answer from validated context]
-```
+![RAG How It Works](images/rag-how-it-works.svg)
 
 #### RAG Agent Taxonomy
 
@@ -539,13 +476,7 @@ Query → [Plan retrieval strategy]
 
 Central orchestrator dynamically decomposes tasks and delegates to worker LLMs that execute in parallel.
 
-```
-Complex Task → [Orchestrator: analyze & decompose]
-             → [Worker 1] + [Worker 2] + [Worker 3] (parallel)
-             → [Orchestrator: synthesize results]
-             → [Optional: spawn more workers]
-             → Final Output
-```
+![Orchestrator-Worker Data Flow](images/orchestrator-data-flow.svg)
 
 #### Anthropic's Production Implementation
 
@@ -576,24 +507,16 @@ Complex Task → [Orchestrator: analyze & decompose]
 #### Three Primary Topologies
 
 **Supervisor** -- central coordinator delegates to specialists:
-```
-User → [Supervisor] → [Billing Agent] + [Tech Agent] → [Supervisor synthesizes] → Response
-```
+
+![Supervisor Architecture](images/multi-agent-supervisor.svg)
 
 **Peer-to-Peer / Swarm** -- agents hand off directly based on context:
-```
-[Agent A] ←handoff→ [Agent B] ←handoff→ [Agent C]
-                  Shared State
-```
+
+![Peer-to-Peer / Swarm Architecture](images/multi-agent-peer-to-peer.svg)
 
 **Hierarchical** -- tiered organization with sub-teams:
-```
-              [Top Supervisor]
-              /              \
-    [Research Lead]    [Writing Lead]
-    /          \        /          \
-[Web Agent] [DB Agent] [Draft] [Edit]
-```
+
+![Hierarchical Architecture](images/multi-agent-hierarchical.svg)
 
 #### Communication Models
 
@@ -631,15 +554,7 @@ User → [Supervisor] → [Billing Agent] + [Tech Agent] → [Supervisor synthes
 
 Establishes explicit boundaries between agent decisions and execution, with risk-tiered approval policies.
 
-```
-Agent → [Policy Check: is this risky?]
-      → Low risk → Execute automatically
-      → High risk → [Create approval request]
-                   → [Human reviews]
-                   → APPROVE → Execute
-                   → REVISE → Agent refines → Resubmit
-                   → REJECT → Halt, safe fallback
-```
+![Human-in-the-Loop Data Flow](images/hitl-data-flow.svg)
 
 #### Risk Tiering
 
@@ -702,11 +617,7 @@ Agent → [Policy Check: is this risky?]
 
 Write-execute-debug loop: generates code, runs it in a sandbox, analyzes failures, and iterates.
 
-```
-Task → [Plan] → [Write code_v1] → [Run tests]
-     → Failures? → [Analyze errors] → [Write code_v2] → [Run tests]
-     → All pass? → [Verify against acceptance criteria] → Done
-```
+![Code Generation Data Flow](images/codegen-data-flow.svg)
 
 #### Agent-Computer Interface (ACI)
 
@@ -736,16 +647,7 @@ Devin, SWE-Agent, Claude Code, GitHub Copilot Workspace, Cursor, OpenHands
 
 Self-directed task decomposition, execution, and prioritization with minimal human intervention.
 
-```
-High-Level Objective
-  → [Create initial task list]
-  → [Prioritize tasks]
-  → [Execute highest-priority task]
-  → [Store results in vector memory]
-  → [Generate new tasks from results]
-  → [Reprioritize]
-  → Repeat until objective met or budget exhausted
-```
+![Autonomous Agent How It Works](images/autonomous-how-it-works.svg)
 
 #### Evolution
 
@@ -790,18 +692,7 @@ Traditional monitoring tracks logs, error rates, and latency. Agent observabilit
 
 ### Langfuse Trace Architecture
 
-```
-Session (optional -- groups conversations)
-  └── Trace (one per agent execution)
-        ├── Span: "planning-phase"
-        │     └── Generation: "plan-llm-call" (model, tokens, cost)
-        ├── Span: "tool-execution"
-        │     ├── Generation: "tool-selection-llm" (model, tokens, cost)
-        │     ├── Span: "tool:search" (input args, output result)
-        │     └── Generation: "process-result-llm" (model, tokens, cost)
-        └── Span: "synthesis"
-              └── Generation: "final-response" (model, tokens, cost)
-```
+![Observability Trace Structure](images/observability-trace-structure.svg)
 
 ### Three Evaluation Strategies
 
@@ -904,9 +795,8 @@ Each lab is designed as a standalone exercise that can be implemented in this pr
 **Architecture:** Sequential chain with gates
 
 **What you'll build:**
-```
-Raw text → [Stage 1: Extract entities] → gate → [Stage 2: Classify] → gate → [Stage 3: Summarize] → Output
-```
+
+![Pipeline How It Works](images/pipeline-how-it-works.svg)
 
 **Script:** `scripts/08_pipeline_chain.py`
 
@@ -964,11 +854,8 @@ def pipeline(raw_text):
 **Architecture:** LLM-based router with 3 handlers
 
 **What you'll build:**
-```
-Query → [Router: classify intent] → "general" | "technical" | "billing"
-                                   → [Handler for intent]
-                                   → Response
-```
+
+![Router How It Works](images/router-how-it-works.svg)
 
 **Script:** `scripts/09_router.py`
 
@@ -1020,10 +907,10 @@ def handle_query(query):
 **Architecture:** Sectioning (3 parallel analyzers) + Voting (3 independent classifiers)
 
 **What you'll build:**
-```
-Article → [Sentiment analysis] + [Topic extraction] + [Readability score] → Aggregate
-Article → [Classifier A] + [Classifier B] + [Classifier C] → Majority vote
-```
+
+![Parallelization: Sectioning](images/parallelization-sectioning.svg)
+
+![Parallelization: Voting](images/parallelization-voting.svg)
 
 **Script:** `scripts/10_parallelization.py`
 
@@ -1056,12 +943,8 @@ ThreadingInstrumentor().instrument()
 **Architecture:** Generator + Evaluator with structured rubric
 
 **What you'll build:**
-```
-Question → [Generator: draft answer]
-         → [Evaluator: score on accuracy, completeness, clarity]
-         → Score < 0.8? → [Generator: revise with feedback]
-         → Score >= 0.8? → Return answer
-```
+
+![Evaluator-Optimizer Data Flow](images/evaluator-data-flow.svg)
 
 **Script:** `scripts/11_evaluator_optimizer.py`
 
@@ -1108,9 +991,8 @@ def eval_opt_loop(question, max_iterations=3):
 **Architecture:** LLM with function calling + tool executor
 
 **What you'll build:**
-```
-Query → [LLM: decide which tool(s)] → [Execute tool(s)] → [LLM: respond with results]
-```
+
+![Tool-Use Data Flow](images/tool-use-data-flow.svg)
 
 **Script:** `scripts/12_tool_use_agent.py`
 
@@ -1150,9 +1032,8 @@ def execute_tool(tool_name, tool_args):
 **Architecture:** ReAct loop with scratchpad
 
 **What you'll build:**
-```
-Query → [Thought → Action → Observation] × N → Final Answer
-```
+
+![ReAct How It Works](images/react-how-it-works.svg)
 
 **Script:** `scripts/13_react_agent.py`
 
@@ -1181,13 +1062,8 @@ Query → [Thought → Action → Observation] × N → Final Answer
 **Architecture:** Planner LLM → Task queue → Executor
 
 **What you'll build:**
-```
-Objective → [Planner: create 3-5 step plan]
-           → [Execute step 1] → result
-           → [Execute step 2] → result
-           → [Optional: replan]
-           → [Synthesize]
-```
+
+![Planning Data Flow](images/planning-data-flow.svg)
 
 **Script:** `scripts/14_planning_agent.py`
 
@@ -1214,14 +1090,8 @@ Objective → [Planner: create 3-5 step plan]
 **Architecture:** Generate → Critique → Revise loop with episodic memory
 
 **What you'll build:**
-```
-Coding task → [Generate code v1]
-            → [Critique: "Missing error handling, no docstring"]
-            → [Store critique in memory]
-            → [Generate code v2 using critique]
-            → [Critique: "PASS"]
-            → Return code v2
-```
+
+![Reflection Data Flow](images/reflection-data-flow.svg)
 
 **Script:** `scripts/15_reflection_agent.py`
 
@@ -1248,11 +1118,8 @@ Coding task → [Generate code v1]
 **Architecture:** Retrieve → Evaluate → Refine → Synthesize
 
 **What you'll build:**
-```
-Question → [Retrieve docs] → [Score relevance]
-         → Below threshold? → [Refine query] → [Re-retrieve]
-         → [Synthesize answer from validated docs]
-```
+
+![Corrective RAG Data Flow](images/rag-corrective-data-flow.svg)
 
 **Script:** `scripts/16_rag_agent.py`
 
@@ -1281,11 +1148,8 @@ Question → [Retrieve docs] → [Score relevance]
 **Architecture:** Orchestrator → N parallel workers → Synthesis
 
 **What you'll build:**
-```
-Research question → [Orchestrator: decompose into 3 sub-questions]
-                  → [Worker 1] + [Worker 2] + [Worker 3] (parallel)
-                  → [Orchestrator: synthesize into comprehensive answer]
-```
+
+![Orchestrator-Worker Data Flow](images/orchestrator-data-flow.svg)
 
 **Script:** `scripts/17_orchestrator_worker.py`
 
@@ -1313,12 +1177,8 @@ Research question → [Orchestrator: decompose into 3 sub-questions]
 **Architecture:** Supervisor → Specialist A (research) + Specialist B (writing)
 
 **What you'll build:**
-```
-Request → [Supervisor: analyze + delegate]
-        → [Research Agent: gather information]
-        → [Writing Agent: create content using research]
-        → [Supervisor: review + finalize]
-```
+
+![Supervisor Architecture](images/multi-agent-supervisor.svg)
 
 **Script:** `scripts/18_multi_agent_supervisor.py`
 
@@ -1346,13 +1206,8 @@ Request → [Supervisor: analyze + delegate]
 **Architecture:** Agent → Policy check → Auto-execute or Human approval
 
 **What you'll build:**
-```
-Action request → [Risk classifier: low/medium/high]
-               → Low: execute immediately
-               → High: pause, show approval request, wait for input
-               → User approves/rejects
-               → Execute or abort
-```
+
+![Human-in-the-Loop Data Flow](images/hitl-data-flow.svg)
 
 **Script:** `scripts/19_human_in_the_loop.py`
 
@@ -1380,13 +1235,8 @@ Action request → [Risk classifier: low/medium/high]
 **Architecture:** Agent + working memory (context) + long-term memory (JSON store)
 
 **What you'll build:**
-```
-Query → [Retrieve relevant memories]
-      → [Augment context with memories]
-      → [LLM processes augmented context]
-      → [Store new memories from interaction]
-      → Response
-```
+
+![Memory Data Flow](images/memory-data-flow.svg)
 
 **Script:** `scripts/20_agent_with_memory.py`
 
@@ -1414,12 +1264,8 @@ Query → [Retrieve relevant memories]
 **Architecture:** Plan → Write → Test → Debug → Repeat
 
 **What you'll build:**
-```
-Task: "Write a function that..." → [Plan approach]
-  → [Generate code v1] → [Run tests] → Fail
-  → [Analyze error] → [Generate code v2] → [Run tests] → Pass
-  → Return code
-```
+
+![Code Generation Data Flow](images/codegen-data-flow.svg)
 
 **Script:** `scripts/21_code_gen_agent.py`
 
@@ -1447,11 +1293,8 @@ Task: "Write a function that..." → [Plan approach]
 **Architecture:** Task creation → Execution → Prioritization loop
 
 **What you'll build:**
-```
-Objective → [Create tasks] → [Prioritize] → [Execute top task]
-          → [Generate new tasks from result] → [Reprioritize]
-          → Repeat (max 5 iterations, budget limit)
-```
+
+![Autonomous Agent Data Flow](images/autonomous-data-flow.svg)
 
 **Script:** `scripts/22_autonomous_agent.py`
 
@@ -1501,38 +1344,11 @@ Objective → [Create tasks] → [Prioritize] → [Execute top task]
 
 ### Decision Tree
 
-```
-Is the task decomposition known in advance?
-├── YES: Can steps run independently?
-│   ├── YES → Parallelization (3.3)
-│   └── NO → Pipeline (3.1)
-└── NO: Does it require external tools?
-    ├── NO: Does it need iterative improvement?
-    │   ├── YES → Eval-Optimizer (3.4) or Reflection (3.8)
-    │   └── NO → Router (3.2) if categorizable, else single LLM call
-    └── YES: How complex is the reasoning?
-        ├── Simple (1-2 tool calls) → Tool-Use Agent (3.5)
-        ├── Moderate (multi-step) → ReAct Agent (3.6)
-        ├── Complex (needs strategy) → Planning Agent (3.7)
-        └── Very complex (multiple domains) → Multi-Agent (3.11) or Orchestrator-Worker (3.10)
-```
+![Architecture Selection Decision Tree](images/report-decision-tree.svg)
 
 ### Complexity vs. Capability Trade-off
 
-```
-Capability ↑
-           |                                          * Autonomous (3.15)
-           |                                    * Multi-Agent (3.11)
-           |                              * Orchestrator-Worker (3.10)
-           |                         * Planning (3.7)    * Code Gen (3.14)
-           |                    * ReAct (3.6)  * RAG Agent (3.9)
-           |               * Reflection (3.8)
-           |          * Tool-Use (3.5)  * Eval-Opt (3.4)
-           |     * Parallel (3.3)
-           |  * Router (3.2)
-           | * Pipeline (3.1)
-           +--------------------------------------------------→ Complexity
-```
+![Complexity vs. Capability](images/report-complexity-vs-capability.svg)
 
 ---
 

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="rcsGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="30%" stop-color="#2563EB"/>
+      <stop offset="60%" stop-color="#7C3AED"/>
+      <stop offset="85%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <linearGradient id="rcsBarBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ECFDF5"/>
+      <stop offset="30%" stop-color="#EFF6FF"/>
+      <stop offset="60%" stop-color="#F5F3FF"/>
+      <stop offset="85%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#FEF2F2"/>
+    </linearGradient>
+    <filter id="rcsShadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">The Complexity Spectrum</text>
+
+  <!-- Endpoint labels -->
+  <text x="40" y="56" font-size="11" font-weight="600" fill="#059669">Simpler / More predictable</text>
+  <text x="860" y="56" text-anchor="end" font-size="11" font-weight="600" fill="#DC2626">More complex / More autonomous</text>
+
+  <!-- Gradient bar -->
+  <rect x="40" y="65" width="820" height="14" rx="7" fill="url(#rcsBarBg)" stroke="#D1D5DB" stroke-width="1"/>
+  <rect x="40" y="65" width="820" height="14" rx="7" fill="url(#rcsGrad)" opacity="0.35"/>
+
+  <!-- Tick marks and architecture labels -->
+  <!-- Pipeline -->
+  <line x1="70" y1="65" x2="70" y2="79" stroke="#059669" stroke-width="2"/>
+  <rect x="30" y="90" width="80" height="44" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="70" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Pipeline</text>
+  <text x="70" y="125" text-anchor="middle" font-size="9" fill="#059669">Fixed flow</text>
+
+  <!-- Router -->
+  <line x1="170" y1="65" x2="170" y2="79" stroke="#059669" stroke-width="2"/>
+  <rect x="130" y="90" width="80" height="44" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="170" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Router</text>
+  <text x="170" y="125" text-anchor="middle" font-size="9" fill="#059669">Static routing</text>
+
+  <!-- Parallel -->
+  <line x1="270" y1="65" x2="270" y2="79" stroke="#2563EB" stroke-width="2"/>
+  <rect x="230" y="90" width="80" height="44" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="270" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Parallel</text>
+  <text x="270" y="125" text-anchor="middle" font-size="9" fill="#2563EB">Fixed fan-out</text>
+
+  <!-- Eval-Optimizer -->
+  <line x1="370" y1="65" x2="370" y2="79" stroke="#2563EB" stroke-width="2"/>
+  <rect x="325" y="90" width="90" height="44" rx="7" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="370" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Eval-Opt</text>
+  <text x="370" y="125" text-anchor="middle" font-size="9" fill="#2563EB">Fixed loop</text>
+
+  <!-- Tool-Use -->
+  <line x1="470" y1="65" x2="470" y2="79" stroke="#7C3AED" stroke-width="2"/>
+  <rect x="427" y="90" width="86" height="44" rx="7" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="470" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Tool-Use</text>
+  <text x="470" y="125" text-anchor="middle" font-size="9" fill="#7C3AED">Dynamic tools</text>
+
+  <!-- ReAct -->
+  <line x1="560" y1="65" x2="560" y2="79" stroke="#7C3AED" stroke-width="2"/>
+  <rect x="520" y="90" width="80" height="44" rx="7" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="560" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">ReAct</text>
+  <text x="560" y="125" text-anchor="middle" font-size="9" fill="#7C3AED">Dynamic reasoning</text>
+
+  <!-- Planning -->
+  <line x1="650" y1="65" x2="650" y2="79" stroke="#D97706" stroke-width="2"/>
+  <rect x="608" y="90" width="84" height="44" rx="7" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="650" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Planning</text>
+  <text x="650" y="125" text-anchor="middle" font-size="9" fill="#D97706">Dynamic planning</text>
+
+  <!-- Multi-Agent -->
+  <line x1="745" y1="65" x2="745" y2="79" stroke="#DC2626" stroke-width="2"/>
+  <rect x="697" y="90" width="96" height="44" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#rcsShadow)"/>
+  <text x="745" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#991B1B">Multi-Agent</text>
+  <text x="745" y="125" text-anchor="middle" font-size="9" fill="#DC2626">Dynamic coordination</text>
+
+  <!-- Autonomous -->
+  <line x1="840" y1="65" x2="840" y2="79" stroke="#DC2626" stroke-width="2"/>
+  <rect x="795" y="90" width="90" height="44" rx="7" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2" filter="url(#rcsShadow)"/>
+  <text x="840" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#7F1D1D">Autonomous</text>
+  <text x="840" y="125" text-anchor="middle" font-size="9" fill="#B91C1C">Dynamic everything</text>
+
+  <!-- Arrows connecting boxes -->
+  <line x1="110" y1="112" x2="130" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="210" y1="112" x2="230" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="310" y1="112" x2="325" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="415" y1="112" x2="427" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="513" y1="112" x2="520" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="600" y1="112" x2="608" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="692" y1="112" x2="697" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+  <line x1="793" y1="112" x2="795" y2="112" stroke="#D1D5DB" stroke-width="1.5" marker-end="url(#rcsArrow)"/>
+
+  <defs>
+    <marker id="rcsArrow" markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+      <polygon points="0,0 6,2 0,4" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Divider line -->
+  <line x1="40" y1="155" x2="860" y2="155" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="6,4"/>
+
+  <!-- Control type legend -->
+  <text x="450" y="178" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Control Type Progression</text>
+
+  <!-- Legend items -->
+  <rect x="80" y="192" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="98" y="203" font-size="10" fill="#374151">Developer-defined control flow</text>
+
+  <rect x="310" y="192" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="328" y="203" font-size="10" fill="#374151">Structured iteration loops</text>
+
+  <rect x="510" y="192" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="528" y="203" font-size="10" fill="#374151">Model-directed execution</text>
+
+  <rect x="710" y="192" width="12" height="12" rx="3" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="728" y="203" font-size="10" fill="#374151">Full model autonomy</text>
+
+  <!-- Subtitle -->
+  <text x="450" y="240" text-anchor="middle" font-size="10" fill="#6B7280">Each architecture adds one more degree of freedom for the LLM to control</text>
+</svg>
