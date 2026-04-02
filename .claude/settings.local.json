@@ -120,7 +120,14 @@
       "WebFetch(domain:blog.agentailor.com)",
       "WebFetch(domain:ai.pydantic.dev)",
       "Bash(grep:*)",
-      "Bash(ls -1 prompts/lab*.txt)"
+      "Bash(ls -1 prompts/lab*.txt)",
+      "Bash(]*[├└│─═║╔╗╚╝→]\" /d/Documents/PycharmProjects/langfuse-hello-world-v1/README.md /d/Documents/PycharmProjects/langfuse-hello-world-v1/docs/*.md)",
+      "Bash(find .:*)",
+      "Bash(python3:*)",
+      "Bash(ls:*)",
+      "Bash(xargs -I{} basename {})",
+      "Bash(xargs -I {} basename {})",
+      "Bash(uv lock:*)"
     ]
   }
 }

@@ -13,7 +13,7 @@ All lab scripts share a common module (`labs/_lab_common.py`) that provides mode
 | Framework | Version | Role | Langfuse Integration |
 |-----------|---------|------|---------------------|
 | Pydantic AI | 1.76+ | Primary (most labs) | OpenTelemetry-native via `Agent.instrument_all()` |
-| LangGraph | 0.6+ | Stateful graph patterns | Raw LLM calls via `traced_llm_call` + `@observe` |
+| LangGraph | 1.1+ | Stateful graph patterns | Raw LLM calls via `traced_llm_call` + `@observe` |
 | smolagents | 1.22+ | Agent-native patterns | OpenTelemetry-native via `SmolagentsInstrumentor` |
 
 ### Prerequisites
@@ -22,6 +22,143 @@ All lab scripts share a common module (`labs/_lab_common.py`) that provides mode
 - Docker stack running (`docker compose up -d`) for Langfuse server
 - Dependencies installed (`uv sync`)
 - A valid `.env` file with your LLM provider credentials and Langfuse keys
+
+## Configuring Langfuse with Each Framework
+
+Each framework integrates with Langfuse differently. The shared module `labs/_lab_common.py` handles all of this automatically, but understanding the integration patterns helps when building your own applications.
+
+### Pydantic AI + Langfuse
+
+Pydantic AI is OpenTelemetry-native. Langfuse's SDK v4 is also OTEL-native, so they work together seamlessly. The key pieces:
+
+```python
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.ollama import OllamaProvider
+from langfuse import get_client, observe, propagate_attributes
+
+langfuse = get_client()  # reads LANGFUSE_* env vars
+
+# 1. Configure the model for your provider
+model = OpenAIChatModel("qwen3.5:4b", provider=OllamaProvider())
+
+# 2. Create an agent with a system prompt
+agent = Agent(model, system_prompt="You are a helpful assistant.")
+
+# 3. Wrap calls with @observe for custom trace hierarchy
+@observe(name="my-pipeline")
+def run(query: str) -> str:
+    # propagate_attributes sets tags/metadata on the trace
+    result = agent.run_sync(query, model_settings={"max_tokens": 2048})
+    # Score the trace
+    langfuse.create_score(
+        trace_id=langfuse.get_current_trace_id(),
+        name="quality", value=0.9, data_type="NUMERIC"
+    )
+    return result.output
+
+# 4. Run with context attributes
+with propagate_attributes(tags=["my-app"], user_id="alice"):
+    answer = run("What is Python?")
+langfuse.flush()
+```
+
+**Key points:**
+- `OllamaProvider()` uses the OpenAI-compatible endpoint — set `max_tokens=2048+` to handle thinking models
+- `@observe` creates parent spans; Pydantic AI auto-traces agent internals via OTEL
+- Use `propagate_attributes()` at the call site for tags, user_id, session_id
+
+### LangGraph + Langfuse
+
+LangGraph uses `langchain-core` but the lab scripts avoid `langchain-openai` by making LLM calls through the project's existing `llm_client.py`. Langfuse integration is manual via `@observe` and `traced_llm_call`:
+
+```python
+from langgraph.graph import StateGraph, START, END
+from typing import TypedDict
+from langfuse import get_client, observe
+from labs._lab_common import traced_llm_call
+
+langfuse = get_client()
+
+class MyState(TypedDict):
+    query: str
+    answer: str
+
+# 1. Each graph node is an @observe-decorated function
+@observe(name="generate-answer")
+def generate(state: MyState) -> dict:
+    # traced_llm_call logs input/output/model/tokens to Langfuse automatically
+    content = traced_llm_call([
+        {"role": "system", "content": "You are helpful."},
+        {"role": "user", "content": state["query"]},
+    ])
+    return {"answer": content}
+
+# 2. Build the graph
+graph = StateGraph(MyState)
+graph.add_node("generate", generate)
+graph.add_edge(START, "generate")
+graph.add_edge("generate", END)
+app = graph.compile()
+
+# 3. Wrap invocation with @observe for the root trace
+@observe(name="my-graph")
+def run(query: str) -> str:
+    result = app.invoke({"query": query, "answer": ""})
+    return result["answer"]
+```
+
+**Key points:**
+- No `langchain-openai` needed — `traced_llm_call()` handles LLM calls with full Langfuse generation tracking
+- Each `@observe`-decorated node becomes a child span in the Langfuse trace
+- LangGraph features (conditional edges, cycles, fan-out) are all compatible with this approach
+- `call_llm()` is the non-traced variant for when you only need the content
+
+### smolagents + Langfuse
+
+smolagents is OTEL-native. Tools are functions decorated with `@tool`, and the `ToolCallingAgent` orchestrates them:
+
+```python
+from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+from langfuse import get_client, observe
+from labs._lab_common import traced_llm_call
+
+langfuse = get_client()
+
+# 1. Configure model for Ollama
+model = OpenAIServerModel(
+    model_id="qwen3.5:4b",
+    api_base="http://localhost:11434/v1",
+    api_key="ollama",
+)
+
+# 2. Define tools with proper docstring format (Args: section required!)
+@tool
+def search(query: str) -> str:
+    """Search for information about a topic.
+
+    Args:
+        query: The search term.
+    """
+    return "Search result for: " + query
+
+# 3. Create agent
+agent = ToolCallingAgent(tools=[search], model=model, max_steps=6)
+
+# 4. Wrap with @observe for Langfuse tracing
+@observe(name="my-agent")
+def run(query: str) -> str:
+    result = agent.run(query)
+    return str(result)
+```
+
+**Key points:**
+- `@tool` docstrings **must** include an `Args:` section or agent creation fails with `TypeError`
+- smolagents auto-traces via OTEL; `@observe` adds your own parent spans on top
+- Use `traced_llm_call()` inside tools when you need a sub-LLM-call (e.g., for verification)
+- `agent.step_log` gives post-run access to tool calls, steps, and reasoning
+
+---
 
 ## Running the Labs
 
