@@ -27,14 +27,7 @@
 
 Langfuse organizes application data into three hierarchical levels:
 
-```
-Sessions (optional)
-  └── Traces (one per request/operation)
-        └── Observations (nested steps within a trace)
-              ├── Spans (generic operations, non-LLM work)
-              ├── Generations (LLM calls with model/token/cost tracking)
-              └── Events (point-in-time markers)
-```
+![Langfuse Data Model Hierarchy](images/langfuse-data-model-hierarchy.svg)
 
 **Key relationships:**
 - One session contains many traces (1:n)

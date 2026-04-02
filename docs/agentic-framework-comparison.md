@@ -829,31 +829,7 @@ Langfuse adds ~15% overhead to execution time -- a reasonable trade-off for the 
 
 ### Decision Tree for Choosing a Framework per Lab
 
-```
-Is the lab about understanding "what is an agent?" (fundamentals)
-├── YES → smolagents (read the source, build in 10 lines)
-│
-Is the lab about a specific workflow pattern (chaining, routing, parallelization, eval-opt)?
-├── YES → Pydantic AI (pattern is visible as plain Python, type-safe, validated)
-│
-Is the lab about ReAct, planning, or complex stateful loops?
-├── YES → LangGraph (graph makes the loop structure visible, checkpointing for debugging)
-│
-Is the lab about multi-agent systems (supervisor, peer-to-peer)?
-├── YES → LangGraph (supervisor) or Pydantic AI (delegation) -- use both to compare approaches
-│
-Is the lab about handoffs between specialized agents?
-├── YES → OpenAI Agents SDK (handoff is the cleanest here)
-│
-Is the lab about tool use patterns?
-├── YES → Pydantic AI (type-safe tools with RunContext) or OpenAI Agents SDK (@function_tool)
-│
-Is the lab about RAG agent patterns?
-├── YES → LlamaIndex Workflows (purpose-built for this)
-│
-Is the lab about AWS/Bedrock integration?
-├── YES → Strands Agents SDK (native Bedrock + excellent Langfuse integration)
-```
+![Decision Tree for Choosing a Framework per Lab](images/framework-lab-decision-tree.svg)
 
 ### Lab-to-Framework Mapping
 

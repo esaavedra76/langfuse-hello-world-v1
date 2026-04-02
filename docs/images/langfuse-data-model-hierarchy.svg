@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shDM" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrDM" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="320" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">Langfuse Data Model Hierarchy</text>
+  <text x="320" y="46" text-anchor="middle" font-size="11" fill="#6B7280">Traces, observations, and their nesting relationships</text>
+
+  <!-- Sessions -->
+  <rect x="200" y="62" width="240" height="42" rx="10" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shDM)"/>
+  <text x="320" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">Sessions</text>
+  <text x="320" y="96" text-anchor="middle" font-size="9" fill="#6B7280">(optional grouping)</text>
+
+  <!-- Connector: Sessions → Traces -->
+  <path d="M320,104 L320,128" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrDM)"/>
+  <text x="335" y="120" font-size="8" fill="#9CA3AF">1 : n</text>
+
+  <!-- Traces -->
+  <rect x="180" y="132" width="280" height="42" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shDM)"/>
+  <text x="320" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Traces</text>
+  <text x="320" y="166" text-anchor="middle" font-size="9" fill="#6B7280">One per request / operation</text>
+
+  <!-- Connector: Traces → Observations -->
+  <path d="M320,174 L320,198" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrDM)"/>
+  <text x="335" y="190" font-size="8" fill="#9CA3AF">1 : n</text>
+
+  <!-- Observations container -->
+  <rect x="60" y="202" width="520" height="110" rx="12" fill="#FAFAFA" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="6,4"/>
+  <text x="320" y="222" text-anchor="middle" font-size="11" font-weight="600" fill="#374151">Observations (nested tree structure)</text>
+
+  <!-- Spans -->
+  <rect x="80" y="236" width="150" height="60" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shDM)"/>
+  <text x="155" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Spans</text>
+  <text x="155" y="274" text-anchor="middle" font-size="8" fill="#6B7280">Generic operations</text>
+  <text x="155" y="286" text-anchor="middle" font-size="8" fill="#6B7280">Non-LLM work</text>
+
+  <!-- Generations -->
+  <rect x="245" y="236" width="150" height="60" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#shDM)"/>
+  <text x="320" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Generations</text>
+  <text x="320" y="274" text-anchor="middle" font-size="8" fill="#6B7280">LLM calls with model,</text>
+  <text x="320" y="286" text-anchor="middle" font-size="8" fill="#6B7280">token &amp; cost tracking</text>
+
+  <!-- Events -->
+  <rect x="410" y="236" width="150" height="60" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shDM)"/>
+  <text x="485" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#991B1B">Events</text>
+  <text x="485" y="274" text-anchor="middle" font-size="8" fill="#6B7280">Point-in-time markers</text>
+  <text x="485" y="286" text-anchor="middle" font-size="8" fill="#6B7280"> </text>
+
+  <!-- Legend / notes -->
+  <rect x="80" y="322" width="480" height="10" rx="3" fill="none"/>
+  <text x="320" y="332" text-anchor="middle" font-size="9" fill="#9CA3AF">Observations can nest within other observations, forming a tree within each trace</text>
+</svg>
