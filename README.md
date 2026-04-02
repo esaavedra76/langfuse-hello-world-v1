@@ -103,7 +103,7 @@ bash scripts/fix_clickhouse_events_tables.sh
 python scripts/00_setup.py
 ```
 
-This pulls the `qwen3.5:4b` model into Ollama and verifies both Langfuse and Ollama are ready.
+This pulls the `gemma4:e2b` model (or whichever `LLM_MODEL` is set in `.env`) into Ollama and verifies both Langfuse and Ollama are ready.
 
 ### 5. Run the Demos (in order)
 
@@ -371,16 +371,19 @@ Edit `LLM_MODEL` in `.env`. The `.env` file includes a full catalog of model opt
 
 ```env
 LLM_PROVIDER=ollama
-LLM_MODEL=qwen3.5:4b            # <-- change this line
+LLM_MODEL=gemma4:e2b            # <-- change this line
 
-# Ollama options (uncomment one):
-# LLM_MODEL=qwen3.5:4b          # 3.4 GB — default
-# LLM_MODEL=gemma4:e4b          # 9.6 GB — edge, 4B effective, 128K context
-# LLM_MODEL=gemma4:26b          # 18 GB  — MoE, recommended upgrade
-# LLM_MODEL=qwen2.5:0.5b        # 0.4 GB — smallest/fastest
+# Gemma 4 (Apache 2.0, multimodal, released April 2026):
+# LLM_MODEL=gemma4:e2b          # 7.2 GB — edge, 2.3B effective, 128K ctx (DEFAULT)
+# LLM_MODEL=gemma4:e4b          # 9.6 GB — edge, 4.5B effective, 128K ctx
+# LLM_MODEL=gemma4:26b          # 18 GB  — MoE 3.8B active, 256K ctx, BEST FOR LLM-AS-A-JUDGE
+# LLM_MODEL=gemma4:31b          # 20 GB  — dense, highest quality, 256K ctx
+# LLM_MODEL=qwen3.5:4b          # 3.4 GB — previous default, smallest thinking model
 ```
 
-For Ollama models, re-run `python scripts/00_setup.py` to pull the new model. See `.env.example` for the full list of options across all 4 providers (Ollama, Azure, Gemini, Bedrock).
+For Ollama models, re-run `python scripts/00_setup.py` to pull the new model. See `.env.example` for the full list across all 4 providers (Ollama, Azure, Gemini, Bedrock).
+
+**LLM-as-a-Judge recommendation:** Use `gemma4:26b` (18 GB) — it runs at MoE speed (only 3.8B active params) but benchmarks within 1-3% of the full 31B dense model on reasoning tasks. Its 256K context window and strong reasoning scores (GPQA Diamond 82.3%, MMLU Pro 82.6%) make it ideal for evaluation tasks.
 
 ---
 
@@ -391,7 +394,7 @@ All scripts (demos 01-07 and labs 01-07) auto-detect the LLM provider from two e
 ```env
 # Two variables control everything:
 LLM_PROVIDER=ollama              # ollama | azure | gcp | aws
-LLM_MODEL=qwen3.5:4b            # model name for the active provider
+LLM_MODEL=gemma4:e2b            # model name for the active provider
 ```
 
 Examples per provider:
@@ -399,7 +402,7 @@ Examples per provider:
 ```env
 # ── Ollama (default — works out of the box) ──
 LLM_PROVIDER=ollama
-LLM_MODEL=qwen3.5:4b            # or gemma4:26b, gemma4:e4b, llama3.2:3b
+LLM_MODEL=gemma4:e2b            # or gemma4:26b (judge), gemma4:e4b, gemma4:31b
 
 # ── Azure OpenAI ──
 LLM_PROVIDER=azure

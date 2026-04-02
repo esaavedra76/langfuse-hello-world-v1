@@ -131,7 +131,15 @@
       "Bash([ -f \"docs/images/$img\" ])",
       "Bash(find docs:*)",
       "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$f\" ])",
-      "Bash(uv remove:*)"
+      "Bash(uv remove:*)",
+      "WebFetch(domain:blog.google)",
+      "WebFetch(domain:ai.google.dev)",
+      "WebFetch(domain:deepmind.google)",
+      "WebFetch(domain:news.ycombinator.com)",
+      "WebFetch(domain:craftrigs.com)",
+      "WebFetch(domain:venturebeat.com)",
+      "WebFetch(domain:kaitchup.substack.com)",
+      "WebFetch(domain:the-decoder.com)"
     ]
   }
 }

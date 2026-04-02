@@ -184,7 +184,7 @@ tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 bullets(s, 0.8, 1.9, 5.8, 2.8, [
     "  from pydantic_ai.models.openai import OpenAIChatModel",
     "  from pydantic_ai.providers.ollama import OllamaProvider",
-    "  model = OpenAIChatModel('qwen3.5:4b',",
+    "  model = OpenAIChatModel('gemma4:e2b',",
     "      provider=OllamaProvider())",
     "",
     "  # Or use the shared helper:",

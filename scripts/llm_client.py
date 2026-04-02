@@ -195,7 +195,7 @@ class BedrockClient:
 # ---------------------------------------------------------------------------
 
 _DEFAULT_MODELS = {
-    "ollama": "qwen3.5:4b",
+    "ollama": "gemma4:e2b",
     "azure":  "gpt-4o",
     "gcp":    "gemini-2.5-flash",
     "aws":    "anthropic.claude-sonnet-4-5-20250929-v1:0",

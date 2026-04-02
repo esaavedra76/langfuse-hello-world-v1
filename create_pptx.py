@@ -349,7 +349,7 @@ add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern + Server-Side Evals",
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
              "SDK: store judge rubrics as versioned prompts, track via Linked Generations.\n"
              "Server-side: Settings > LLM Connections (OpenAI provider, http://ollama:11434/v1,\n"
-             "model: gemma4:26b or qwen3.5:4b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
+             "model: gemma4:26b or gemma4:e2b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking
@@ -465,7 +465,7 @@ add_card(slide, 0.8, 1.5, 5.2, 1.2, RGBColor(0x20, 0x30, 0x20))
 add_text_box(slide, 1.1, 1.55, 4.8, 0.4, ".env — the two key variables:", 16, GREEN, True)
 add_text_box(slide, 1.1, 1.95, 4.8, 0.6,
              "LLM_PROVIDER=ollama\n"
-             "LLM_MODEL=qwen3.5:4b", 16, WHITE)
+             "LLM_MODEL=gemma4:e2b", 16, WHITE)
 
 add_card(slide, 6.3, 1.5, 6.2, 1.2, RGBColor(0x20, 0x20, 0x35))
 add_text_box(slide, 6.5, 1.55, 5.8, 0.4, "Cloud extras:", 16, ACCENT_LIGHT, True)
@@ -477,10 +477,10 @@ add_text_box(slide, 6.5, 1.95, 5.8, 0.6,
 # Model catalog
 providers = [
     ("Ollama", "ollama", [
-        ("qwen3.5:4b", "3.4 GB, default"),
-        ("gemma4:26b", "18 GB, recommended"),
-        ("gemma4:e4b", "9.6 GB, edge"),
-        ("qwen2.5:0.5b", "0.4 GB, fastest"),
+        ("gemma4:e2b", "7.2 GB, default"),
+        ("gemma4:e4b", "9.6 GB, edge 4.5B"),
+        ("gemma4:26b", "18 GB, judge/eval"),
+        ("gemma4:31b", "20 GB, highest quality"),
     ], GREEN),
     ("Azure OpenAI", "azure", [
         ("gpt-4o", "Flagship multimodal"),
