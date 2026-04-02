@@ -16,3 +16,27 @@ Content-Type: application/json
     }
   ]
 }
+
+### AWS Bedrock Converse — Hello World
+# Requires AWS Signature V4 authentication.
+# Use the CLI instead:  aws bedrock-runtime converse --region {{AWS_REGION}} --model-id {{LLM_MODEL}} --messages '[{"role":"user","content":[{"text":"Explain how AI works in a few words"}]}]'
+POST https://bedrock-runtime.{{AWS_REGION}}.amazonaws.com/model/{{LLM_MODEL}}/converse
+Accept: application/json
+Content-Type: application/json
+
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "Explain how AI works in a few words"
+        }
+      ]
+    }
+  ],
+  "inferenceConfig": {
+    "maxTokens": 256,
+    "temperature": 0.7
+  }
+}

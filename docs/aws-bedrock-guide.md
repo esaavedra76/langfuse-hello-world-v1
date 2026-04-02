@@ -1,8 +1,8 @@
 # AWS Bedrock Guide
 
-This guide walks you through enabling Amazon Bedrock model access and connecting it to the Langfuse Hello World demo scripts.
+This guide walks you through enabling Amazon Bedrock foundation models and connecting them to the Langfuse Hello World demo scripts.
 
-> **Last verified:** March 2026 — AWS Management Console, Bedrock Converse API, Claude and Llama model families.
+> **Last verified:** April 2026 — AWS Management Console, Bedrock Converse API, Claude and Llama model families.
 
 ---
 
@@ -14,9 +14,9 @@ This guide walks you through enabling Amazon Bedrock model access and connecting
 
 ---
 
-## Step 1 — Enable Bedrock Model Access
+## Step 1 — Enable Foundation Models via the Model Catalog
 
-Amazon Bedrock requires you to explicitly request access to foundation models before using them.
+Amazon Bedrock requires you to explicitly request access to foundation models before using them. This is done through the **Model catalog** (the older "Model access" page has been retired).
 
 1. Sign in to the **AWS Management Console** at [console.aws.amazon.com](https://console.aws.amazon.com).
 2. In the search bar at the top, search for **Bedrock** and click **Amazon Bedrock**.
@@ -24,9 +24,8 @@ Amazon Bedrock requires you to explicitly request access to foundation models be
    - **US East (N. Virginia)** — `us-east-1` (broadest model support)
    - **US West (Oregon)** — `us-west-2`
    - **Europe (Frankfurt)** — `eu-central-1`
-4. In the **left sidebar**, scroll down to **Bedrock configurations** and click **Model access**.
-5. Click **Modify model access** (top-right).
-6. Select the models you want to use. Recommended for these demos:
+4. In the **left sidebar**, click **Model catalog** (under **Foundation models**).
+5. Browse or search for the model you want. Recommended for these demos:
 
 | Provider | Model | Model ID |
 |----------|-------|----------|
@@ -35,12 +34,13 @@ Amazon Bedrock requires you to explicitly request access to foundation models be
 | Anthropic | Claude 3.5 Sonnet v2 | `anthropic.claude-3-5-sonnet-20241022-v2:0` |
 | Meta | Llama 4 Scout | `meta.llama4-scout-17b-instruct-v1:0` |
 
-7. For **Anthropic** models, click **Submit use case details**:
+6. Click on a model name to open its detail page, then click **Request access** (or **Enable model**).
+7. For **Anthropic** models you will need to submit use-case details:
    - Fill in the brief form (company name, use case description).
    - Approval is typically **automatic and immediate** (under 1 minute).
 8. For **Meta** models, access is granted **automatically** after accepting the EULA.
-9. Click **Next**, then **Submit**.
-10. Wait for the **Access status** column to show **Access granted** (refresh the page if needed).
+9. Repeat for each model you want to enable.
+10. Verify the model shows **Access granted** on its detail page (refresh if needed).
 
 ---
 
@@ -211,7 +211,7 @@ Running all 8 demo scripts typically uses fewer than 10,000 tokens total, costin
 
 | Issue | Solution |
 |-------|----------|
-| `AccessDeniedException` | Model access not granted — go to Bedrock > Model access and request it |
+| `AccessDeniedException` | Model access not granted — go to Bedrock > Model catalog, find the model, and request access |
 | `NoCredentialProviders` | AWS credentials not configured — see Step 3 |
 | `ValidationException: model not found` | Check model ID spelling; ensure the model is available in your region |
 | `ThrottlingException` | Reduce request rate or request a quota increase in Service Quotas |

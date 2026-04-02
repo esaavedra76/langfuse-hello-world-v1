@@ -28,6 +28,10 @@ Langfuse is an open-source platform that provides all of this. This project teac
 
 This project is structured as a progressive tutorial. Each script builds on concepts from the previous one:
 
+<p align="center">
+  <img src="docs/images/readme-demo-flow.svg" alt="Learning path — 8 progressive demos" />
+</p>
+
 | # | Script | What It Teaches | Why It Matters |
 |---|--------|----------------|----------------|
 | 0 | `00_setup.py` | Pull the Ollama model, verify connectivity | Ensures your local stack is healthy before you start |
@@ -43,32 +47,9 @@ This project is structured as a progressive tutorial. Each script builds on conc
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Your Python Scripts                       │
-│   (langfuse SDK → OpenAI-compatible client → Ollama)        │
-└────────────┬────────────────────────────┬───────────────────┘
-             │ traces/scores              │ LLM calls
-             ▼                            ▼
-┌────────────────────┐          ┌──────────────────┐
-│   Langfuse Web     │          │     Ollama       │
-│   (port 3000)      │          │   (port 11434)   │
-│   UI + API         │          │   Local LLM      │
-└────────┬───────────┘          └──────────────────┘
-         │
-┌────────┴───────────┐
-│   Langfuse Worker  │
-│   (async events)   │
-└────────┬───────────┘
-         │
-    ┌────┴────┬──────────┬──────────┐
-    ▼         ▼          ▼          ▼
-┌────────┐ ┌──────┐ ┌────────┐ ┌───────┐
-│Postgres│ │Redis │ │Click-  │ │MinIO  │
-│  :5432 │ │:6380 │ │House   │ │(S3)   │
-│        │ │      │ │:8123   │ │:9090  │
-└────────┘ └──────┘ └────────┘ └───────┘
-```
+<p align="center">
+  <img src="docs/images/readme-architecture.svg" alt="Langfuse Hello World architecture" />
+</p>
 
 **Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked.
 
@@ -154,9 +135,10 @@ Open **http://localhost:3000** in your browser.
 This is the most important demo. Tracing is the backbone of LLM observability — every other feature (scores, evals, cost tracking) attaches to traces.
 
 You'll see 3 traces, each with nested spans:
-- **`qa-pipeline`** (root span) — the overall pipeline execution
-  - **`retrieve-context`** (child span) — simulates a RAG retrieval step
-  - **`generate-answer`** (generation) — the actual LLM call
+
+<p align="center">
+  <img src="docs/images/readme-trace-example.svg" alt="Trace structure example from Demo 01" />
+</p>
 
 **What to notice:**
 - Click a trace to see the **waterfall view** — this shows timing and hierarchy, just like browser DevTools for network requests
