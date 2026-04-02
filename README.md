@@ -548,6 +548,19 @@ Once the basics work, try adding:
 
 ---
 
+## Architecture & Research Documents
+
+- [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
+- [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams
+- [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks
+- [Langfuse Agentic Observability Research](docs/langfuse-agentic-observability-research.md) — Research on observability strategies for agentic systems
+
+## Cloud Provider Guides
+
+- [AWS Bedrock Guide](docs/aws-bedrock-guide.md) — Enable Bedrock models and connect to demo scripts
+- [Azure OpenAI Guide](docs/azure-openai-guide.md) — Set up Azure OpenAI Service
+- [GCP Gemini Guide](docs/gcp-gemini-guide.md) — Configure Google Gemini
+
 ## References
 
 - [Langfuse Docs](https://langfuse.com/docs)
