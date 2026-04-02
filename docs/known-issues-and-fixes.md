@@ -372,7 +372,7 @@ api.legacy.metrics_v1.daily(...)
 
 Note: The demo scripts in this project do not use these endpoints, so no action is needed.
 
-### 5j. Available methods quick reference (verified on SDK v4.0.4)
+### 5j. Available methods quick reference (verified on SDK v4.0.6)
 
 | Method | Purpose |
 |--------|---------|

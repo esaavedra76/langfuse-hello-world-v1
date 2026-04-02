@@ -128,7 +128,9 @@
       "Bash(xargs -I{} basename {})",
       "Bash(xargs -I {} basename {})",
       "Bash(uv lock:*)",
-      "Bash([ -f \"docs/images/$img\" ])"
+      "Bash([ -f \"docs/images/$img\" ])",
+      "Bash(find docs:*)",
+      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$f\" ])"
     ]
   }
 }
