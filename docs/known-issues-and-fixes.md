@@ -30,7 +30,7 @@ print(data["thinking"])   # "Thinking Process:\n1. Analyze..." (all tokens went 
 **The fix — use the native Ollama API with `think: false`:**
 ```python
 r = requests.post("http://localhost:11434/api/chat", json={
-    "model": "qwen3.5:4b",
+    "model": "gemma4:e2b",
     "messages": [{"role": "user", "content": "Say hello."}],
     "think": False,    # disables reasoning mode
     "stream": False,
@@ -45,7 +45,31 @@ print(r.json()["message"]["content"])  # "Hello!"
 - Custom Modelfile without `<think>` in the template — the `RENDERER qwen3.5` / `PARSER qwen3.5` directives in the base model override the template
 - Simply increasing `max_tokens` — the model may use 20,000+ characters on reasoning for a simple "Hello!" response, making it impractical
 
-**Recommended approach for SDK code:** Create a thin wrapper client that calls `/api/chat` with `think: false` instead of using the OpenAI SDK pointed at `/v1`. See `scripts/ollama_client.py` in this project for a drop-in replacement. The wrapper mirrors the OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) so existing code requires minimal changes.
+**Recommended approach for SDK code:** The project's `scripts/ollama_client.py` uses the native `/api/chat` endpoint and controls thinking via the `OLLAMA_THINK` environment variable:
+
+```env
+# .env — thinking is OFF by default (fast, predictable)
+OLLAMA_THINK=false
+
+# Set to true for better reasoning on complex tasks (needs higher max_tokens)
+OLLAMA_THINK=true
+```
+
+Per-call override is also supported:
+```python
+from ollama_client import OllamaClient
+client = OllamaClient()
+
+# Thinking off (default)
+response = client.create(model="gemma4:e2b", messages=[...])
+
+# Thinking on for this call only
+response = client.create(model="gemma4:e2b", messages=[...], think=True)
+print(response.choices[0].message.thinking)  # reasoning text
+print(response.usage.thinking_tokens)         # tokens used for reasoning
+```
+
+The `OllamaClient` mirrors OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) with additional fields: `message.thinking` (reasoning text) and `usage.thinking_tokens` (reasoning token count).
 
 **Impact on Langfuse server-side evaluators:** Langfuse's built-in LLM-as-a-Judge evaluators use the OpenAI-compatible `/v1` endpoint internally — there is no way to pass `think: false`. With the default output token limit, thinking models exhaust their budget on reasoning and return empty content.
 
@@ -53,7 +77,7 @@ print(r.json()["message"]["content"])  # "Hello!"
 
 **Impact on LLM Connection creation:** When adding an LLM Connection in Settings > LLM Connections, Langfuse tests the connection by calling the configured model. Two common errors:
 
-1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `qwen3.5:4b`, `gemma4:26b`).
+1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `gemma4:e2b`, `gemma4:26b`).
 
 2. **Connection test timeout/empty** — If using a thinking model, the connection test may time out because the model spends too long reasoning. This doesn't necessarily mean the connection is broken — save it and test with a higher output token limit in the evaluator template.
 
@@ -62,7 +86,7 @@ print(r.json()["message"]["content"])  # "Hello!"
 Provider:       OpenAI
 Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
 API Key:        ollama                     (Ollama doesn't validate keys)
-Default model:  qwen3.5:4b                (or any model from: docker exec ollama ollama list)
+Default model:  gemma4:e2b                (or gemma4:26b for judge — any model from: docker exec ollama ollama list)
 ```
 
 **Available Gemma 4 sizes in Ollama (recommended upgrade):**

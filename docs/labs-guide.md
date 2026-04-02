@@ -40,7 +40,7 @@ from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()  # reads LANGFUSE_* env vars
 
 # 1. Configure the model for your provider
-model = OpenAIChatModel("qwen3.5:4b", provider=OllamaProvider())
+model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
 
 # 2. Create an agent with a system prompt
 agent = Agent(model, system_prompt="You are a helpful assistant.")
@@ -64,7 +64,7 @@ langfuse.flush()
 ```
 
 **Key points:**
-- `OllamaProvider()` uses the OpenAI-compatible endpoint — set `max_tokens=2048+` to handle thinking models
+- `OllamaProvider()` uses the OpenAI-compatible endpoint — set `max_tokens=2048+` to handle thinking models (or set `OLLAMA_THINK=false` in `.env` when using `get_llm_client()` which calls the native API)
 - `@observe` creates parent spans; Pydantic AI auto-traces agent internals via OTEL
 - Use `propagate_attributes()` at the call site for tags, user_id, session_id
 
@@ -127,7 +127,7 @@ langfuse = get_client()
 
 # 1. Configure model for Ollama
 model = OpenAIServerModel(
-    model_id="qwen3.5:4b",
+    model_id="gemma4:e2b",
     api_base="http://localhost:11434/v1",
     api_key="ollama",
 )

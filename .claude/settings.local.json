@@ -139,7 +139,10 @@
       "WebFetch(domain:craftrigs.com)",
       "WebFetch(domain:venturebeat.com)",
       "WebFetch(domain:kaitchup.substack.com)",
-      "WebFetch(domain:the-decoder.com)"
+      "WebFetch(domain:the-decoder.com)",
+      "Bash(docker pull:*)",
+      "Bash(docker image inspect:*)",
+      "Bash(docker manifest:*)"
     ]
   }
 }

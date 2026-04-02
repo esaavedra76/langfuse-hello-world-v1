@@ -287,7 +287,7 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
    - Provider: `OpenAI`
    - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost — Langfuse runs inside Docker and can't reach `localhost`)
    - API Key: `ollama` (Ollama doesn't validate keys)
-   - **Default model**: set this to a model you have pulled (e.g., `qwen3.5:4b` or `gemma4:26b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
+   - **Default model**: set this to a model you have pulled (e.g., `gemma4:e2b` or `gemma4:26b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
    - Save
 
 3. **Set the Default Eval Model**:
@@ -510,11 +510,11 @@ from langfuse import get_client, observe, propagate_attributes
 
 # --- Reuse the project's Ollama client (handles thinking-mode models) ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from ollama_client import OllamaClient
+from llm_client import get_llm_client, get_model
 
 langfuse = get_client()
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
-client = OllamaClient()
+MODEL = get_model()        # reads LLM_MODEL from .env
+client = get_llm_client()  # auto-detects provider from LLM_PROVIDER
 
 # --- Load your prompt from file ---
 SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding="utf-8").strip()
@@ -590,8 +590,9 @@ Once the basics work, try adding:
 2. **`langfuse.flush()`** before exit — or events are lost
 3. **`propagate_attributes()`** for `session_id`, `user_id`, `tags` — wraps the call site to propagate to all child observations
 4. **`prompt=prompt`** to link generations to managed prompts
-5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
-6. **External prompt files** — keep prompts out of your Python code
+5. **`get_llm_client()`** instead of `OpenAI` — handles thinking-mode models via native Ollama API
+6. **`OLLAMA_THINK=true`** in `.env` — enable thinking/reasoning mode for Gemma 4, Qwen 3.5 (better quality, more tokens)
+7. **External prompt files** — keep prompts out of your Python code
 
 ---
 

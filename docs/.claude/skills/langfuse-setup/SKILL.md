@@ -196,16 +196,25 @@ If using Ollama with Gemma 4, Qwen 3.5, or any thinking-mode model:
 
 **Problem:** The OpenAI-compatible `/v1/chat/completions` endpoint does NOT support `think: false`. Thinking models return empty `content` because all tokens are consumed by hidden reasoning.
 
-**Fix for SDK code:** Use the native Ollama `/api/chat` endpoint with `think: false`. See `scripts/ollama_client.py` in this project for a drop-in replacement that mirrors the OpenAI SDK response types.
+**Fix for SDK code:** The project's `scripts/ollama_client.py` uses the native `/api/chat` endpoint. Thinking is controlled via the `OLLAMA_THINK` env var:
+
+```env
+OLLAMA_THINK=false    # default — thinking off, fast and predictable
+OLLAMA_THINK=true     # thinking on — better reasoning, needs higher max_tokens
+```
+
+Per-call override: `client.create(..., think=True)`. Response includes `message.thinking` (reasoning text) and `usage.thinking_tokens`.
 
 **Fix for Langfuse server-side evaluators:** Set **Output token limit** to **4096+** in the evaluator template advanced settings (gear icon). This gives the model enough budget to finish thinking and produce visible output.
+
+**Default model:** `gemma4:e2b` (7.2 GB, Apache 2.0, multimodal). For LLM-as-a-Judge, use `gemma4:26b` (18 GB MoE, 256K context, near-31B quality at 4B-class speed).
 
 **LLM Connection settings for Ollama:**
 ```
 Provider:       OpenAI
 Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
 API Key:        ollama
-Default model:  gemma4:26b               (or qwen3.5:4b — must be a model you've pulled)
+Default model:  gemma4:e2b               (or gemma4:26b for judge — must be pulled first)
 ```
 
 ---

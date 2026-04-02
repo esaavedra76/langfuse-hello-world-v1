@@ -55,7 +55,7 @@ smolagents wraps any OpenAI-compatible endpoint with `OpenAIServerModel`.
 from smolagents import OpenAIServerModel
 
 model = OpenAIServerModel(
-    model_id="qwen3.5:4b",
+    model_id="gemma4:e2b",
     api_base="http://localhost:11434/v1",
     api_key="ollama",
 )
@@ -731,18 +731,15 @@ score_trace("plan-completion", 1.0 if len(tools_used) > 0 else 0.0,
 
 ## Thinking Model Workaround
 
-smolagents uses the OpenAI-compatible chat completions endpoint. When running with
-Ollama **thinking models** (e.g. Qwen 3.5, Gemma 4 in thinking mode), the model's
-internal reasoning phase can consume a large portion of the token budget before
-producing any visible output, leading to empty or truncated responses.
+smolagents uses the OpenAI-compatible chat completions endpoint (`/v1`), which does NOT support the `think` flag. When running with thinking models (Gemma 4, Qwen 3.5), the model's reasoning phase can consume tokens before producing visible output.
 
 Mitigations:
 
 - **Increase `max_steps`** -- give the agent more cycles to recover from empty steps.
-- **Set a high `DEFAULT_MAX_TOKENS`** -- the project uses 2048 by default (see
-  `_lab_common.py`) to leave room for both thinking tokens and output tokens.
-- **Use `ToolCallingAgent`** (not `CodeAgent`) -- structured tool calling is more
-  resilient to truncation than free-form code generation.
+- **Set a high `DEFAULT_MAX_TOKENS`** -- the project uses 2048 by default (see `_lab_common.py`).
+- **Use `ToolCallingAgent`** (not `CodeAgent`) -- structured tool calling is more resilient.
+- **Use `OLLAMA_THINK=false`** in `.env` -- this controls the native API used by `traced_llm_call()` inside tools. smolagents' own model calls go through `/v1` and are unaffected by this setting, but sub-calls inside tools (via `traced_llm_call`) respect it.
+- **For LLM-as-a-Judge tasks**, use `gemma4:26b` (18 GB MoE, 256K context) — near-31B quality at 4B-class inference speed.
 
 ---
 

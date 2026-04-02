@@ -43,7 +43,7 @@ Pydantic AI uses a provider-based architecture. You create an `OpenAIChatModel` 
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.ollama import OllamaProvider
 
-model = OpenAIChatModel("qwen3.5:4b", provider=OllamaProvider())
+model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
 ```
 
 `OllamaProvider()` reads `OLLAMA_BASE_URL` from the environment (defaults to `http://localhost:11434`). Under the hood it uses Ollama's OpenAI-compatible endpoint.
@@ -729,18 +729,25 @@ def check_claim(claim: str, expected: bool) -> dict:
 
 ## Thinking Model Workaround
 
-When running Ollama with **thinking/reasoning models** (e.g., Qwen 3.5, Gemma 4), you may get empty responses. This happens because the model's internal "thinking" phase consumes the entire token budget before producing visible output.
+Gemma 4, Qwen 3.5, and similar models have an optional thinking/reasoning mode. When enabled, the model reasons internally before answering — better quality but more tokens.
 
-The fix: set `max_tokens` high enough to accommodate both the thinking phase and the actual response:
+**For Pydantic AI** (which uses the OpenAI-compatible endpoint via `OllamaProvider`), thinking mode cannot be controlled directly. The workaround is setting `max_tokens` high enough:
 
 ```python
-# Default in _lab_common.py
-DEFAULT_MAX_TOKENS = 2048
-
-def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: float = 0.7):
-    from pydantic_ai import ModelSettings
-    return ModelSettings(max_tokens=max_tokens, temperature=temperature)
+# Default in _lab_common.py — 2048 gives enough budget for thinking + content
+settings = pydantic_model_settings(max_tokens=2048)
+result = agent.run_sync(query, model_settings=settings)
 ```
+
+**For LangGraph lab scripts** (which use the native Ollama API via `traced_llm_call`), thinking is controlled by the `OLLAMA_THINK` env var:
+
+```env
+# .env
+OLLAMA_THINK=false    # default — thinking off, fast and predictable
+OLLAMA_THINK=true     # thinking on — better reasoning, needs higher max_tokens
+```
+
+When thinking is enabled via the native API, `response.choices[0].message.thinking` contains the reasoning text and `response.usage.thinking_tokens` counts the reasoning tokens. This data can be logged to Langfuse for observability.
 
 Always pass `model_settings=pydantic_model_settings()` (or higher) when running Ollama thinking models:
 
