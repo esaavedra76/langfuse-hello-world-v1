@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 540" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowS8a" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrS8a" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrS8aLoop" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Orchestrator-Worker -- How It Works</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Dynamic decomposition with parallel worker execution and iterative refinement</text>
+
+  <!-- Step 1 -->
+  <rect x="140" y="75" width="500" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="98" r="14" fill="#2563EB"/>
+  <text x="168" y="103" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="195" y="95" font-size="12" font-weight="600" fill="#1E40AF">Orchestrator receives complex task</text>
+  <text x="195" y="111" font-size="10" fill="#2563EB">Incoming request arrives at the orchestrator LLM</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="390" y1="121" x2="390" y2="139" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS8a)"/>
+
+  <!-- Step 2 -->
+  <rect x="140" y="143" width="500" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="166" r="14" fill="#2563EB"/>
+  <text x="168" y="171" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="195" y="163" font-size="12" font-weight="600" fill="#1E40AF">Orchestrator analyzes and decomposes into subtasks</text>
+  <text x="195" y="179" font-size="10" fill="#2563EB">Dynamic decomposition (not predefined) based on task complexity</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="390" y1="189" x2="390" y2="207" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS8a)"/>
+
+  <!-- Step 3 -->
+  <rect x="140" y="211" width="500" height="46" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="234" r="14" fill="#7C3AED"/>
+  <text x="168" y="239" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="195" y="231" font-size="12" font-weight="600" fill="#5B21B6">Orchestrator spawns workers for each subtask</text>
+  <text x="195" y="247" font-size="10" fill="#7C3AED">Possibly in parallel -- each worker gets tools, context, and boundaries</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="390" y1="257" x2="390" y2="275" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS8a)"/>
+
+  <!-- Step 4 -->
+  <rect x="140" y="279" width="500" height="46" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="302" r="14" fill="#7C3AED"/>
+  <text x="168" y="307" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">4</text>
+  <text x="195" y="299" font-size="12" font-weight="600" fill="#5B21B6">Workers execute independently and return results</text>
+  <text x="195" y="315" font-size="10" fill="#7C3AED">Each worker uses its own tools and iterative reasoning loops</text>
+
+  <!-- Arrow 4->5 -->
+  <line x1="390" y1="325" x2="390" y2="343" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS8a)"/>
+
+  <!-- Step 5 -->
+  <rect x="140" y="347" width="500" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="370" r="14" fill="#2563EB"/>
+  <text x="168" y="375" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">5</text>
+  <text x="195" y="367" font-size="12" font-weight="600" fill="#1E40AF">Orchestrator synthesizes results into final output</text>
+  <text x="195" y="383" font-size="10" fill="#2563EB">Combines all worker results into a cohesive response</text>
+
+  <!-- Arrow 5->6 -->
+  <line x1="390" y1="393" x2="390" y2="411" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS8a)"/>
+
+  <!-- Step 6 -->
+  <rect x="140" y="415" width="500" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowS8a)"/>
+  <circle cx="168" cy="438" r="14" fill="#2563EB"/>
+  <text x="168" y="443" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">6</text>
+  <text x="195" y="435" font-size="12" font-weight="600" fill="#1E40AF">Orchestrator may spawn additional workers</text>
+  <text x="195" y="451" font-size="10" fill="#2563EB">Based on intermediate results, new subtasks may be needed</text>
+
+  <!-- Loop-back arrow from step 6 to step 3 -->
+  <path d="M640,435 Q710,435 720,370 Q730,300 720,234 Q710,215 640,215" stroke="#7C3AED" stroke-width="2" fill="none" stroke-dasharray="6,3" marker-end="url(#arrS8aLoop)"/>
+  <text x="740" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#7C3AED" transform="rotate(-90, 740, 330)">iterate if needed</text>
+
+  <!-- Legend -->
+  <rect x="140" y="485" width="340" height="34" rx="6" fill="#F3F4F6" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="155" y="496" width="12" height="12" rx="2" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="173" y="507" font-size="10" fill="#6B7280">Orchestrator steps</text>
+  <rect x="280" y="496" width="12" height="12" rx="2" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="298" y="507" font-size="10" fill="#6B7280">Worker steps</text>
+  <line x1="390" y1="502" x2="420" y2="502" stroke="#7C3AED" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="428" y="507" font-size="10" fill="#6B7280">Loop-back</text>
+</svg>

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 580" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shAhw" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrAhw" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrAhwB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arrAhwG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrAhwR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+    <marker id="arrAhwP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Autonomous Agent: How It Works</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">8-step self-directed cycle with task decomposition and reprioritization</text>
+
+  <!-- Step 1: User provides objective (Gray input) -->
+  <rect x="30" y="75" width="30" height="30" rx="15" fill="#6B7280" stroke="none"/>
+  <text x="45" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="70" y="70" width="280" height="46" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shAhw)"/>
+  <text x="210" y="89" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">USER OBJECTIVE</text>
+  <text x="210" y="106" text-anchor="middle" font-size="10" fill="#6B7280">Provides high-level goal</text>
+
+  <line x1="210" y1="116" x2="210" y2="146" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- Step 2: Decompose into tasks (Blue - planning) -->
+  <rect x="30" y="150" width="30" height="30" rx="15" fill="#2563EB" stroke="none"/>
+  <text x="45" y="170" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <rect x="70" y="145" width="280" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="210" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">DECOMPOSE</text>
+  <text x="210" y="181" text-anchor="middle" font-size="10" fill="#3B82F6">Break objective into initial task list</text>
+
+  <line x1="210" y1="191" x2="210" y2="221" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- ===== CYCLE AREA (steps 3-7) ===== -->
+  <rect x="20" y="218" width="760" height="272" rx="14" fill="none" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="8,4"/>
+  <text x="400" y="237" text-anchor="middle" font-size="10" font-weight="600" fill="#9CA3AF">EXECUTION CYCLE (repeats until objective met or budget exhausted)</text>
+
+  <!-- Step 3: Select highest-priority task (Blue - planning) -->
+  <rect x="42" y="252" width="26" height="26" rx="13" fill="#2563EB" stroke="none"/>
+  <text x="55" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
+  <rect x="76" y="247" width="220" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="186" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">SELECT TASK</text>
+  <text x="186" y="283" text-anchor="middle" font-size="10" fill="#3B82F6">Pick highest-priority task</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="296" y1="270" x2="342" y2="270" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- Step 4: Execute task (Purple - execution) -->
+  <rect x="350" y="247" width="26" height="26" rx="13" fill="#7C3AED" stroke="none"/>
+  <text x="363" y="265" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">4</text>
+  <rect x="382" y="247" width="220" height="46" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="492" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">EXECUTE</text>
+  <text x="492" y="283" text-anchor="middle" font-size="10" fill="#7C3AED">Tools, web search, code execution</text>
+
+  <!-- Tool icons to the right of execute -->
+  <rect x="615" y="252" width="75" height="36" rx="6" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="652" y="268" text-anchor="middle" font-size="9" fill="#5B21B6">tools, APIs,</text>
+  <text x="652" y="280" text-anchor="middle" font-size="9" fill="#5B21B6">sandboxes</text>
+
+  <!-- Arrow 4 -> 5 (down) -->
+  <line x1="492" y1="293" x2="492" y2="328" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- Step 5: Store in memory (Amber - storage) -->
+  <rect x="350" y="333" width="26" height="26" rx="13" fill="#D97706" stroke="none"/>
+  <text x="363" y="351" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">5</text>
+  <rect x="382" y="333" width="220" height="46" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="492" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">STORE RESULTS</text>
+  <text x="492" y="369" text-anchor="middle" font-size="10" fill="#B45309">Save to vector memory</text>
+
+  <!-- Vector DB icon -->
+  <rect x="615" y="338" width="75" height="36" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="652" y="354" text-anchor="middle" font-size="9" fill="#92400E">vector</text>
+  <text x="652" y="366" text-anchor="middle" font-size="9" fill="#92400E">database</text>
+
+  <!-- Arrow 5 -> 6 (left) -->
+  <line x1="382" y1="356" x2="296" y2="356" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- Step 6: Generate new tasks (Blue - planning) -->
+  <rect x="42" y="333" width="26" height="26" rx="13" fill="#2563EB" stroke="none"/>
+  <text x="55" y="351" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">6</text>
+  <rect x="76" y="333" width="220" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="186" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">GENERATE TASKS</text>
+  <text x="186" y="369" text-anchor="middle" font-size="10" fill="#3B82F6">Create new tasks based on results</text>
+
+  <!-- Arrow 6 -> 7 (down) -->
+  <line x1="186" y1="379" x2="186" y2="414" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAhw)"/>
+
+  <!-- Step 7: Reprioritize (Blue - planning) -->
+  <rect x="42" y="419" width="26" height="26" rx="13" fill="#2563EB" stroke="none"/>
+  <text x="55" y="437" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">7</text>
+  <rect x="76" y="419" width="220" height="46" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="186" y="438" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">REPRIORITIZE</text>
+  <text x="186" y="455" text-anchor="middle" font-size="10" fill="#3B82F6">Reorder remaining task queue</text>
+
+  <!-- Loop-back arrow from step 7 back to step 3 -->
+  <path d="M76,442 L40,442 Q28,442 28,430 L28,275 Q28,263 40,263 L76,263"
+        stroke="#2563EB" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arrAhwB)"/>
+  <rect x="14" y="340" width="28" height="24" rx="5" fill="white" stroke="#2563EB" stroke-width="1"/>
+  <text x="28" y="357" text-anchor="middle" font-size="10" font-weight="700" fill="#2563EB">8</text>
+
+  <!-- ===== EXIT PATHS ===== -->
+  <!-- Green exit: Objective Met -->
+  <path d="M492,379 L492,420 Q492,435 510,435 L630,435" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arrAhwG)"/>
+  <text x="550" y="428" font-size="10" font-weight="600" fill="#059669">Done?</text>
+
+  <rect x="640" y="418" width="130" height="38" rx="19" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="705" y="434" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Objective Met</text>
+  <text x="705" y="448" text-anchor="middle" font-size="9" fill="#059669">return results</text>
+
+  <!-- Red exit: Budget Exhausted -->
+  <path d="M492,420 Q492,475 530,475 L630,475" stroke="#DC2626" stroke-width="2" fill="none" marker-end="url(#arrAhwR)"/>
+  <text x="550" y="470" font-size="10" font-weight="600" fill="#DC2626">Limit?</text>
+
+  <rect x="640" y="458" width="130" height="38" rx="19" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shAhw)"/>
+  <text x="705" y="474" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">Budget Exhausted</text>
+  <text x="705" y="488" text-anchor="middle" font-size="9" fill="#DC2626">partial results</text>
+
+  <!-- Legend -->
+  <rect x="595" y="70" width="180" height="130" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="685" y="90" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="610" y="100" width="12" height="12" rx="3" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="630" y="111" font-size="10" fill="#6B7280">User input</text>
+  <rect x="610" y="118" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="630" y="129" font-size="10" fill="#6B7280">Planning / prioritization</text>
+  <rect x="610" y="136" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="630" y="147" font-size="10" fill="#6B7280">Execution</text>
+  <rect x="610" y="154" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="630" y="165" font-size="10" fill="#6B7280">Memory / storage</text>
+  <rect x="610" y="172" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="630" y="183" font-size="10" fill="#6B7280">Objective met</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 440" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowS7" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrS7" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="375" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Router Architecture -- How It Works</text>
+  <text x="375" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Classifies user intent and routes to the appropriate specialized handler</text>
+
+  <!-- User Query -->
+  <rect x="40" y="185" width="130" height="50" rx="25" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowS7)"/>
+  <text x="105" y="215" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <line x1="170" y1="210" x2="230" y2="210" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS7)"/>
+
+  <!-- Router / Classifier -->
+  <rect x="235" y="170" width="180" height="80" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5" filter="url(#shadowS7)"/>
+  <text x="325" y="200" text-anchor="middle" font-size="15" font-weight="700" fill="#1E40AF">Router</text>
+  <text x="325" y="220" text-anchor="middle" font-size="11" fill="#2563EB">Intent Classifier</text>
+  <text x="325" y="238" text-anchor="middle" font-size="10" fill="#93C5FD">+ Confidence Score</text>
+
+  <!-- Fan-out arrows to handlers -->
+  <path d="M415,185 Q460,130 490,108" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS7)"/>
+  <path d="M415,200 Q460,190 490,188" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS7)"/>
+  <path d="M415,220 Q460,240 490,268" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS7)"/>
+  <path d="M415,235 Q460,300 490,348" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS7)"/>
+
+  <!-- Handler A: General inquiries (Purple) -->
+  <rect x="495" y="78" width="220" height="55" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadowS7)"/>
+  <text x="605" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Handler A</text>
+  <text x="605" y="120" text-anchor="middle" font-size="11" fill="#7C3AED">General inquiries</text>
+
+  <!-- Handler B: Refund processing (Amber) -->
+  <rect x="495" y="163" width="220" height="55" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowS7)"/>
+  <text x="605" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Handler B</text>
+  <text x="605" y="205" text-anchor="middle" font-size="11" fill="#D97706">Refund processing</text>
+
+  <!-- Handler C: Technical support (Green) -->
+  <rect x="495" y="248" width="220" height="55" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadowS7)"/>
+  <text x="605" y="271" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Handler C</text>
+  <text x="605" y="290" text-anchor="middle" font-size="11" fill="#059669">Technical support</text>
+
+  <!-- Handler D: Escalation to human (Red) -->
+  <rect x="495" y="333" width="220" height="55" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shadowS7)"/>
+  <text x="605" y="356" text-anchor="middle" font-size="13" font-weight="600" fill="#991B1B">Handler D</text>
+  <text x="605" y="375" text-anchor="middle" font-size="11" fill="#DC2626">Escalation to human</text>
+
+  <!-- Classification labels on arrows -->
+  <text x="468" y="100" text-anchor="end" font-size="9" font-weight="600" fill="#7C3AED">general</text>
+  <text x="468" y="185" text-anchor="end" font-size="9" font-weight="600" fill="#D97706">billing</text>
+  <text x="468" y="265" text-anchor="end" font-size="9" font-weight="600" fill="#059669">tech</text>
+  <text x="468" y="345" text-anchor="end" font-size="9" font-weight="600" fill="#DC2626">escalate</text>
+
+  <!-- Note box -->
+  <rect x="100" y="390" width="320" height="36" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="260" y="413" text-anchor="middle" font-size="10" fill="#2563EB">Only one handler is invoked per query (fan-out, not broadcast)</text>
+</svg>

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 620" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow2b" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr2b" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2b-blue" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arr2b-green" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">ReAct Detailed Data Flow</text>
+  <text x="360" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Vertical flow: query through reasoning/acting loop to final answer</text>
+
+  <!-- User Query (gray input) -->
+  <rect x="230" y="70" width="200" height="44" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow2b)"/>
+  <text x="330" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <!-- Arrow -->
+  <line x1="330" y1="114" x2="330" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- LLM generates Thought (blue) -->
+  <rect x="195" y="145" width="270" height="48" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="330" y="175" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM generates Thought</text>
+
+  <!-- Arrow -->
+  <line x1="330" y1="193" x2="330" y2="219" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- LLM selects Action + Action Input (blue) -->
+  <rect x="170" y="224" width="320" height="48" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="330" y="254" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM selects Action + Action Input</text>
+
+  <!-- Arrow -->
+  <line x1="330" y1="272" x2="330" y2="298" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- Tool executes (purple) -->
+  <rect x="165" y="303" width="330" height="48" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="330" y="333" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Tool executes, returns Observation</text>
+
+  <!-- Arrow -->
+  <line x1="330" y1="351" x2="330" y2="377" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- Observation appended to scratchpad (amber) -->
+  <rect x="155" y="382" width="350" height="48" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="330" y="412" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Observation appended to scratchpad</text>
+
+  <!-- Arrow -->
+  <line x1="330" y1="430" x2="330" y2="456" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- LLM generates next Thought (blue) -->
+  <rect x="130" y="461" width="400" height="48" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="330" y="491" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM generates next Thought (full history)</text>
+
+  <!-- Arrow down to decision -->
+  <line x1="330" y1="509" x2="330" y2="535" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2b)"/>
+
+  <!-- Decision: Repeat or Final Answer -->
+  <rect x="210" y="540" width="100" height="40" rx="8" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow2b)"/>
+  <text x="260" y="565" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Repeat</text>
+
+  <rect x="390" y="540" width="140" height="40" rx="20" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow2b)"/>
+  <text x="460" y="565" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Final Answer</text>
+
+  <!-- OR label -->
+  <text x="350" y="565" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">OR</text>
+
+  <!-- Arrow from decision point to both options -->
+  <line x1="310" y1="545" x2="310" y2="560" stroke="none"/>
+
+  <!-- Loop-back arrow from Repeat to LLM generates Thought -->
+  <path d="M210,560 L100,560 Q80,560 80,540 L80,169 Q80,149 100,149 L190,149"
+        stroke="#2563EB" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arr2b-blue)"/>
+
+  <!-- Loop label -->
+  <rect x="44" y="345" width="72" height="26" rx="6" fill="white" stroke="#2563EB" stroke-width="1"/>
+  <text x="80" y="363" text-anchor="middle" font-size="10" font-weight="600" fill="#2563EB">Loop</text>
+
+  <!-- Max iterations warning -->
+  <rect x="540" y="543" width="140" height="28" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="610" y="562" text-anchor="middle" font-size="10" font-weight="600" fill="#DC2626">Max N iterations</text>
+
+  <!-- Legend -->
+  <rect x="540" y="145" width="14" height="14" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="560" y="157" font-size="10" fill="#6B7280">LLM step</text>
+  <rect x="540" y="167" width="14" height="14" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="560" y="179" font-size="10" fill="#6B7280">Tool step</text>
+  <rect x="540" y="189" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="560" y="201" font-size="10" fill="#6B7280">Observation</text>
+  <rect x="540" y="211" width="14" height="14" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="560" y="223" font-size="10" fill="#6B7280">Final answer</text>
+</svg>

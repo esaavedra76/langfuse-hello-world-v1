@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowMR" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrMR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrMRgreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Parallelization: Map-Reduce Pattern</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Map: process each document independently; Reduce: synthesize all summaries</text>
+
+  <!-- MAP PHASE label -->
+  <rect x="25" y="72" width="730" height="340" rx="10" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="55" y="92" font-size="10" font-weight="600" fill="#9CA3AF">MAP PHASE (parallel)</text>
+
+  <!-- Row 1: Document 1 -->
+  <rect x="50" y="108" width="140" height="42" rx="8" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5" filter="url(#shadowMR)"/>
+  <text x="120" y="134" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Document 1</text>
+
+  <line x1="190" y1="129" x2="248" y2="129" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="253" y="108" width="160" height="42" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowMR)"/>
+  <text x="333" y="134" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Summarize</text>
+
+  <line x1="413" y1="129" x2="468" y2="129" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="473" y="114" width="110" height="30" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="528" y="134" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">summary_1</text>
+
+  <!-- Row 2: Document 2 -->
+  <rect x="50" y="170" width="140" height="42" rx="8" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5" filter="url(#shadowMR)"/>
+  <text x="120" y="196" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Document 2</text>
+
+  <line x1="190" y1="191" x2="248" y2="191" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="253" y="170" width="160" height="42" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowMR)"/>
+  <text x="333" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Summarize</text>
+
+  <line x1="413" y1="191" x2="468" y2="191" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="473" y="176" width="110" height="30" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="528" y="196" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">summary_2</text>
+
+  <!-- Row 3: Document 3 -->
+  <rect x="50" y="232" width="140" height="42" rx="8" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5" filter="url(#shadowMR)"/>
+  <text x="120" y="258" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Document 3</text>
+
+  <line x1="190" y1="253" x2="248" y2="253" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="253" y="232" width="160" height="42" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowMR)"/>
+  <text x="333" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Summarize</text>
+
+  <line x1="413" y1="253" x2="468" y2="253" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="473" y="238" width="110" height="30" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="528" y="258" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">summary_3</text>
+
+  <!-- Ellipsis -->
+  <text x="120" y="298" text-anchor="middle" font-size="18" font-weight="700" fill="#9CA3AF">...</text>
+  <text x="333" y="298" text-anchor="middle" font-size="18" font-weight="700" fill="#9CA3AF">...</text>
+  <text x="528" y="298" text-anchor="middle" font-size="18" font-weight="700" fill="#9CA3AF">...</text>
+
+  <!-- Row 4: Document N -->
+  <rect x="50" y="318" width="140" height="42" rx="8" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5" filter="url(#shadowMR)"/>
+  <text x="120" y="344" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Document N</text>
+
+  <line x1="190" y1="339" x2="248" y2="339" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="253" y="318" width="160" height="42" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowMR)"/>
+  <text x="333" y="344" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Summarize</text>
+
+  <line x1="413" y1="339" x2="468" y2="339" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrMR)"/>
+
+  <rect x="473" y="324" width="110" height="30" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="528" y="344" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">summary_N</text>
+
+  <!-- Arrows from summaries to Reduce -->
+  <line x1="528" y1="144" x2="528" y2="148" stroke="#6B7280" stroke-width="1" stroke-dasharray="3,2"/>
+  <line x1="528" y1="206" x2="528" y2="228" stroke="#6B7280" stroke-width="1" stroke-dasharray="3,2"/>
+  <line x1="528" y1="268" x2="528" y2="280" stroke="#6B7280" stroke-width="1" stroke-dasharray="3,2"/>
+
+  <!-- Vertical connector from summaries -->
+  <line x1="630" y1="129" x2="630" y2="339" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="583" y1="129" x2="630" y2="129" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="583" y1="191" x2="630" y2="191" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="583" y1="253" x2="630" y2="253" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="583" y1="339" x2="630" y2="339" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Arrow down from vertical connector to Reduce -->
+  <path d="M630,339 L630,430 L565,430" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrMR)"/>
+
+  <!-- REDUCE PHASE -->
+  <!-- Reduce box (Green) -->
+  <rect x="250" y="420" width="310" height="50" rx="25" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadowMR)"/>
+  <text x="405" y="442" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Reduce</text>
+  <text x="405" y="459" text-anchor="middle" font-size="10" fill="#059669">Synthesize all summaries into one</text>
+
+  <!-- Arrow to Final Synthesis -->
+  <line x1="405" y1="470" x2="405" y2="490" stroke="#059669" stroke-width="1.5" marker-end="url(#arrMRgreen)"/>
+
+  <!-- Final Synthesis (Green) -->
+  <rect x="310" y="495" width="190" height="26" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+  <text x="405" y="513" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">Final Synthesis</text>
+</svg>

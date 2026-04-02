@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 530" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowPip" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPip" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrPipGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrPipRed" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pipeline with Validation Gates</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Sequential processing steps with quality gates between each stage</text>
+
+  <!-- Input (Gray) -->
+  <rect x="170" y="72" width="140" height="40" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="97" text-anchor="middle" font-size="14" font-weight="700" fill="#374151">Input</text>
+
+  <!-- Arrow to Step 1 -->
+  <line x1="240" y1="112" x2="240" y2="132" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+
+  <!-- Step 1: Parse (Blue) -->
+  <rect x="145" y="137" width="190" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="167" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Step 1: Parse</text>
+
+  <!-- Output label: structured_data -->
+  <line x1="335" y1="162" x2="385" y2="162" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+  <rect x="390" y="149" width="120" height="26" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="450" y="167" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">structured_data</text>
+
+  <!-- Arrow to Gate 1 -->
+  <line x1="240" y1="187" x2="240" y2="210" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+
+  <!-- Validation Gate 1 (Amber diamond shape via rotated rect) -->
+  <rect x="195" y="215" width="90" height="40" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="231" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">GATE</text>
+  <text x="240" y="248" text-anchor="middle" font-size="9" fill="#B45309">Parsing correct?</text>
+
+  <!-- No path (Red) - to the right -->
+  <line x1="285" y1="235" x2="400" y2="235" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrPipRed)"/>
+  <text x="340" y="228" text-anchor="middle" font-size="10" font-weight="600" fill="#DC2626">No</text>
+
+  <!-- Error handling box (Red) -->
+  <rect x="405" y="218" width="150" height="36" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shadowPip)"/>
+  <text x="480" y="241" text-anchor="middle" font-size="11" font-weight="600" fill="#DC2626">Error handling / retry</text>
+
+  <!-- Retry arrow looping back up -->
+  <path d="M555,236 L580,236 L580,162 L510,162" stroke="#DC2626" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arrPipRed)"/>
+
+  <!-- Yes path down -->
+  <line x1="240" y1="255" x2="240" y2="280" stroke="#059669" stroke-width="1.5" marker-end="url(#arrPipGreen)"/>
+  <text x="220" y="273" font-size="10" font-weight="600" fill="#059669">Yes</text>
+
+  <!-- Step 2: Extract (Blue) -->
+  <rect x="145" y="285" width="190" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="315" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Step 2: Extract</text>
+
+  <!-- Output label: extracted_entities -->
+  <line x1="335" y1="310" x2="385" y2="310" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+  <rect x="390" y="297" width="140" height="26" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="460" y="315" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">extracted_entities</text>
+
+  <!-- Arrow to Gate 2 -->
+  <line x1="240" y1="335" x2="240" y2="358" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+
+  <!-- Validation Gate 2 (Amber) -->
+  <rect x="195" y="363" width="90" height="40" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="379" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">GATE</text>
+  <text x="240" y="396" text-anchor="middle" font-size="9" fill="#B45309">Entities valid?</text>
+
+  <!-- Yes path down -->
+  <line x1="240" y1="403" x2="240" y2="428" stroke="#059669" stroke-width="1.5" marker-end="url(#arrPipGreen)"/>
+  <text x="220" y="421" font-size="10" font-weight="600" fill="#059669">Yes</text>
+
+  <!-- Step 3: Summarize (Blue) -->
+  <rect x="145" y="433" width="190" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowPip)"/>
+  <text x="240" y="463" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Step 3: Summarize</text>
+
+  <!-- Output label: final_output -->
+  <line x1="335" y1="458" x2="385" y2="458" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPip)"/>
+  <rect x="390" y="445" width="110" height="26" rx="5" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="445" y="463" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">final_output</text>
+
+  <!-- Legend -->
+  <rect x="50" y="505" width="14" height="14" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="70" y="516" font-size="10" fill="#6B7280">Processing step</text>
+  <rect x="185" y="505" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="205" y="516" font-size="10" fill="#6B7280">Validation gate</text>
+  <rect x="310" y="505" width="14" height="14" rx="3" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="330" y="516" font-size="10" fill="#6B7280">Error / retry path</text>
+  <rect x="445" y="505" width="14" height="14" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="465" y="516" font-size="10" fill="#6B7280">Output data</text>
+</svg>

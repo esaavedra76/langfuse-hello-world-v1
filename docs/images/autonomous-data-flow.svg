@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 600" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shAdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrAdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrAdfB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arrAdfP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrAdfA" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#D97706"/>
+    </marker>
+    <marker id="arrAdfG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="405" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Autonomous Agent Data Flow</text>
+  <text x="405" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Task creation, execution, memory storage, and dynamic reprioritization</text>
+
+  <!-- High-Level Objective (Gray input) -->
+  <rect x="80" y="70" width="220" height="40" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shAdf)"/>
+  <text x="190" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">High-Level Objective</text>
+
+  <line x1="190" y1="110" x2="190" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Task Creation (Blue) -->
+  <rect x="80" y="145" width="220" height="40" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Task Creation</text>
+
+  <!-- Initial task queue -->
+  <line x1="300" y1="165" x2="370" y2="165" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrAdfB)"/>
+  <rect x="378" y="145" width="170" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="463" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">Task Queue</text>
+  <rect x="388" y="168" width="46" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="411" y="182" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T1</text>
+  <rect x="440" y="168" width="46" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="463" y="182" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T2</text>
+  <rect x="492" y="168" width="46" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="515" y="182" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T3</text>
+
+  <line x1="190" y1="185" x2="190" y2="220" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Task Prioritization (Blue) -->
+  <rect x="80" y="225" width="220" height="40" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="250" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Task Prioritization</text>
+
+  <!-- Reordered queue -->
+  <line x1="300" y1="245" x2="370" y2="245" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrAdfB)"/>
+  <rect x="378" y="225" width="170" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="463" y="242" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">Reordered</text>
+  <rect x="388" y="248" width="46" height="20" rx="4" fill="#C7D2FE" stroke="#818CF8" stroke-width="1"/>
+  <text x="411" y="262" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">T2</text>
+  <rect x="440" y="248" width="46" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="463" y="262" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T1</text>
+  <rect x="492" y="248" width="46" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="515" y="262" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T3</text>
+
+  <line x1="190" y1="265" x2="190" y2="300" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Execute Task 2 (Purple) -->
+  <rect x="80" y="305" width="220" height="40" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Execute Task 2</text>
+
+  <!-- result_2 (Green) -->
+  <line x1="300" y1="325" x2="370" y2="325" stroke="#059669" stroke-width="1.5" marker-end="url(#arrAdfG)"/>
+  <rect x="378" y="310" width="80" height="30" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="418" y="330" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">result_2</text>
+
+  <!-- Store in memory (Amber) -->
+  <line x1="458" y1="325" x2="530" y2="325" stroke="#D97706" stroke-width="1.5" marker-end="url(#arrAdfA)"/>
+  <rect x="538" y="305" width="170" height="42" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="623" y="323" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">Vector Memory</text>
+  <text x="623" y="339" text-anchor="middle" font-size="9" fill="#B45309">store result_2</text>
+
+  <line x1="190" y1="345" x2="190" y2="375" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Generate New Tasks (Blue) -->
+  <rect x="80" y="380" width="220" height="40" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="398" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Generate New Tasks</text>
+  <text x="190" y="413" text-anchor="middle" font-size="9" fill="#3B82F6">based on result_2</text>
+
+  <!-- New tasks -->
+  <line x1="300" y1="400" x2="370" y2="400" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrAdfB)"/>
+  <rect x="388" y="390" width="46" height="22" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="411" y="405" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T4</text>
+  <rect x="440" y="390" width="46" height="22" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="463" y="405" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T5</text>
+
+  <line x1="190" y1="420" x2="190" y2="450" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Reprioritize (Blue) -->
+  <rect x="80" y="455" width="220" height="40" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="480" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Reprioritize All Tasks</text>
+
+  <!-- Updated queue -->
+  <line x1="300" y1="475" x2="370" y2="475" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrAdfB)"/>
+  <rect x="378" y="455" width="220" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="488" y="472" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">Updated Queue</text>
+  <rect x="388" y="478" width="40" height="20" rx="4" fill="#C7D2FE" stroke="#818CF8" stroke-width="1"/>
+  <text x="408" y="492" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">T1</text>
+  <rect x="434" y="478" width="40" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="454" y="492" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T4</text>
+  <rect x="480" y="478" width="40" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="500" y="492" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T3</text>
+  <rect x="526" y="478" width="40" height="20" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="546" y="492" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">T5</text>
+
+  <line x1="190" y1="495" x2="190" y2="525" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAdf)"/>
+
+  <!-- Execute Task 1 (Purple) -->
+  <rect x="80" y="530" width="220" height="40" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="190" y="555" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Execute Task 1</text>
+
+  <!-- result_1 (Green) -->
+  <line x1="300" y1="550" x2="370" y2="550" stroke="#059669" stroke-width="1.5" marker-end="url(#arrAdfG)"/>
+  <rect x="378" y="535" width="80" height="30" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="418" y="555" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">result_1</text>
+
+  <!-- Store in memory (Amber) -->
+  <line x1="458" y1="550" x2="530" y2="550" stroke="#D97706" stroke-width="1.5" marker-end="url(#arrAdfA)"/>
+  <rect x="538" y="530" width="170" height="42" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shAdf)"/>
+  <text x="623" y="548" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">Vector Memory</text>
+  <text x="623" y="564" text-anchor="middle" font-size="9" fill="#B45309">store result_1</text>
+
+  <!-- Continuation indicator -->
+  <text x="190" y="590" text-anchor="middle" font-size="12" font-weight="600" fill="#9CA3AF">... continues until objective met or budget exhausted</text>
+
+  <!-- Legend -->
+  <rect x="630" y="70" width="165" height="125" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="712" y="90" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="645" y="100" width="12" height="12" rx="3" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="665" y="111" font-size="10" fill="#6B7280">Input</text>
+  <rect x="645" y="118" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="665" y="129" font-size="10" fill="#6B7280">Task creation / priority</text>
+  <rect x="645" y="136" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="665" y="147" font-size="10" fill="#6B7280">Execution</text>
+  <rect x="645" y="154" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="665" y="165" font-size="10" fill="#6B7280">Memory storage</text>
+  <rect x="645" y="172" width="12" height="12" rx="3" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="665" y="183" font-size="10" fill="#6B7280">Results</text>
+</svg>

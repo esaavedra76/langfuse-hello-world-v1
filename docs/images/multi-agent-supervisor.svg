@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowS6a" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrS6a" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="375" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Supervisor Architecture</text>
+  <text x="375" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Central supervisor delegates to specialized agents and synthesizes results</text>
+
+  <!-- User Query -->
+  <rect x="300" y="72" width="150" height="44" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowS6a)"/>
+  <text x="375" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <line x1="375" y1="116" x2="375" y2="148" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS6a)"/>
+
+  <!-- Supervisor Agent -->
+  <rect x="262" y="152" width="226" height="70" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5" filter="url(#shadowS6a)"/>
+  <text x="375" y="181" text-anchor="middle" font-size="15" font-weight="700" fill="#1E40AF">Supervisor Agent</text>
+  <text x="375" y="200" text-anchor="middle" font-size="11" fill="#2563EB">Route, coordinate, synthesize</text>
+
+  <!-- Fan-out arrows to agents -->
+  <path d="M310,222 Q270,250 230,268" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6a)"/>
+  <path d="M440,222 Q480,250 520,268" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6a)"/>
+
+  <!-- Agent A (billing) -->
+  <rect x="120" y="272" width="180" height="60" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS6a)"/>
+  <text x="210" y="298" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Agent A</text>
+  <text x="210" y="316" text-anchor="middle" font-size="11" fill="#7C3AED">Billing specialist</text>
+
+  <!-- Agent B (tech) -->
+  <rect x="450" y="272" width="180" height="60" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS6a)"/>
+  <text x="540" y="298" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Agent B</text>
+  <text x="540" y="316" text-anchor="middle" font-size="11" fill="#7C3AED">Tech specialist</text>
+
+  <!-- Result A -->
+  <line x1="210" y1="332" x2="210" y2="362" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS6a)"/>
+  <rect x="140" y="366" width="140" height="36" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="210" y="389" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">result_a</text>
+
+  <!-- Result B -->
+  <line x1="540" y1="332" x2="540" y2="362" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS6a)"/>
+  <rect x="470" y="366" width="140" height="36" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="540" y="389" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">result_b</text>
+
+  <!-- Results flow back to synthesize -->
+  <path d="M210,402 Q210,425 310,435" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6a)"/>
+  <path d="M540,402 Q540,425 440,435" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6a)"/>
+
+  <!-- Supervisor synthesizes -->
+  <rect x="262" y="428" width="226" height="44" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowS6a)"/>
+  <text x="375" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#1E40AF">Supervisor synthesizes results</text>
+
+  <!-- Arrow to final response -->
+  <line x1="488" y1="450" x2="548" y2="450" stroke="#059669" stroke-width="1.5" marker-end="url(#arrS6a)"/>
+
+  <!-- Final Response -->
+  <rect x="552" y="430" width="150" height="44" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadowS6a)"/>
+  <text x="627" y="457" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">Final Response</text>
+</svg>

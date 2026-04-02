@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shHhw" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrHhw" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrHhwB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arrHhwG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Human-in-the-Loop: How It Works</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">5-step approval workflow for safe agent operation</text>
+
+  <!-- Step 1: DETECT (Blue) -->
+  <rect x="40" y="80" width="30" height="30" rx="15" fill="#2563EB" stroke="none"/>
+  <text x="55" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="80" y="75" width="300" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shHhw)"/>
+  <text x="230" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">DETECT</text>
+  <text x="230" y="113" text-anchor="middle" font-size="11" fill="#3B82F6">Agent identifies action that triggers approval policy</text>
+
+  <!-- Arrow icon (shield/alert) inside -->
+  <rect x="345" y="85" width="26" height="26" rx="5" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="358" y="103" text-anchor="middle" font-size="14">!</text>
+
+  <line x1="230" y1="125" x2="230" y2="155" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+
+  <!-- Step 2: ESCALATE (Amber) -->
+  <rect x="40" y="160" width="30" height="30" rx="15" fill="#D97706" stroke="none"/>
+  <text x="55" y="180" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <rect x="80" y="155" width="300" height="50" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shHhw)"/>
+  <text x="230" y="175" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">ESCALATE</text>
+  <text x="230" y="193" text-anchor="middle" font-size="11" fill="#B45309">System creates approval request with full context</text>
+
+  <!-- Context details -->
+  <line x1="380" y1="180" x2="430" y2="180" stroke="#D97706" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+  <rect x="435" y="158" width="195" height="44" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="532" y="175" text-anchor="middle" font-size="9" fill="#92400E">actor, action, resource,</text>
+  <text x="532" y="190" text-anchor="middle" font-size="9" fill="#92400E">risks, budget implications</text>
+
+  <line x1="230" y1="205" x2="230" y2="235" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+
+  <!-- Step 3: REVIEW (Purple) -->
+  <rect x="40" y="240" width="30" height="30" rx="15" fill="#7C3AED" stroke="none"/>
+  <text x="55" y="260" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <rect x="80" y="235" width="300" height="60" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.5" filter="url(#shHhw)"/>
+  <!-- Person icon -->
+  <circle cx="115" cy="258" r="8" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+  <path d="M103,276 Q115,268 127,276" fill="none" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="240" y="258" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">REVIEW</text>
+  <text x="240" y="278" text-anchor="middle" font-size="11" fill="#7C3AED">Human decides: approve / reject / revise</text>
+
+  <!-- Three decision outcomes shown to the right -->
+  <line x1="380" y1="250" x2="430" y2="250" stroke="#059669" stroke-width="1.5" marker-end="url(#arrHhwG)"/>
+  <rect x="435" y="238" width="90" height="26" rx="6" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="480" y="256" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">Approve</text>
+
+  <line x1="380" y1="265" x2="430" y2="265" stroke="#D97706" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+  <rect x="435" y="260" width="90" height="26" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="480" y="278" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Revise</text>
+
+  <line x1="380" y1="280" x2="430" y2="280" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+  <rect x="435" y="274" width="90" height="26" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="480" y="292" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Reject</text>
+
+  <line x1="230" y1="295" x2="230" y2="325" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+
+  <!-- Step 4: ENFORCE (Green) -->
+  <rect x="40" y="330" width="30" height="30" rx="15" fill="#059669" stroke="none"/>
+  <text x="55" y="350" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">4</text>
+  <rect x="80" y="325" width="300" height="50" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shHhw)"/>
+  <text x="230" y="345" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">ENFORCE</text>
+  <text x="230" y="363" text-anchor="middle" font-size="11" fill="#059669">Execute approved actions or return rejection</text>
+
+  <line x1="230" y1="375" x2="230" y2="405" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+
+  <!-- Step 5: RESUME (Green/Gray) -->
+  <rect x="40" y="410" width="30" height="30" rx="15" fill="#059669" stroke="none"/>
+  <text x="55" y="430" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">5</text>
+  <rect x="80" y="405" width="300" height="50" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shHhw)"/>
+  <text x="230" y="425" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">RESUME</text>
+  <text x="230" y="443" text-anchor="middle" font-size="11" fill="#059669">Agent continues, decision recorded in audit log</text>
+
+  <!-- Audit log icon -->
+  <line x1="380" y1="430" x2="430" y2="430" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrHhw)"/>
+  <rect x="435" y="415" width="120" height="32" rx="6" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="495" y="436" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">Audit Log</text>
+
+  <!-- Legend -->
+  <rect x="570" y="80" width="195" height="105" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="667" y="100" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="585" y="110" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="605" y="121" font-size="10" fill="#6B7280">Detect (agent)</text>
+  <rect x="585" y="128" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="605" y="139" font-size="10" fill="#6B7280">Escalate (system)</text>
+  <rect x="585" y="146" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="605" y="157" font-size="10" fill="#6B7280">Human review</text>
+  <rect x="585" y="164" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="605" y="175" font-size="10" fill="#6B7280">Enforce / resume</text>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow2a" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr2a" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2a-blue" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arr2a-green" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">ReAct Step Cycle</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Thought / Action / Observation loop until final answer or max iterations</text>
+
+  <!-- Step 1: THOUGHT -->
+  <rect x="40" y="100" width="190" height="90" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2a)"/>
+  <rect x="52" y="110" width="24" height="24" rx="12" fill="#2563EB"/>
+  <text x="64" y="127" text-anchor="middle" font-size="12" font-weight="700" fill="white">1</text>
+  <text x="135" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">THOUGHT</text>
+  <text x="135" y="152" text-anchor="middle" font-size="11" fill="#3B82F6">Agent expresses internal</text>
+  <text x="135" y="167" text-anchor="middle" font-size="11" fill="#3B82F6">reasoning about the</text>
+  <text x="135" y="182" text-anchor="middle" font-size="11" fill="#3B82F6">current state</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="230" y1="145" x2="288" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2a)"/>
+
+  <!-- Step 2: ACTION -->
+  <rect x="293" y="100" width="190" height="90" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow2a)"/>
+  <rect x="305" y="110" width="24" height="24" rx="12" fill="#7C3AED"/>
+  <text x="317" y="127" text-anchor="middle" font-size="12" font-weight="700" fill="white">2</text>
+  <text x="388" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">ACTION</text>
+  <text x="388" y="152" text-anchor="middle" font-size="11" fill="#7C3AED">Agent selects a tool and</text>
+  <text x="388" y="167" text-anchor="middle" font-size="11" fill="#7C3AED">provides arguments</text>
+  <text x="388" y="182" text-anchor="middle" font-size="11" fill="#7C3AED">(strict JSON)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="483" y1="145" x2="541" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2a)"/>
+
+  <!-- Step 3: OBSERVATION -->
+  <rect x="546" y="100" width="210" height="90" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow2a)"/>
+  <rect x="558" y="110" width="24" height="24" rx="12" fill="#D97706"/>
+  <text x="570" y="127" text-anchor="middle" font-size="12" font-weight="700" fill="white">3</text>
+  <text x="651" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">OBSERVATION</text>
+  <text x="651" y="152" text-anchor="middle" font-size="11" fill="#B45309">Tool returns raw output</text>
+  <text x="651" y="167" text-anchor="middle" font-size="11" fill="#B45309">(the "ground truth")</text>
+
+  <!-- Loop-back arrow from step 3 back to step 1 -->
+  <path d="M651,190 L651,250 Q651,270 631,270 L155,270 Q135,270 135,250 L135,190"
+        stroke="#2563EB" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arr2a-blue)"/>
+
+  <!-- Step 4 label on the loop -->
+  <rect x="320" y="256" width="160" height="28" rx="6" fill="white" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="328" y="261" width="18" height="18" rx="9" fill="#2563EB"/>
+  <text x="337" y="275" text-anchor="middle" font-size="10" font-weight="700" fill="white">4</text>
+  <text x="415" y="275" text-anchor="middle" font-size="11" font-weight="600" fill="#2563EB">Repeat cycle</text>
+
+  <!-- Branch to FINAL ANSWER -->
+  <path d="M135,270 L135,340" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arr2a-green)"/>
+  <text x="148" y="312" font-size="10" font-weight="600" fill="#059669">Done?</text>
+
+  <rect x="50" y="345" width="170" height="50" rx="25" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow2a)"/>
+  <text x="135" y="368" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">FINAL ANSWER</text>
+  <text x="135" y="384" text-anchor="middle" font-size="10" fill="#059669">Return result to user</text>
+
+  <!-- Max iterations label -->
+  <rect x="580" y="256" width="150" height="28" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="655" y="275" text-anchor="middle" font-size="10" font-weight="600" fill="#DC2626">or max iterations reached</text>
+</svg>

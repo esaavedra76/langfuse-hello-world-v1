@@ -81,12 +81,7 @@ ReAct (Reasoning + Acting) is the foundational agentic pattern where an LLM inte
 
 The agent operates in a structured loop:
 
-```
-1. THOUGHT  -- Agent expresses internal reasoning about the current state
-2. ACTION   -- Agent selects a tool and provides arguments (strict JSON)
-3. OBSERVATION -- Tool returns raw output (the "ground truth")
-4. Repeat until FINAL ANSWER or max iterations reached
-```
+![ReAct How It Works](images/react-how-it-works.svg)
 
 ### Key Components
 
@@ -100,27 +95,7 @@ The agent operates in a structured loop:
 
 ### Data Flow
 
-```
-User Query
-    |
-    v
-[LLM generates Thought]
-    |
-    v
-[LLM selects Action + Action Input]
-    |
-    v
-[Tool executes, returns Observation]
-    |
-    v
-[Observation appended to scratchpad]
-    |
-    v
-[LLM generates next Thought based on full history]
-    |
-    v
-[Repeat OR emit Final Answer]
-```
+![ReAct Data Flow](images/react-data-flow.svg)
 
 ### When to Use
 
@@ -172,14 +147,7 @@ A Tool-Use Agent leverages the LLM's native **function calling** capability to i
 
 ### How It Works
 
-```
-1. System receives user query + tool definitions (JSON schemas)
-2. LLM analyzes query and decides which tools (if any) to call
-3. LLM generates structured tool call(s) with typed arguments
-4. Runtime validates and executes tool call(s)
-5. Tool results are injected back into the conversation
-6. LLM generates final response (or calls more tools)
-```
+![Tool-Use How It Works](images/tool-use-how-it-works.svg)
 
 ### Key Components
 
@@ -193,25 +161,7 @@ A Tool-Use Agent leverages the LLM's native **function calling** capability to i
 
 ### Data Flow
 
-```
-User Query + Tool Schemas
-    |
-    v
-[LLM decides: respond directly OR call tool(s)]
-    |
-    +--> [Direct response] --> Done
-    |
-    +--> [Tool call(s) emitted]
-              |
-              v
-         [Executor validates & runs]
-              |
-              v
-         [Results injected as tool_result messages]
-              |
-              v
-         [LLM generates response or calls more tools]
-```
+![Tool-Use Data Flow](images/tool-use-data-flow.svg)
 
 ### Key Differences: OpenAI vs. Anthropic Approaches
 
@@ -271,11 +221,7 @@ A Planning Agent explicitly separates **planning** from **execution**. The LLM f
 
 ### How It Works
 
-```
-1. PLAN PHASE: LLM receives objective, decomposes into ordered sub-tasks
-2. EXECUTE PHASE: Each sub-task is executed (by LLM calls, tools, or sub-agents)
-3. REPLAN (optional): After execution, agent may revise remaining plan
-```
+![Planning How It Works](images/planning-how-it-works.svg)
 
 ### Key Components
 
@@ -300,24 +246,7 @@ A Planning Agent explicitly separates **planning** from **execution**. The LLM f
 
 ### Data Flow
 
-```
-User Objective
-    |
-    v
-[Planner LLM] --> [Step 1, Step 2, ..., Step N]
-    |
-    v
-[Executor runs Step 1] --> result_1
-    |
-    v
-[Executor runs Step 2 (may use result_1)] --> result_2
-    |
-    v
-... (optional replan after each step or batch)
-    |
-    v
-[Final synthesis of all results]
-```
+![Planning Data Flow](images/planning-data-flow.svg)
 
 ### Security Advantage
 
@@ -374,14 +303,7 @@ A Reflection Agent explicitly prompts an LLM to **reflect on and critique its ow
 
 ### How It Works
 
-```
-1. GENERATE: Agent produces initial response/action
-2. EVALUATE: Same or different LLM critiques the output (with optional tool verification)
-3. REFLECT: Agent generates explicit self-critique (what was wrong, what was missing)
-4. REVISE: Agent produces improved output incorporating the critique
-5. STORE: Critique stored in episodic memory for future reference
-6. Repeat until quality threshold met or max iterations reached
-```
+![Reflection How It Works](images/reflection-how-it-works.svg)
 
 ### Key Components
 
@@ -405,31 +327,7 @@ A Reflection Agent explicitly prompts an LLM to **reflect on and critique its ow
 
 ### Data Flow
 
-```
-User Query
-    |
-    v
-[Generator produces output_v1]
-    |
-    v
-[Critic evaluates output_v1]
-    |
-    +--> [PASS] --> Return output_v1
-    |
-    +--> [FAIL with critique]
-              |
-              v
-         [Reflector stores critique in episodic memory]
-              |
-              v
-         [Generator produces output_v2 using critique + memory]
-              |
-              v
-         [Critic evaluates output_v2]
-              |
-              v
-         [Repeat until PASS or max iterations]
-```
+![Reflection Data Flow](images/reflection-data-flow.svg)
 
 ### Performance Impact
 
@@ -491,19 +389,7 @@ Multi-Agent Systems (MAS) involve **multiple independent LLM-powered agents** th
 
 **How it works:** A single supervisor agent receives user input, analyzes intent, and delegates to specialized sub-agents. Sub-agents complete tasks and return results to the supervisor for synthesis.
 
-```
-User Query
-    |
-    v
-[Supervisor Agent]
-    |
-    +----> [Agent A (billing)] ----> result_a
-    |                                    |
-    +----> [Agent B (tech)]   ----> result_b
-    |                                    |
-    v                                    v
-[Supervisor synthesizes results] --> Final Response
-```
+![Supervisor Architecture](images/multi-agent-supervisor.svg)
 
 **State management:** Sub-agents maintain independent scratchpads. Only final responses feed the global state. The supervisor controls all communication flow.
 
@@ -516,15 +402,7 @@ User Query
 
 **How it works:** Agents operate with greater autonomy, observing a shared workspace and contributing when their expertise is relevant. Agents can hand off directly to other agents based on context.
 
-```
-[Agent A] <---handoff---> [Agent B]
-    ^                         ^
-    |                         |
-    +-----> Shared State <----+
-    |                         |
-    v                         v
-[Agent C] <---handoff---> [Agent D]
-```
+![Peer-to-Peer / Swarm Architecture](images/multi-agent-peer-to-peer.svg)
 
 **State management:** Agents communicate through a centralized state object. Each agent processes current state as input and returns an updated version.
 
@@ -537,13 +415,7 @@ User Query
 
 **How it works:** Agents are organized in tiers with higher-level agents overseeing lower-level ones. Top-tier agents make strategic decisions; mid-level agents coordinate teams; lower-level agents execute tasks.
 
-```
-              [Top-Level Supervisor]
-              /                    \
-    [Research Lead]           [Writing Lead]
-    /           \              /          \
-[Web Agent] [DB Agent]  [Draft Agent] [Edit Agent]
-```
+![Hierarchical Architecture](images/multi-agent-hierarchical.svg)
 
 **State management:** Hierarchical -- each level maintains separate context. Results aggregate upward. Sub-teams are composable LangGraph sub-graphs.
 
@@ -613,20 +485,7 @@ A Router Architecture classifies incoming inputs and directs them to specialized
 
 ### How It Works
 
-```
-User Query
-    |
-    v
-[Router / Classifier]
-    |
-    +----> [Handler A: General inquiries]
-    |
-    +----> [Handler B: Refund processing]
-    |
-    +----> [Handler C: Technical support]
-    |
-    +----> [Handler D: Escalation to human]
-```
+![Router How It Works](images/router-how-it-works.svg)
 
 ### Key Components
 
@@ -707,14 +566,7 @@ A central orchestrator LLM dynamically decomposes tasks, delegates to worker LLM
 
 ### How It Works
 
-```
-1. Orchestrator receives complex task
-2. Orchestrator analyzes and decomposes into subtasks (dynamic, not predefined)
-3. Orchestrator spawns workers for each subtask (possibly in parallel)
-4. Workers execute independently and return results
-5. Orchestrator synthesizes results into final output
-6. Orchestrator may spawn additional workers based on intermediate results
-```
+![Orchestrator How It Works](images/orchestrator-how-it-works.svg)
 
 ### Key Components
 
@@ -728,28 +580,7 @@ A central orchestrator LLM dynamically decomposes tasks, delegates to worker LLM
 
 ### Data Flow (Anthropic's Research System Example)
 
-```
-User Query
-    |
-    v
-[Lead Agent / Orchestrator]
-    |
-    +--> Uses extended thinking to plan approach
-    +--> Determines number of subagents (3-5 based on complexity)
-    +--> Assigns each subagent: specific objectives, output format, tool guidance, task boundaries
-    |
-    v
-[Subagent 1] [Subagent 2] [Subagent 3] [Subagent 4] [Subagent 5]
-    |              |              |              |              |
-    v              v              v              v              v
-[Independent web search + iterative tool use]
-    |              |              |              |              |
-    v              v              v              v              v
-[Results returned to Lead Agent]
-    |
-    v
-[Lead Agent synthesizes into comprehensive answer]
-```
+![Orchestrator-Worker Data Flow](images/orchestrator-data-flow.svg)
 
 ### Anthropic's Production Implementation Details
 
@@ -807,13 +638,7 @@ One LLM generates responses while another provides evaluation and feedback in it
 
 ### How It Works
 
-```
-1. Generator LLM produces initial output
-2. Evaluator LLM assesses output against rubric/criteria
-3. Evaluator provides structured feedback (scores, specific issues, suggestions)
-4. Generator incorporates feedback to produce improved output
-5. Repeat until quality threshold met or max iterations reached
-```
+![Evaluator How It Works](images/evaluator-how-it-works.svg)
 
 ### Key Components
 
@@ -837,30 +662,7 @@ One LLM generates responses while another provides evaluation and feedback in it
 
 ### Data Flow
 
-```
-User Request
-    |
-    v
-[Generator] --> draft_v1
-    |
-    v
-[Evaluator] --> {score: 0.6, feedback: "Missing X, unclear Y"}
-    |
-    v
-[Generator + feedback] --> draft_v2
-    |
-    v
-[Evaluator] --> {score: 0.85, feedback: "Improved, minor issue Z"}
-    |
-    v
-[Generator + feedback] --> draft_v3
-    |
-    v
-[Evaluator] --> {score: 0.95, verdict: "PASS"}
-    |
-    v
-Return draft_v3
-```
+![Evaluator-Optimizer Data Flow](images/evaluator-data-flow.svg)
 
 ### When to Use
 
@@ -917,14 +719,7 @@ A RAG (Retrieval-Augmented Generation) Agent goes beyond basic RAG by embedding 
 
 ### How It Works
 
-```
-1. Agent receives query
-2. Agent PLANS retrieval strategy (which sources, what queries)
-3. Agent RETRIEVES from selected sources
-4. Agent EVALUATES retrieved documents for relevance
-5. If insufficient: REFINE query and retrieve again (or try different sources)
-6. Agent SYNTHESIZES final answer from validated context
-```
+![RAG How It Works](images/rag-how-it-works.svg)
 
 ### RAG Agent Taxonomy
 
@@ -940,44 +735,11 @@ A RAG (Retrieval-Augmented Generation) Agent goes beyond basic RAG by embedding 
 
 ### Data Flow: Corrective RAG (Detailed)
 
-```
-User Query
-    |
-    v
-[Context Retrieval Agent] --> documents
-    |
-    v
-[Relevance Evaluation Agent] --> relevance_scores
-    |
-    +--> Above threshold: proceed to synthesis
-    |
-    +--> Below threshold:
-              |
-              +---> [Query Refinement Agent] --> refined_query --> re-retrieve
-              |
-              +---> [External Knowledge Agent] --> web_search_results
-              |
-              v
-         [All validated documents collected]
-              |
-              v
-[Response Synthesis Agent] --> Final Answer
-```
+![Corrective RAG Data Flow](images/rag-corrective-data-flow.svg)
 
 ### Data Flow: Adaptive RAG
 
-```
-User Query
-    |
-    v
-[Complexity Classifier (lightweight LLM)]
-    |
-    +--> Simple fact --> [Direct LLM response, no retrieval]
-    |
-    +--> Moderate    --> [Single-step retrieval + synthesis]
-    |
-    +--> Complex     --> [Multi-step iterative retrieval with refinement]
-```
+![Adaptive RAG Data Flow](images/rag-adaptive-data-flow.svg)
 
 ### When to Use
 
@@ -1030,13 +792,7 @@ A governed architecture layer that moves risky or high-stakes actions into **hum
 
 ### How It Works
 
-```
-1. DETECT: Agent identifies action that triggers approval policy
-2. ESCALATE: System creates approval request with full context
-3. REVIEW: Human reviews and decides: approve / reject / revise
-4. ENFORCE: System executes approved actions or returns rejection
-5. RESUME: Agent continues with decision recorded in audit log
-```
+![Human-in-the-Loop How It Works](images/hitl-how-it-works.svg)
 
 ### Key Components
 
@@ -1075,33 +831,7 @@ Not all actions require approval:
 
 ### Data Flow
 
-```
-Agent Processing
-    |
-    v
-[Policy Check: is this action risky?]
-    |
-    +--> Low risk: [Execute immediately]
-    |
-    +--> High risk:
-              |
-              v
-         [Create approval request]
-         {actor, action, resource, risks, budget implications}
-              |
-              v
-         [Human reviews]
-              |
-              +--> APPROVE (with optional overrides) --> [Execute]
-              |
-              +--> REVISE (with feedback) --> [Agent refines and resubmits]
-              |
-              +--> REJECT --> [Halt, safe fallback]
-              |
-              v
-         [Audit log updated]
-         [Agent resumes]
-```
+![Human-in-the-Loop Data Flow](images/hitl-data-flow.svg)
 
 ### Safeguards Against Common Problems
 
@@ -1161,16 +891,7 @@ An Autonomous Agent (AutoGPT-style) operates with minimal human intervention, pu
 
 ### How It Works
 
-```
-1. User provides high-level objective
-2. Agent decomposes objective into initial task list
-3. Agent selects highest-priority task
-4. Agent executes task (using tools, web search, code execution)
-5. Agent stores results in memory (vector database)
-6. Agent generates new tasks based on results
-7. Agent reprioritizes remaining tasks
-8. Repeat from step 3 until objective is met (or budget exhausted)
-```
+![Autonomous Agent How It Works](images/autonomous-how-it-works.svg)
 
 ### Key Components
 
@@ -1185,30 +906,7 @@ An Autonomous Agent (AutoGPT-style) operates with minimal human intervention, pu
 
 ### Data Flow
 
-```
-High-Level Objective
-    |
-    v
-[Task Creation] --> [Task 1, Task 2, Task 3]
-    |
-    v
-[Task Prioritization] --> [Task 2, Task 1, Task 3] (reordered)
-    |
-    v
-[Execute Task 2] --> result_2 --> [Store in Vector Memory]
-    |
-    v
-[Generate New Tasks based on result_2] --> [Task 4, Task 5]
-    |
-    v
-[Reprioritize: Task 1, Task 4, Task 3, Task 5]
-    |
-    v
-[Execute Task 1] --> result_1 --> [Store in Vector Memory]
-    |
-    v
-... (continues until objective met or budget exhausted)
-```
+![Autonomous Agent Data Flow](images/autonomous-data-flow.svg)
 
 ### Evolution of Autonomous Agents
 
@@ -1293,32 +991,7 @@ An Agent with Memory augments the core LLM with persistent storage systems that 
 
 ### Data Flow: Memory Read/Write Cycle
 
-```
-User Query + Current Context
-    |
-    v
-[Memory Controller: What do I need to recall?]
-    |
-    +--> [Retrieve from episodic memory: similar past interactions]
-    +--> [Retrieve from semantic memory: relevant facts/profiles]
-    +--> [Retrieve from procedural memory: relevant workflows]
-    |
-    v
-[Augment context with retrieved memories]
-    |
-    v
-[LLM processes augmented context --> response + actions]
-    |
-    v
-[Memory Controller: What should I remember?]
-    |
-    +--> [Store new episodic memory: this interaction]
-    +--> [Update semantic memory: new facts learned]
-    +--> [Update procedural memory: workflow refinements]
-    |
-    v
-[Apply retention policy: summarize, decay, or forget old memories]
-```
+![Memory Data Flow](images/memory-data-flow.svg)
 
 ### Advanced Memory Architectures (2025 Research)
 
@@ -1385,16 +1058,7 @@ A Code Generation Agent operates in a **write-execute-debug loop**, autonomously
 
 ### How It Works
 
-```
-1. UNDERSTAND: Agent receives task description / issue / specification
-2. PLAN: Agent breaks down into development steps (architecture, implementation, tests)
-3. WRITE: Agent generates code
-4. EXECUTE: Code runs in sandboxed environment (shell, tests, build)
-5. DEBUG: Agent analyzes errors, stack traces, test failures
-6. FIX: Agent modifies code based on analysis
-7. Repeat steps 4-6 until tests pass or max iterations reached
-8. VERIFY: Final validation against acceptance criteria
-```
+![Code Generation How It Works](images/codegen-how-it-works.svg)
 
 ### Key Components
 
@@ -1411,34 +1075,7 @@ A Code Generation Agent operates in a **write-execute-debug loop**, autonomously
 
 ### Data Flow
 
-```
-Task Description / GitHub Issue
-    |
-    v
-[Planning Module] --> Development plan with ordered steps
-    |
-    v
-[Code Generator] --> code_v1 (writes to file system)
-    |
-    v
-[Test Runner] --> test_results
-    |
-    +--> All pass: [Verify against acceptance criteria] --> Done
-    |
-    +--> Failures:
-              |
-              v
-         [Error Analyzer] --> {root_cause, affected_files, suggested_fix}
-              |
-              v
-         [Code Generator] --> code_v2 (targeted fix)
-              |
-              v
-         [Test Runner] --> test_results_v2
-              |
-              v
-         [Repeat until pass or max iterations]
-```
+![Code Generation Data Flow](images/codegen-data-flow.svg)
 
 ### Agent-Computer Interface (ACI)
 
@@ -1510,21 +1147,7 @@ Parallelization patterns execute multiple LLM tasks simultaneously and aggregate
 
 **Description:** Breaks a task into **independent subtasks** that run in parallel for speed.
 
-```
-Input Task
-    |
-    +----> [Subtask A: Content analysis]     ----> result_a
-    |                                                  |
-    +----> [Subtask B: Safety screening]     ----> result_b
-    |                                                  |
-    +----> [Subtask C: Sentiment analysis]   ----> result_c
-    |                                                  |
-    v                                                  v
-[Aggregation: Combine results_a + results_b + results_c]
-    |
-    v
-Final Output
-```
+![Parallelization: Sectioning](images/parallelization-sectioning.svg)
 
 **Key requirement:** Subtasks must be genuinely independent (no data dependencies between them).
 
@@ -1534,21 +1157,7 @@ Final Output
 
 **Description:** Runs the **same task multiple times** (same or different prompts) to get diverse outputs, then aggregates by majority vote or consensus.
 
-```
-Same Input
-    |
-    +----> [LLM Call 1 (prompt variant A)] ----> answer_1
-    |                                                |
-    +----> [LLM Call 2 (prompt variant B)] ----> answer_2
-    |                                                |
-    +----> [LLM Call 3 (prompt variant C)] ----> answer_3
-    |                                                |
-    v                                                v
-[Voting/Consensus: Majority wins or threshold-based]
-    |
-    v
-Final Answer
-```
+![Parallelization: Voting](images/parallelization-voting.svg)
 
 **When to use:** Code vulnerability reviews, content moderation (flag if ANY prompt catches it), high-stakes decisions needing confidence.
 
@@ -1556,22 +1165,7 @@ Final Answer
 
 **Description:** A coordinated distributed pattern that sends tasks to multiple processing units in parallel, waits for all responses, and aggregates results into a consolidated output.
 
-```
-Complex Query
-    |
-    v
-[Coordinator distributes subtasks]
-    |
-    +----> [Worker 1: Search source A] ----> partial_1
-    +----> [Worker 2: Search source B] ----> partial_2
-    +----> [Worker 3: Search source C] ----> partial_3
-    |
-    v
-[Aggregator waits for all, then merges/synthesizes]
-    |
-    v
-Final Comprehensive Answer
-```
+![Parallelization: Scatter-Gather](images/parallelization-scatter-gather.svg)
 
 **Distinction from fan-out:** Scatter-gather is coordinated and expects responses with aggregation logic.
 
@@ -1581,19 +1175,7 @@ Final Comprehensive Answer
 
 **Description:** Applies the same operation to many items (map), then combines all results (reduce).
 
-```
-[Document 1] ----> [Summarize] ----> summary_1
-[Document 2] ----> [Summarize] ----> summary_2
-[Document 3] ----> [Summarize] ----> summary_3
-...
-[Document N] ----> [Summarize] ----> summary_N
-                                        |
-                                        v
-                               [Reduce: Synthesize all summaries]
-                                        |
-                                        v
-                               Final Synthesis
-```
+![Parallelization: Map-Reduce](images/parallelization-map-reduce.svg)
 
 **When to use:** Summarizing large document sets, extracting data from many records, batch classification.
 
@@ -1645,30 +1227,7 @@ Pipeline patterns decompose complex tasks into a **sequence of steps** where eac
 
 ### How It Works
 
-```
-Input
-  |
-  v
-[Step 1: Parse] --> structured_data
-  |
-  v
-[Validation Gate: Is parsing correct?]
-  |
-  +--> No: [Error handling / retry]
-  |
-  +--> Yes:
-         |
-         v
-[Step 2: Extract] --> extracted_entities
-  |
-  v
-[Validation Gate: Are entities valid?]
-  |
-  +--> Yes:
-         |
-         v
-[Step 3: Summarize] --> final_output
-```
+![Pipeline How It Works](images/pipeline-how-it-works.svg)
 
 ### Key Components
 
@@ -1691,27 +1250,7 @@ Input
 
 ### Data Flow
 
-```
-User Input
-    |
-    v
-[Agent 1: Parser]
-    | output_key: "raw_text"
-    v
-[Validation Gate]
-    |
-    v
-[Agent 2: Extractor]
-    | reads: {raw_text}, output_key: "structured_data"
-    v
-[Validation Gate]
-    |
-    v
-[Agent 3: Summarizer]
-    | reads: {raw_text, structured_data}, output_key: "summary"
-    v
-Final Output
-```
+![Pipeline Data Flow](images/pipeline-data-flow.svg)
 
 ### When to Use
 
@@ -1780,23 +1319,7 @@ Langfuse provides the following capabilities for agent tracing:
 
 Traces are hierarchical trees of **observations**:
 
-```
-Trace (top-level: full agent execution)
-  |
-  +-- Span (agent planning phase)
-  |     |
-  |     +-- Generation (LLM call for planning)
-  |
-  +-- Span (tool execution phase)
-  |     |
-  |     +-- Generation (LLM call for tool selection)
-  |     +-- Span (tool execution)
-  |     +-- Generation (LLM call processing tool result)
-  |
-  +-- Span (synthesis phase)
-        |
-        +-- Generation (final response generation)
-```
+![Observability Trace Structure](images/observability-trace-structure.svg)
 
 #### Key Features for Agent Observability
 

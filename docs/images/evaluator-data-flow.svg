@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 540" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shEdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrEdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrEdfG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Evaluator-Optimizer Data Flow</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Iterative improvement with increasing quality scores</text>
+
+  <!-- User Request -->
+  <rect x="150" y="70" width="140" height="40" rx="20" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shEdf)"/>
+  <text x="220" y="95" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Request</text>
+
+  <line x1="220" y1="110" x2="220" y2="135" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+
+  <!-- Iteration 1 -->
+  <!-- Generator -->
+  <rect x="140" y="140" width="160" height="42" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="220" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Generator</text>
+  <text x="220" y="174" text-anchor="middle" font-size="10" fill="#3B82F6">produces output</text>
+
+  <!-- draft_v1 output -->
+  <line x1="300" y1="161" x2="370" y2="161" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="375" y="146" width="100" height="30" rx="6" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="425" y="166" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">draft_v1</text>
+
+  <line x1="220" y1="182" x2="220" y2="207" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+
+  <!-- Evaluator 1 -->
+  <rect x="140" y="212" width="160" height="42" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="220" y="230" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Evaluator</text>
+  <text x="220" y="246" text-anchor="middle" font-size="10" fill="#B45309">assesses quality</text>
+
+  <!-- Score 1 -->
+  <line x1="300" y1="233" x2="370" y2="233" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="375" y="213" width="250" height="40" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <circle cx="395" cy="233" r="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="395" y="237" text-anchor="middle" font-size="10" font-weight="700" fill="#DC2626">0.6</text>
+  <text x="505" y="230" text-anchor="middle" font-size="10" fill="#991B1B">"Missing X, unclear Y"</text>
+  <text x="505" y="244" text-anchor="middle" font-size="9" fill="#DC2626">feedback returned</text>
+
+  <line x1="220" y1="254" x2="220" y2="279" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+
+  <!-- Iteration 2 -->
+  <!-- Generator + feedback -->
+  <rect x="140" y="284" width="160" height="42" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="220" y="302" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Generator</text>
+  <text x="220" y="318" text-anchor="middle" font-size="10" fill="#3B82F6">+ feedback incorporated</text>
+
+  <!-- draft_v2 output -->
+  <line x1="300" y1="305" x2="370" y2="305" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="375" y="290" width="100" height="30" rx="6" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="425" y="310" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">draft_v2</text>
+
+  <line x1="220" y1="326" x2="220" y2="351" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+
+  <!-- Evaluator 2 -->
+  <rect x="140" y="356" width="160" height="42" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="220" y="374" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Evaluator</text>
+  <text x="220" y="390" text-anchor="middle" font-size="10" fill="#B45309">re-assesses</text>
+
+  <!-- Score 2 -->
+  <line x1="300" y1="377" x2="370" y2="377" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="375" y="357" width="250" height="40" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <circle cx="395" cy="377" r="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="395" y="381" text-anchor="middle" font-size="10" font-weight="700" fill="#D97706">0.85</text>
+  <text x="505" y="374" text-anchor="middle" font-size="10" fill="#92400E">"Improved, minor issue Z"</text>
+  <text x="505" y="388" text-anchor="middle" font-size="9" fill="#B45309">feedback returned</text>
+
+  <line x1="220" y1="398" x2="220" y2="423" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+
+  <!-- Iteration 3 (final) -->
+  <!-- Generator + feedback -->
+  <rect x="140" y="428" width="160" height="42" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="220" y="446" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Generator</text>
+  <text x="220" y="462" text-anchor="middle" font-size="10" fill="#3B82F6">+ feedback incorporated</text>
+
+  <!-- draft_v3 output -->
+  <line x1="300" y1="449" x2="370" y2="449" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="375" y="434" width="100" height="30" rx="6" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="425" y="454" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">draft_v3</text>
+
+  <!-- Final evaluator pass -->
+  <line x1="475" y1="449" x2="520" y2="449" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrEdf)"/>
+  <rect x="525" y="428" width="160" height="42" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="605" y="446" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Evaluator</text>
+  <text x="605" y="462" text-anchor="middle" font-size="10" fill="#B45309">final check</text>
+
+  <!-- Final score - PASS -->
+  <line x1="605" y1="428" x2="605" y2="400" stroke="#059669" stroke-width="2" marker-end="url(#arrEdfG)"/>
+  <rect x="530" y="357" width="150" height="40" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <circle cx="555" cy="377" r="12" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="555" y="381" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">0.95</text>
+  <text x="630" y="374" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">PASS</text>
+  <text x="630" y="388" text-anchor="middle" font-size="9" fill="#059669">threshold met</text>
+
+  <!-- Return final output -->
+  <line x1="605" y1="357" x2="605" y2="330" stroke="#059669" stroke-width="2" marker-end="url(#arrEdfG)"/>
+  <rect x="545" y="290" width="120" height="38" rx="19" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shEdf)"/>
+  <text x="605" y="314" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Return v3</text>
+
+  <!-- Score progression bar on the right side -->
+  <rect x="660" y="140" width="105" height="200" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="712" y="160" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Score Trend</text>
+
+  <!-- Score bar v1 -->
+  <rect x="675" y="175" width="60" height="14" rx="3" fill="#E5E7EB"/>
+  <rect x="675" y="175" width="36" height="14" rx="3" fill="#FCA5A5"/>
+  <text x="675" y="172" font-size="9" fill="#6B7280">v1</text>
+  <text x="718" y="186" font-size="9" font-weight="600" fill="#DC2626">0.6</text>
+
+  <!-- Score bar v2 -->
+  <rect x="675" y="205" width="60" height="14" rx="3" fill="#E5E7EB"/>
+  <rect x="675" y="205" width="51" height="14" rx="3" fill="#FCD34D"/>
+  <text x="675" y="202" font-size="9" fill="#6B7280">v2</text>
+  <text x="733" y="216" font-size="9" font-weight="600" fill="#D97706">0.85</text>
+
+  <!-- Score bar v3 -->
+  <rect x="675" y="235" width="60" height="14" rx="3" fill="#E5E7EB"/>
+  <rect x="675" y="235" width="57" height="14" rx="3" fill="#6EE7B7"/>
+  <text x="675" y="232" font-size="9" fill="#6B7280">v3</text>
+  <text x="740" y="246" font-size="9" font-weight="600" fill="#059669">0.95</text>
+
+  <!-- Threshold line -->
+  <line x1="723" y1="170" x2="723" y2="255" stroke="#059669" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="712" y="270" text-anchor="middle" font-size="8" fill="#059669">threshold</text>
+
+  <!-- Ascending arrow indicator -->
+  <path d="M700,310 L700,285 L695,290 M700,285 L705,290" stroke="#059669" stroke-width="1.5" fill="none"/>
+  <text x="712" y="320" text-anchor="middle" font-size="9" font-weight="600" fill="#059669">improving</text>
+</svg>

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 500" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowPdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrPdfGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrPdfAmber" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Planning Agent: Data Flow</text>
+  <text x="375" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Objective decomposes into steps, each producing results for synthesis</text>
+
+  <!-- User Objective -->
+  <rect x="115" y="72" width="140" height="44" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowPdf)"/>
+  <text x="185" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Objective</text>
+
+  <!-- Arrow down -->
+  <line x1="185" y1="116" x2="185" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Planner LLM (Blue) -->
+  <rect x="100" y="145" width="170" height="60" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="185" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Planner LLM</text>
+  <text x="185" y="192" text-anchor="middle" font-size="11" fill="#3B82F6">Decompose objective</text>
+
+  <!-- Arrow to step list -->
+  <line x1="270" y1="175" x2="370" y2="175" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Step Queue (right side) -->
+  <rect x="375" y="105" width="190" height="140" rx="10" fill="#FAFAFA" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowPdf)"/>
+  <text x="470" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Step Queue</text>
+  <line x1="390" y1="136" x2="550" y2="136" stroke="#E5E7EB" stroke-width="1"/>
+
+  <rect x="390" y="144" width="160" height="22" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="470" y="159" text-anchor="middle" font-size="10" fill="#1E40AF">Step 1</text>
+  <rect x="390" y="170" width="160" height="22" rx="4" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="470" y="185" text-anchor="middle" font-size="10" fill="#3B82F6">Step 2</text>
+  <rect x="390" y="196" width="160" height="22" rx="4" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="470" y="211" text-anchor="middle" font-size="10" fill="#3B82F6">...</text>
+  <rect x="390" y="222" width="160" height="18" rx="4" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1"/>
+  <text x="470" y="235" text-anchor="middle" font-size="10" fill="#3B82F6">Step N</text>
+
+  <!-- Arrow down from Planner to Executor Step 1 -->
+  <line x1="185" y1="205" x2="185" y2="255" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Executor Step 1 (Purple) -->
+  <rect x="85" y="260" width="200" height="50" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="185" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Executor: Step 1</text>
+  <text x="185" y="300" text-anchor="middle" font-size="10" fill="#7C3AED">Run step, produce result</text>
+
+  <!-- result_1 -->
+  <line x1="285" y1="285" x2="370" y2="285" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+  <rect x="375" y="268" width="100" height="34" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="425" y="290" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">result_1</text>
+
+  <!-- Arrow down -->
+  <line x1="185" y1="310" x2="185" y2="335" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Executor Step 2 (Purple) -->
+  <rect x="85" y="340" width="200" height="50" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="185" y="362" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Executor: Step 2</text>
+  <text x="185" y="380" text-anchor="middle" font-size="10" fill="#7C3AED">May use result_1</text>
+
+  <!-- result_2 -->
+  <line x1="285" y1="365" x2="370" y2="365" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+  <rect x="375" y="348" width="100" height="34" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="425" y="370" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">result_2</text>
+
+  <!-- Dashed result_1 feeds into Step 2 -->
+  <path d="M425,302 Q425,320 320,330 Q285,335 285,348" stroke="#059669" stroke-width="1" fill="none" stroke-dasharray="4,3"/>
+
+  <!-- Optional replan label (Amber) -->
+  <rect x="510" y="310" width="140" height="40" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowPdf)"/>
+  <text x="580" y="328" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Optional Replan</text>
+  <text x="580" y="344" text-anchor="middle" font-size="9" fill="#B45309">After each step or batch</text>
+
+  <!-- Dashed arrow from replan back to planner -->
+  <path d="M650,330 Q690,330 690,220 Q690,155 270,155" stroke="#D97706" stroke-width="1.5" fill="none" stroke-dasharray="8,4" marker-end="url(#arrPdfAmber)"/>
+
+  <!-- Arrow down to synthesis -->
+  <line x1="185" y1="390" x2="185" y2="420" stroke="#6B7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="185" y="435" text-anchor="middle" font-size="10" fill="#6B7280">... (remaining steps)</text>
+
+  <!-- Arrow to Final Synthesis -->
+  <line x1="185" y1="440" x2="185" y2="460" stroke="#059669" stroke-width="1.5" marker-end="url(#arrPdfGreen)"/>
+
+  <!-- Final Synthesis (Green) -->
+  <rect x="95" y="465" width="180" height="30" rx="15" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="185" y="485" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">Final Synthesis</text>
+</svg>

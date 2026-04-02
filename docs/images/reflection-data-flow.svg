@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 500" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowRdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrRdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrRdfGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrRdfRed" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+    <marker id="arrRdfPurple" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Reflection Agent: Data Flow</text>
+  <text x="375" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Generate, Critique, Branch on PASS/FAIL with episodic memory loop</text>
+
+  <!-- User Query -->
+  <rect x="130" y="72" width="140" height="44" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowRdf)"/>
+  <text x="200" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <!-- Arrow down -->
+  <line x1="200" y1="116" x2="200" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRdf)"/>
+
+  <!-- Generator (Blue) -->
+  <rect x="105" y="150" width="190" height="55" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadowRdf)"/>
+  <text x="200" y="174" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Generator</text>
+  <text x="200" y="194" text-anchor="middle" font-size="11" fill="#3B82F6">Produces output_v1</text>
+
+  <!-- Arrow down to Critic -->
+  <line x1="200" y1="205" x2="200" y2="235" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRdf)"/>
+
+  <!-- Critic (Amber) -->
+  <rect x="105" y="240" width="190" height="55" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowRdf)"/>
+  <text x="200" y="264" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Critic</text>
+  <text x="200" y="284" text-anchor="middle" font-size="11" fill="#B45309">Evaluates output_v1</text>
+
+  <!-- PASS branch (right, green) -->
+  <line x1="295" y1="258" x2="390" y2="258" stroke="#059669" stroke-width="2" marker-end="url(#arrRdfGreen)"/>
+  <text x="342" y="250" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">PASS</text>
+
+  <!-- Return output (Green) -->
+  <rect x="395" y="238" width="160" height="42" rx="20" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadowRdf)"/>
+  <text x="475" y="264" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">Return output_v1</text>
+
+  <!-- FAIL branch (down, red) -->
+  <line x1="200" y1="295" x2="200" y2="325" stroke="#DC2626" stroke-width="2" marker-end="url(#arrRdfRed)"/>
+  <text x="218" y="315" font-size="11" font-weight="700" fill="#DC2626">FAIL</text>
+
+  <!-- FAIL with critique box (Red) -->
+  <rect x="105" y="330" width="190" height="40" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shadowRdf)"/>
+  <text x="200" y="355" text-anchor="middle" font-size="12" font-weight="600" fill="#DC2626">FAIL with critique</text>
+
+  <!-- Arrow down to Reflector -->
+  <line x1="200" y1="370" x2="200" y2="395" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrRdfRed)"/>
+
+  <!-- Reflector stores in episodic memory -->
+  <rect x="80" y="400" width="240" height="55" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadowRdf)"/>
+  <text x="200" y="422" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Reflector</text>
+  <text x="200" y="442" text-anchor="middle" font-size="10" fill="#6B7280">Stores critique in episodic memory</text>
+
+  <!-- Episodic Memory visual (small box inside/beside reflector) -->
+  <rect x="340" y="400" width="160" height="55" rx="8" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1" filter="url(#shadowRdf)"/>
+  <text x="420" y="418" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Episodic Memory</text>
+  <line x1="350" y1="424" x2="490" y2="424" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="355" y="438" font-size="8" fill="#6B7280">v1: "Missing edge cases"</text>
+  <text x="355" y="450" font-size="8" fill="#6B7280">v2: "Add error handling"</text>
+
+  <!-- Arrow from reflector to memory -->
+  <line x1="320" y1="427" x2="340" y2="427" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRdf)"/>
+
+  <!-- Loop-back arrow: from Reflector back up to Generator -->
+  <path d="M80,427 Q40,427 40,370 L40,177 Q40,155 105,170"
+        stroke="#7C3AED" stroke-width="1.8" fill="none" stroke-dasharray="8,4" marker-end="url(#arrRdfPurple)"/>
+
+  <!-- Loop-back label -->
+  <rect x="10" y="275" width="55" height="42" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="37" y="293" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">+ critique</text>
+  <text x="37" y="307" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">+ memory</text>
+
+  <!-- Second iteration label on the loop -->
+  <rect x="560" y="400" width="165" height="55" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="642" y="420" text-anchor="middle" font-size="11" font-weight="600" fill="#5B21B6">Next iteration</text>
+  <text x="642" y="436" text-anchor="middle" font-size="10" fill="#7C3AED">Generator produces v2</text>
+  <text x="642" y="450" text-anchor="middle" font-size="9" fill="#7C3AED">using critique + memory</text>
+
+  <!-- Arrow from memory to next iteration -->
+  <line x1="500" y1="427" x2="560" y2="427" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRdf)"/>
+
+  <!-- Repeat label -->
+  <rect x="575" y="340" width="135" height="30" rx="6" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1"/>
+  <text x="642" y="360" text-anchor="middle" font-size="10" fill="#6B7280">Repeat until PASS</text>
+  <text x="642" y="372" text-anchor="middle" font-size="9" fill="#9CA3AF">or max iterations</text>
+
+  <!-- Arrow from next iteration up to repeat label -->
+  <line x1="642" y1="400" x2="642" y2="374" stroke="#6B7280" stroke-width="1" stroke-dasharray="4,3"/>
+</svg>
