@@ -367,25 +367,20 @@ After registering pricing and running a traced generation:
 
 ## Choosing a Different Model
 
-Edit `.env` to change the model:
+Edit `LLM_MODEL` in `.env`. The `.env` file includes a full catalog of model options per provider — just uncomment the one you want:
 
 ```env
-# Default
-OLLAMA_MODEL=qwen3.5:4b
+LLM_PROVIDER=ollama
+LLM_MODEL=qwen3.5:4b            # <-- change this line
 
-# Recommended: Gemma 4 (April 2026) — better reasoning, multimodal, Apache 2.0
-OLLAMA_MODEL=gemma4:e2b    # 7.2 GB, edge, effective 2B params, 128K context
-OLLAMA_MODEL=gemma4:e4b    # 9.6 GB, edge, effective 4B params, 128K context
-OLLAMA_MODEL=gemma4:26b    # 18 GB, MoE (3.8B active), 256K context
-OLLAMA_MODEL=gemma4:31b    # 20 GB, dense, highest quality, 256K context
-
-# Other options
-OLLAMA_MODEL=qwen2.5:0.5b  # Smallest/fastest (good for quick demos)
-OLLAMA_MODEL=llama3.2:3b
-OLLAMA_MODEL=mistral:7b
+# Ollama options (uncomment one):
+# LLM_MODEL=qwen3.5:4b          # 3.4 GB — default
+# LLM_MODEL=gemma4:e4b          # 9.6 GB — edge, 4B effective, 128K context
+# LLM_MODEL=gemma4:26b          # 18 GB  — MoE, recommended upgrade
+# LLM_MODEL=qwen2.5:0.5b        # 0.4 GB — smallest/fastest
 ```
 
-Then re-run `python scripts/00_setup.py` to pull the new model.
+For Ollama models, re-run `python scripts/00_setup.py` to pull the new model. See `.env.example` for the full list of options across all 4 providers (Ollama, Azure, Gemini, Bedrock).
 
 ---
 
@@ -394,9 +389,17 @@ Then re-run `python scripts/00_setup.py` to pull the new model.
 All scripts (demos 01-07 and labs 01-07) auto-detect the LLM provider from two env vars in `.env`. Zero code changes needed.
 
 ```env
+# Two variables control everything:
+LLM_PROVIDER=ollama              # ollama | azure | gcp | aws
+LLM_MODEL=qwen3.5:4b            # model name for the active provider
+```
+
+Examples per provider:
+
+```env
 # ── Ollama (default — works out of the box) ──
 LLM_PROVIDER=ollama
-OLLAMA_MODEL=qwen3.5:4b
+LLM_MODEL=qwen3.5:4b            # or gemma4:26b, gemma4:e4b, llama3.2:3b
 
 # ── Azure OpenAI ──
 LLM_PROVIDER=azure

@@ -130,7 +130,8 @@
       "Bash(uv lock:*)",
       "Bash([ -f \"docs/images/$img\" ])",
       "Bash(find docs:*)",
-      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$f\" ])"
+      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$f\" ])",
+      "Bash(uv remove:*)"
     ]
   }
 }

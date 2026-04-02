@@ -220,12 +220,18 @@ def get_provider() -> str:
 
 
 def get_model() -> str:
-    """Return the model name to use, from env or provider default."""
-    provider = get_provider()
+    """Return the model name to use.
+
+    Resolution order:
+      1. LLM_MODEL env var (single source of truth for all providers)
+      2. OLLAMA_MODEL env var (legacy fallback for ollama provider only)
+      3. Built-in default for the active provider
+    """
     env_model = os.getenv("LLM_MODEL")
     if env_model:
         return env_model
-    # Fallback: check legacy OLLAMA_MODEL for backwards compat
+    # Legacy fallback: OLLAMA_MODEL still works for ollama provider
+    provider = get_provider()
     if provider == "ollama":
         return os.getenv("OLLAMA_MODEL", _DEFAULT_MODELS["ollama"])
     return _DEFAULT_MODELS.get(provider, "gpt-4o")

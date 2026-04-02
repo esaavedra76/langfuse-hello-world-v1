@@ -453,6 +453,69 @@ add_text_box(slide, 0.8, 6.8, 11.7, 0.5,
              "Login:  admin@example.com  /  admin123", 18, YELLOW, False, PP_ALIGN.CENTER)
 
 # ==========================================================================
+# SLIDE — Switching Providers & Models
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Switching Providers & Models", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "Two env vars control everything — zero code changes across all 28 scripts", 18, ACCENT_LIGHT)
+
+add_card(slide, 0.8, 1.5, 5.2, 1.2, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 1.55, 4.8, 0.4, ".env — the two key variables:", 16, GREEN, True)
+add_text_box(slide, 1.1, 1.95, 4.8, 0.6,
+             "LLM_PROVIDER=ollama\n"
+             "LLM_MODEL=qwen3.5:4b", 16, WHITE)
+
+add_card(slide, 6.3, 1.5, 6.2, 1.2, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 6.5, 1.55, 5.8, 0.4, "Cloud extras:", 16, ACCENT_LIGHT, True)
+add_text_box(slide, 6.5, 1.95, 5.8, 0.6,
+             "uv sync --extra azure\n"
+             "uv sync --extra gcp\n"
+             "uv sync --extra aws", 14, GRAY)
+
+# Model catalog
+providers = [
+    ("Ollama", "ollama", [
+        ("qwen3.5:4b", "3.4 GB, default"),
+        ("gemma4:26b", "18 GB, recommended"),
+        ("gemma4:e4b", "9.6 GB, edge"),
+        ("qwen2.5:0.5b", "0.4 GB, fastest"),
+    ], GREEN),
+    ("Azure OpenAI", "azure", [
+        ("gpt-4o", "Flagship multimodal"),
+        ("gpt-4.1", "Latest reasoning"),
+        ("gpt-4.1-mini", "Cheaper reasoning"),
+        ("gpt-4.1-nano", "Fastest, lowest cost"),
+    ], ACCENT_LIGHT),
+    ("Google Gemini", "gcp", [
+        ("gemini-2.5-flash", "Fast, balanced"),
+        ("gemini-2.5-pro", "Highest quality"),
+        ("gemini-2.0-flash-lite", "Cheapest"),
+        ("", ""),
+    ], YELLOW),
+    ("AWS Bedrock", "aws", [
+        ("claude-sonnet-4-5-*", "Claude Sonnet 4.5"),
+        ("claude-haiku-4-5-*", "Claude Haiku 4.5"),
+        ("nova-pro-v1:0", "Amazon Nova Pro"),
+        ("mistral-large-3-*", "Mistral Large 3"),
+    ], ORANGE),
+]
+
+for col, (name, provider_key, models, color) in enumerate(providers):
+    x = 0.8 + col * 3.15
+    y_top = 3.0
+    add_card(slide, x, y_top, 3.0, 3.8, BG_CARD)
+    add_text_box(slide, x + 0.15, y_top + 0.05, 2.7, 0.35, name, 16, color, True, PP_ALIGN.CENTER)
+    add_text_box(slide, x + 0.15, y_top + 0.35, 2.7, 0.25,
+                 f"LLM_PROVIDER={provider_key}", 11, GRAY, False, PP_ALIGN.CENTER)
+    for j, (model, desc) in enumerate(models):
+        my = y_top + 0.75 + j * 0.72
+        if model:
+            add_text_box(slide, x + 0.15, my, 2.7, 0.3, model, 12, WHITE, True)
+            add_text_box(slide, x + 0.15, my + 0.28, 2.7, 0.3, desc, 10, GRAY)
+
+# ==========================================================================
 # SLIDE 13 — Build Your Own
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
