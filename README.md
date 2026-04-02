@@ -389,6 +389,46 @@ Then re-run `python scripts/00_setup.py` to pull the new model.
 
 ---
 
+## Switching Between Ollama and Cloud Providers
+
+All scripts (demos 01-07 and labs 01-07) auto-detect the LLM provider from two env vars in `.env`. Zero code changes needed.
+
+```env
+# ── Ollama (default — works out of the box) ──
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=qwen3.5:4b
+
+# ── Azure OpenAI ──
+LLM_PROVIDER=azure
+LLM_MODEL=gpt-4o
+AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+AZURE_OPENAI_API_KEY=<your-key>
+AZURE_OPENAI_API_VERSION=2025-04-01-preview
+
+# ── Google Gemini ──
+LLM_PROVIDER=gcp
+LLM_MODEL=gemini-2.5-flash
+GEMINI_API_KEY=<your-key>
+
+# ── AWS Bedrock ──
+LLM_PROVIDER=aws
+LLM_MODEL=anthropic.claude-sonnet-4-5-20250929-v1:0
+AWS_REGION=us-east-1
+# + AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (or use aws configure)
+```
+
+For cloud providers, install the optional dependencies first:
+
+```bash
+uv sync --extra azure   # Azure OpenAI
+uv sync --extra gcp     # Google Gemini
+uv sync --extra aws     # AWS Bedrock
+```
+
+**How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 3 frameworks (Pydantic AI, LangGraph, smolagents) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
+
+---
+
 ## Cleanup
 
 ```bash
