@@ -118,7 +118,8 @@
       "WebFetch(domain:rhesis.ai)",
       "Bash(wc:*)",
       "WebFetch(domain:blog.agentailor.com)",
-      "WebFetch(domain:ai.pydantic.dev)"
+      "WebFetch(domain:ai.pydantic.dev)",
+      "Bash(grep:*)"
     ]
   }
 }
