@@ -677,3 +677,13 @@ All labs import from `labs/_lab_common.py`, which provides:
 | `score_trace()` | Attach a score to the current Langfuse trace |
 | `print_header()` / `print_result()` / `print_footer()` | Console output formatting utilities |
 | `Timer` | Context-manager timer for measuring stage latency |
+
+---
+
+## Framework Deep-Dive Guides
+
+For comprehensive coverage of each framework's API, Langfuse configuration, and patterns beyond the labs:
+
+- **[Pydantic AI Guide](guide-pydantic-ai.md)** — Agents, tools, structured output, async parallelism, and OTEL-native Langfuse integration
+- **[LangGraph Guide](guide-langgraph.md)** — StateGraph, conditional edges, cyclic loops, fan-out, and manual Langfuse tracing via `@observe` + `traced_llm_call`
+- **[smolagents Guide](guide-smolagents.md)** — ToolCallingAgent, `@tool` docstring requirements, step log inspection, and OTEL-native Langfuse integration

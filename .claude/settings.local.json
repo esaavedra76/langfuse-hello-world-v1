@@ -127,7 +127,8 @@
       "Bash(ls:*)",
       "Bash(xargs -I{} basename {})",
       "Bash(xargs -I {} basename {})",
-      "Bash(uv lock:*)"
+      "Bash(uv lock:*)",
+      "Bash([ -f \"docs/images/$img\" ])"
     ]
   }
 }

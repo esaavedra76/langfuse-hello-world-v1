@@ -582,6 +582,12 @@ python labs/lab01_pipeline_chain/smolagents_pipeline.py
 - [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks
 - [Langfuse Agentic Observability Research](docs/langfuse-agentic-observability-research.md) — Research on observability strategies for agentic systems
 
+## Framework Guides
+
+- [Pydantic AI Guide](docs/guide-pydantic-ai.md) — Agents, tools, structured output, and Langfuse OTEL integration
+- [LangGraph Guide](docs/guide-langgraph.md) — State graphs, conditional edges, cyclic loops, and Langfuse tracing
+- [smolagents Guide](docs/guide-smolagents.md) — Tool-calling agents, ReAct loops, and Langfuse observability
+
 ## Cloud Provider Guides
 
 - [AWS Bedrock Guide](docs/aws-bedrock-guide.md) — Enable Bedrock models and connect to demo scripts
