@@ -272,3 +272,4 @@ cython_debug/
 !scripts/
 
 my-app/
+*private*.*
