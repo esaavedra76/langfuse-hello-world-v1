@@ -325,6 +325,64 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
 
 ---
 
+## Configuring Model Costs
+
+Langfuse tracks costs per trace, user, and feature — but it needs to know how much each model costs per token. Popular models (OpenAI, Anthropic, Google) have **built-in pricing** that works automatically. For custom, self-hosted, or new models you need to register pricing yourself.
+
+### Option A: Via the UI
+
+1. Go to **Settings** (sidebar) > **Models** tab
+2. Click **+ Add model definition**
+3. Fill in:
+
+| Field | Description | Example |
+|-------|-------------|---------|
+| **Model name** | Display name | `gemini-3.1-flash-lite-preview` |
+| **Match pattern** | Regex matched against the `model` parameter in traces | `gemini-3\.1-flash-lite.*` |
+| **Unit** | Pricing unit | `TOKENS` |
+| **Input price** | Cost per input token | `0.0000001` ($0.10 / 1M tokens) |
+| **Output price** | Cost per output token | `0.0000004` ($0.40 / 1M tokens) |
+| **Tokenizer** | How Langfuse counts tokens when usage isn't reported | `openai` (with `tokenizerModel: gpt-4o`) |
+
+The **match pattern** is the key — it's a regex that Langfuse applies to the `model` field on every generation. A single definition can match multiple model variants (e.g., `claude-3-sonnet.*` matches all dated versions).
+
+### Option B: Via the API (in code)
+
+Demo 07 (`scripts/07_cost_tracking.py`) shows the programmatic approach using the Langfuse REST API:
+
+```python
+from langfuse.api import LangfuseAPI
+
+rest_api = LangfuseAPI(
+    base_url="http://localhost:3000",
+    username=LANGFUSE_PUBLIC_KEY,
+    password=LANGFUSE_SECRET_KEY,
+)
+
+rest_api.models.create(
+    model_name="gemini-3.1-flash-lite-preview",
+    match_pattern=r"gemini-3\.1-flash-lite.*",
+    unit="TOKENS",
+    input_price=0.0000001,    # per token
+    output_price=0.0000004,   # per token
+    tokenizer_id="openai",
+    tokenizer_config={
+        "tokenizerModel": "gpt-4o",
+        "tokensPerMessage": 3,
+        "tokensPerName": 1,
+    },
+)
+```
+
+### Verifying Cost Tracking
+
+After registering pricing and running a traced generation:
+- **Tracing** (sidebar) > click a trace > generation span shows token counts + estimated cost
+- **Dashboards** (sidebar) > cost charts show spend over time
+- **Users** (sidebar) > per-user cost breakdown
+
+---
+
 ## Choosing a Different Model
 
 Edit `.env` to change the model:

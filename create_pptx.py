@@ -383,7 +383,52 @@ add_text_box(slide, 1.1, 5.35, 11, 1.0,
              "You can't optimize what you don't measure.", 16, WHITE)
 
 # ==========================================================================
-# SLIDE 12 — Quick Start Summary
+# SLIDE 12 — Configuring Model Costs
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Configuring Model Costs", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5,
+             "Popular models (OpenAI, Anthropic, Google) have built-in pricing. Custom models need manual setup.", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "Option A: Via the UI", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.0, [
+    "  Settings (sidebar) > Models tab",
+    "  Click + Add model definition",
+    "  Set model name, match pattern (regex),",
+    "    input price, output price, tokenizer",
+    "  Match pattern maps model names in traces",
+    "    to this pricing definition",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Option B: Via the API", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 3.0, [
+    "  from langfuse.api import LangfuseAPI",
+    "  rest_api.models.create(",
+    "    model_name, match_pattern,",
+    "    unit=\"TOKENS\",",
+    "    input_price, output_price,",
+    "    tokenizer_id, tokenizer_config)",
+    "  See 07_cost_tracking.py for full example",
+], 15, GRAY)
+
+# Model definition fields table
+fields = [
+    ("Model name", "Display name", "gemini-3.1-flash-lite-preview"),
+    ("Match pattern", "Regex against model param in traces", r"gemini-3\.1-flash-lite.*"),
+    ("Input / Output price", "Cost per token", "$0.10 / $0.40 per 1M tokens"),
+    ("Tokenizer", "How Langfuse counts tokens", "openai (tokenizerModel: gpt-4o)"),
+]
+
+add_text_box(slide, 0.8, 5.2, 11.7, 0.4, "Fields to configure:", 18, WHITE, True)
+for i, (field, desc, example) in enumerate(fields):
+    y = 5.65 + i * 0.45
+    add_text_box(slide, 1.0, y, 2.8, 0.4, field, 14, ORANGE, True)
+    add_text_box(slide, 3.9, y, 3.5, 0.4, desc, 14, GRAY)
+    add_text_box(slide, 7.5, y, 4.8, 0.4, example, 13, ACCENT_LIGHT)
+
+# ==========================================================================
+# SLIDE 13 — Quick Start Summary
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
