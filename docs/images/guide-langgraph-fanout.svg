@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 250" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPurple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2937">Fan-Out / Fan-In (Lab 03)</text>
+  <text x="375" y="38" text-anchor="middle" font-size="10" fill="#6B7280">Multiple edges from START; all converge to aggregator</text>
+
+  <!-- START circle -->
+  <circle cx="60" cy="140" r="14" fill="#1F2937" filter="url(#shadow)"/>
+  <text x="60" y="144" text-anchor="middle" font-size="8" font-weight="700" fill="white">START</text>
+
+  <!-- Fan-out arrows: START -> 3 parallel nodes -->
+  <path d="M74,140 L148,75" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#arrPurple)"/>
+  <line x1="74" y1="140" x2="148" y2="140" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+  <path d="M74,140 L148,205" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#arrPurple)"/>
+
+  <!-- sentiment node (top) -->
+  <rect x="156" y="55" width="160" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="236" y="80" text-anchor="middle" font-size="12" font-weight="600" fill="white">sentiment</text>
+
+  <!-- features node (middle) -->
+  <rect x="156" y="120" width="160" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="236" y="145" text-anchor="middle" font-size="12" font-weight="600" fill="white">features</text>
+
+  <!-- recommendations node (bottom) -->
+  <rect x="156" y="185" width="160" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="236" y="210" text-anchor="middle" font-size="12" font-weight="600" fill="white">recommendations</text>
+
+  <!-- Fan-in arrows: 3 parallel nodes -> aggregate -->
+  <path d="M316,75 L420,130" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#arrPurple)"/>
+  <line x1="316" y1="140" x2="420" y2="140" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+  <path d="M316,205 L420,150" stroke="#7C3AED" stroke-width="1.8" fill="none" marker-end="url(#arrPurple)"/>
+
+  <!-- aggregate node -->
+  <rect x="428" y="120" width="140" height="40" rx="8" fill="#1F2937" filter="url(#shadow)"/>
+  <text x="498" y="145" text-anchor="middle" font-size="12" font-weight="600" fill="white">aggregate</text>
+
+  <!-- Arrow: aggregate -> END -->
+  <line x1="568" y1="140" x2="620" y2="140" stroke="#6B7280" stroke-width="1.8" marker-end="url(#arrGray)"/>
+
+  <!-- END double circle -->
+  <circle cx="646" cy="140" r="14" fill="none" stroke="#1F2937" stroke-width="2.5"/>
+  <circle cx="646" cy="140" r="10" fill="#1F2937"/>
+  <text x="646" y="144" text-anchor="middle" font-size="8" font-weight="700" fill="white">END</text>
+</svg>

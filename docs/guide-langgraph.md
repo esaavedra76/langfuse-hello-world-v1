@@ -282,15 +282,7 @@ def run_pipeline(feedback: str) -> dict:
 
 A typical trace tree looks like this:
 
-```
-pipeline-chain (root span)
-  +-- extract-issues (span)
-  |     +-- traced_llm_call (generation)
-  +-- classify-feedback (span)
-  |     +-- traced_llm_call (generation)
-  +-- summarize-actions (span)
-        +-- traced_llm_call (generation)
-```
+![LangGraph Trace Tree](images/guide-langgraph-trace-tree.svg)
 
 - **Root span** from `@observe` on the invoke wrapper function
 - **Child spans** for each node (each `@observe`-decorated node function)
@@ -339,9 +331,7 @@ langfuse.update_current_span(metadata={"route": selected_route, "correct": is_co
 
 **File:** `labs/lab01_pipeline_chain/langgraph_pipeline.py`
 
-```
-START -> extract -> classify -> summarize -> END
-```
+![Sequential Pipeline](images/guide-langgraph-sequential.svg)
 
 Graph construction:
 
@@ -379,11 +369,7 @@ handler nodes.
 
 **File:** `labs/lab02_router/langgraph_router.py`
 
-```
-START -> classify -> (conditional) -> technical -> END
-                                   -> billing   -> END
-                                   -> general   -> END
-```
+![Conditional Routing](images/guide-langgraph-conditional.svg)
 
 The routing function reads the `route` field set by the classify node:
 
@@ -435,11 +421,7 @@ converge (fan-in) to a single aggregator node.
 
 **File:** `labs/lab03_parallelization/langgraph_parallel.py`
 
-```
-        +-- sentiment ------+
-START --+-- features -------+-- aggregate -> END
-        +-- recommendations-+
-```
+![Fan-Out / Fan-In](images/guide-langgraph-fanout.svg)
 
 Graph construction:
 
@@ -508,13 +490,7 @@ count is reached.
 
 **File:** `labs/lab04_evaluator_optimizer/langgraph_eval_opt.py`
 
-```
-START -> generate -> evaluate --(score >= threshold)--> END
-                        ^    \
-                        |     \--(score < threshold)
-                        |              |
-                        +-- optimize <-+
-```
+![Cyclic Evaluator-Optimizer](images/guide-langgraph-cycle.svg)
 
 This is what makes LangGraph special -- explicit cycles in the graph. The
 `add_conditional_edges` on the evaluate node can route back to optimize, which then routes
@@ -567,11 +543,7 @@ loop back to think or terminate.
 
 **File:** `labs/lab06_react_agent/langgraph_react.py`
 
-```
-START -> think -> act --(has verdict or max iterations)--> END
-                  |
-                  +--("think" again)-> think
-```
+![ReAct Loop](images/guide-langgraph-react.svg)
 
 State uses lists for the thought/action/observation history:
 
@@ -660,11 +632,7 @@ a time. When all steps are done, a summarizer produces the final output.
 
 **File:** `labs/lab07_planning_agent/langgraph_planning.py`
 
-```
-START -> plan -> execute --(more steps)--> execute (loop)
-                    |
-                    +--(all done)--> summarize -> END
-```
+![Plan-Execute Loop](images/guide-langgraph-plan-execute.svg)
 
 ```python
 def should_continue(state: PlanState) -> str:

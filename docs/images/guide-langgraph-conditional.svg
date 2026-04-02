@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 280" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPurple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#DC2626"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2563EB"/>
+    </marker>
+    <marker id="arrGreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arrGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2937">Conditional Routing (Lab 02)</text>
+  <text x="375" y="38" text-anchor="middle" font-size="10" fill="#6B7280">add_conditional_edges routes by classifier output</text>
+
+  <!-- START circle -->
+  <circle cx="55" cy="145" r="14" fill="#1F2937" filter="url(#shadow)"/>
+  <text x="55" y="149" text-anchor="middle" font-size="8" font-weight="700" fill="white">START</text>
+
+  <!-- Arrow: START -> classify -->
+  <line x1="69" y1="145" x2="118" y2="145" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+
+  <!-- classify node -->
+  <rect x="126" y="125" width="120" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="186" y="150" text-anchor="middle" font-size="12" font-weight="600" fill="white">classify</text>
+
+  <!-- Arrow: classify -> diamond -->
+  <line x1="246" y1="145" x2="288" y2="145" stroke="#6B7280" stroke-width="1.8" marker-end="url(#arrGray)"/>
+
+  <!-- Decision diamond -->
+  <polygon points="340,110 385,145 340,180 295,145" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="340" y="143" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">route</text>
+  <text x="340" y="153" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">by type</text>
+
+  <!-- Branch: technical (top) -->
+  <path d="M370,120 L430,80" stroke="#DC2626" stroke-width="1.8" fill="none" marker-end="url(#arrRed)"/>
+  <text x="390" y="90" font-size="8" fill="#DC2626">technical</text>
+  <rect x="438" y="60" width="130" height="40" rx="8" fill="#DC2626" filter="url(#shadow)"/>
+  <text x="503" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="white">technical</text>
+
+  <!-- Branch: billing (middle) -->
+  <line x1="385" y1="145" x2="430" y2="145" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <text x="408" y="138" font-size="8" fill="#2563EB">billing</text>
+  <rect x="438" y="125" width="130" height="40" rx="8" fill="#2563EB" filter="url(#shadow)"/>
+  <text x="503" y="150" text-anchor="middle" font-size="12" font-weight="600" fill="white">billing</text>
+
+  <!-- Branch: general (bottom) -->
+  <path d="M370,170 L430,210" stroke="#059669" stroke-width="1.8" fill="none" marker-end="url(#arrGreen)"/>
+  <text x="390" y="200" font-size="8" fill="#059669">general</text>
+  <rect x="438" y="190" width="130" height="40" rx="8" fill="#059669" filter="url(#shadow)"/>
+  <text x="503" y="215" text-anchor="middle" font-size="12" font-weight="600" fill="white">general</text>
+
+  <!-- Arrows to END -->
+  <path d="M568,80 L640,120" stroke="#DC2626" stroke-width="1.5" fill="none" marker-end="url(#arrRed)"/>
+  <line x1="568" y1="145" x2="640" y2="145" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <path d="M568,210 L640,170" stroke="#059669" stroke-width="1.5" fill="none" marker-end="url(#arrGreen)"/>
+
+  <!-- END double circle -->
+  <circle cx="668" cy="145" r="14" fill="none" stroke="#1F2937" stroke-width="2.5"/>
+  <circle cx="668" cy="145" r="10" fill="#1F2937"/>
+  <text x="668" y="149" text-anchor="middle" font-size="8" font-weight="700" fill="white">END</text>
+</svg>

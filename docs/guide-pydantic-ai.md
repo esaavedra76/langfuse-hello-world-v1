@@ -402,15 +402,8 @@ def run_pipeline(feedback: str) -> dict:
 ```
 
 In Langfuse, this produces:
-```
-pipeline-chain (trace)
-  +-- extract_agent (auto-traced span)
-  |     +-- LLM call (generation with model/tokens)
-  +-- classify_agent (auto-traced span)
-  |     +-- LLM call (generation)
-  +-- summarize_agent (auto-traced span)
-        +-- LLM call (generation)
-```
+
+![Pydantic AI Trace Tree](images/guide-pydantic-ai-trace-tree.svg)
 
 ### Propagating Context
 

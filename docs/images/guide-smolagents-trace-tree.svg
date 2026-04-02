@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 500" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shSM" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrSM" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">smolagents Trace Tree in Langfuse</text>
+  <text x="375" y="46" text-anchor="middle" font-size="11" fill="#6B7280">ToolCallingAgent auto-traces; tools with sub-LLM calls nest deeper</text>
+
+  <!-- Root trace -->
+  <rect x="253" y="62" width="244" height="42" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="375" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Root trace</text>
+  <text x="375" y="96" text-anchor="middle" font-size="9" fill="#9CA3AF">(from @observe wrapper)</text>
+
+  <!-- Connector: root → agent loop container -->
+  <path d="M375,104 L375,122" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arrSM)"/>
+
+  <!-- Agent loop container -->
+  <rect x="40" y="126" width="590" height="290" rx="12" fill="#FAFAFA" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6,4" filter="url(#shSM)"/>
+  <text x="335" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">Agent loop</text>
+  <text x="454" y="146" font-size="9" fill="#9CA3AF">(auto-traced via OTEL)</text>
+
+  <!-- Row 1: LLM generation (reasoning) -->
+  <rect x="65" y="160" width="200" height="40" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="165" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">LLM generation</text>
+  <text x="165" y="192" text-anchor="middle" font-size="8" fill="#6B7280">agent reasoning</text>
+
+  <!-- Connector: down to tool call -->
+  <path d="M165,200 L165,212" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arrSM)"/>
+
+  <!-- Row 2: Tool call: search_facts -->
+  <rect x="65" y="216" width="200" height="40" rx="8" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="165" y="234" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Tool call: search_facts</text>
+  <text x="165" y="248" text-anchor="middle" font-size="8" fill="#6B7280">retrieval tool</text>
+
+  <!-- Connector: down to next LLM -->
+  <path d="M165,256 L165,268" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arrSM)"/>
+
+  <!-- Row 3: LLM generation (reasoning) -->
+  <rect x="65" y="272" width="200" height="40" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="165" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">LLM generation</text>
+  <text x="165" y="304" text-anchor="middle" font-size="8" fill="#6B7280">agent reasoning</text>
+
+  <!-- Connector: down to verify_claim tool -->
+  <path d="M165,312 L165,324" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arrSM)"/>
+
+  <!-- Row 4: Tool call: verify_claim (has nested LLM) -->
+  <rect x="65" y="328" width="200" height="40" rx="8" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="165" y="346" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">Tool call: verify_claim</text>
+  <text x="165" y="360" text-anchor="middle" font-size="8" fill="#6B7280">verification tool</text>
+
+  <!-- Connector: verify_claim → nested LLM -->
+  <path d="M265,348 L290,348" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arrSM)"/>
+
+  <!-- Nested LLM inside verify_claim -->
+  <rect x="294" y="328" width="210" height="40" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="399" y="346" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">LLM generation</text>
+  <text x="399" y="360" text-anchor="middle" font-size="8" fill="#6B7280">traced_llm_call inside tool</text>
+
+  <!-- Nesting depth indicator -->
+  <path d="M294,372 L294,378 L504,378 L504,372" stroke="#D97706" stroke-width="0.8" stroke-dasharray="3,2" fill="none"/>
+  <text x="399" y="389" text-anchor="middle" font-size="8" fill="#9CA3AF">nested one level deeper</text>
+
+  <!-- Row 5: LLM generation (final answer) — right column -->
+  <rect x="350" y="160" width="200" height="40" rx="8" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="450" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">LLM generation</text>
+  <text x="450" y="192" text-anchor="middle" font-size="8" fill="#6B7280">final answer</text>
+
+  <!-- Sequence arrow on right side from reasoning to final -->
+  <text x="560" y="186" font-size="8" fill="#9CA3AF">step 5</text>
+  <text x="275" y="186" font-size="8" fill="#9CA3AF">step 1</text>
+  <text x="275" y="242" font-size="8" fill="#9CA3AF">step 2</text>
+  <text x="275" y="298" font-size="8" fill="#9CA3AF">step 3</text>
+  <text x="275" y="354" font-size="8" fill="#9CA3AF">step 4</text>
+
+  <!-- Connector: root → scores -->
+  <path d="M375,104 L660,104 L660,136" stroke="#6B7280" stroke-width="1.2" fill="none" marker-end="url(#arrSM)"/>
+
+  <!-- Scores box -->
+  <rect x="642" y="140" width="96" height="62" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shSM)"/>
+  <text x="690" y="158" text-anchor="middle" font-size="10" font-weight="700" fill="#991B1B">Scores</text>
+  <text x="690" y="172" text-anchor="middle" font-size="8" fill="#6B7280">verification-</text>
+  <text x="690" y="182" text-anchor="middle" font-size="8" fill="#6B7280">accuracy</text>
+  <text x="690" y="196" text-anchor="middle" font-size="8" fill="#6B7280">efficiency</text>
+
+  <!-- Legend -->
+  <rect x="55" y="435" width="14" height="14" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="75" y="447" font-size="9" fill="#6B7280">Trace</text>
+  <rect x="145" y="435" width="14" height="14" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="165" y="447" font-size="9" fill="#6B7280">Agent loop (span)</text>
+  <rect x="295" y="435" width="14" height="14" rx="3" fill="#FFF7ED" stroke="#D97706" stroke-width="1"/>
+  <text x="315" y="447" font-size="9" fill="#6B7280">Generation (LLM)</text>
+  <rect x="435" y="435" width="14" height="14" rx="3" fill="#F0FDF4" stroke="#059669" stroke-width="1"/>
+  <text x="455" y="447" font-size="9" fill="#6B7280">Tool call</text>
+  <rect x="545" y="435" width="14" height="14" rx="3" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="565" y="447" font-size="9" fill="#6B7280">Scores</text>
+
+  <!-- Footer note -->
+  <text x="375" y="478" text-anchor="middle" font-size="9" fill="#9CA3AF">smolagents auto-instruments via OpenTelemetry; tools containing LLM calls create deeper nesting in the trace tree</text>
+</svg>

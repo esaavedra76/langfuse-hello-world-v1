@@ -409,17 +409,7 @@ def traced_llm_call(
 
 A typical smolagents trace in Langfuse looks like this:
 
-```
-Root trace (from @observe wrapper)
-  +-- Agent loop (auto-traced via OTEL)
-  |     +-- LLM generation (agent reasoning)
-  |     +-- Tool call: search_facts
-  |     +-- LLM generation (agent reasoning)
-  |     +-- Tool call: verify_claim
-  |     |     +-- LLM generation (traced_llm_call inside verify_claim)
-  |     +-- LLM generation (final answer)
-  +-- Scores: verification-accuracy, efficiency, etc.
-```
+![smolagents Trace Tree](images/guide-smolagents-trace-tree.svg)
 
 - **Root span**: from the `@observe` wrapper -- carries input, output, metadata, scores.
 - **Agent loop**: auto-traced child spans from smolagents' OTEL instrumentation.
