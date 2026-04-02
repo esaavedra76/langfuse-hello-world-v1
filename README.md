@@ -77,6 +77,17 @@ docker compose up -d
 docker compose logs -f langfuse-web
 ```
 
+**Updating Ollama:**
+
+```bash
+# Check current version
+docker exec ollama ollama --version
+
+# Pull latest image and restart (model data persists)
+docker compose pull ollama && docker compose up -d ollama    # Bash
+docker compose pull ollama; docker compose up -d ollama      # PowerShell
+```
+
 ### 2. Install Python Dependencies
 
 ```bash
