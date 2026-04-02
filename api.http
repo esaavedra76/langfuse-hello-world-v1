@@ -1,3 +1,27 @@
+### Ollama — List installed models
+GET {{OLLAMA_HOST}}/api/tags
+Accept: application/json
+
+### Ollama — Hello World
+POST {{OLLAMA_HOST}}/api/chat
+Accept: application/json
+Content-Type: application/json
+
+{
+  "model": "{{OLLAMA_MODEL}}",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Explain how AI works in a few words"
+    }
+  ],
+  "stream": false,
+  "options": {
+    "num_predict": 256,
+    "temperature": 0.7
+  }
+}
+
 ### Gemini Hello World
 POST https://aiplatform.googleapis.com/v1/publishers/google/models/{{LLM_MODEL}}:generateContent?
     key={{GEMINI_API_KEY}}

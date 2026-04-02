@@ -273,3 +273,5 @@ cython_debug/
 
 my-app/
 ocr_sample.jpg
+
+*private*.*
