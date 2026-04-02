@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowTR" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pattern Visibility / Transparency Score</text>
+  <text x="450" y="46" text-anchor="middle" font-size="11" fill="#6B7280">How well students can see the underlying architecture pattern working</text>
+
+  <!-- Scale labels -->
+  <text x="190" y="72" font-size="9" fill="#9CA3AF">0</text>
+  <text x="860" y="72" text-anchor="end" font-size="9" fill="#9CA3AF">10</text>
+  <line x1="200" y1="75" x2="860" y2="75" stroke="#E5E7EB" stroke-width="1"/>
+  <!-- Tick marks -->
+  <line x1="200" y1="73" x2="200" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="266" y1="73" x2="266" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="332" y1="73" x2="332" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="398" y1="73" x2="398" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="464" y1="73" x2="464" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="530" y1="73" x2="530" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="596" y1="73" x2="596" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="662" y1="73" x2="662" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="728" y1="73" x2="728" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="794" y1="73" x2="794" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="860" y1="73" x2="860" y2="77" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Pydantic AI - 9/10 -->
+  <text x="185" y="110" text-anchor="end" font-size="12" font-weight="700" fill="#1E40AF">Pydantic AI</text>
+  <rect x="200" y="95" width="594" height="24" rx="6" fill="#2563EB" filter="url(#shadowTR)"/>
+  <text x="810" y="112" font-size="11" font-weight="700" fill="#2563EB">9/10</text>
+  <text x="200" y="132" font-size="9" fill="#6B7280">Plain Python with type annotations; no magic; every step is a function</text>
+
+  <!-- smolagents - 9/10 -->
+  <text x="185" y="168" text-anchor="end" font-size="12" font-weight="700" fill="#065F46">smolagents</text>
+  <rect x="200" y="153" width="594" height="24" rx="6" fill="#059669" filter="url(#shadowTR)"/>
+  <text x="810" y="170" font-size="11" font-weight="700" fill="#059669">9/10</text>
+  <text x="200" y="190" font-size="9" fill="#6B7280">~1,000 lines of source; code-as-action shows exactly what agents do</text>
+
+  <!-- LangGraph - 8/10 -->
+  <text x="185" y="226" text-anchor="end" font-size="12" font-weight="700" fill="#5B21B6">LangGraph</text>
+  <rect x="200" y="211" width="528" height="24" rx="6" fill="#7C3AED" filter="url(#shadowTR)"/>
+  <text x="744" y="228" font-size="11" font-weight="700" fill="#7C3AED">8/10</text>
+  <text x="200" y="248" font-size="9" fill="#6B7280">Graph structure makes flow explicit; state transitions visible; some LangChain abstraction</text>
+
+  <!-- OpenAI Agents - 7/10 -->
+  <text x="185" y="284" text-anchor="end" font-size="12" font-weight="600" fill="#374151">OpenAI Agents</text>
+  <rect x="200" y="269" width="462" height="24" rx="6" fill="#6366F1" filter="url(#shadowTR)"/>
+  <text x="678" y="286" font-size="11" font-weight="700" fill="#6366F1">7/10</text>
+  <text x="200" y="306" font-size="9" fill="#6B7280">Simple but agent loop internals hidden; handoffs are very clear</text>
+
+  <!-- Google ADK - 7/10 -->
+  <text x="185" y="342" text-anchor="end" font-size="12" font-weight="600" fill="#374151">Google ADK</text>
+  <rect x="200" y="327" width="462" height="24" rx="6" fill="#8B5CF6" filter="url(#shadowTR)"/>
+  <text x="678" y="344" font-size="11" font-weight="700" fill="#8B5CF6">7/10</text>
+  <text x="200" y="364" font-size="9" fill="#6B7280">Agent type hierarchy is logical; Developer UI helps; some Google-specific abstraction</text>
+
+  <!-- Strands / AutoGen / CrewAI / Agno -->
+  <line x1="40" y1="382" x2="860" y2="382" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="4,4"/>
+
+  <text x="185" y="404" text-anchor="end" font-size="10" fill="#9CA3AF">Strands / AutoGen</text>
+  <rect x="200" y="393" width="396" height="16" rx="4" fill="#D1D5DB"/>
+  <text x="608" y="406" font-size="10" fill="#9CA3AF">6/10</text>
+
+  <text x="185" y="428" text-anchor="end" font-size="10" fill="#9CA3AF">CrewAI / Agno</text>
+  <rect x="200" y="417" width="330" height="16" rx="4" fill="#E5E7EB"/>
+  <text x="542" y="430" font-size="10" fill="#9CA3AF">5/10</text>
+</svg>

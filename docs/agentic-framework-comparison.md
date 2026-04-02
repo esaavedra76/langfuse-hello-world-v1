@@ -35,6 +35,8 @@
 
 ## 1. Executive Summary & Recommendation
 
+![Framework Recommendation Tiers](images/framework-recommendation-tiers.svg)
+
 After researching 12 major agentic AI frameworks across 10 evaluation dimensions, the recommendation for building educational labs that demonstrate agentic architecture patterns is a **tiered approach using three frameworks**:
 
 | Tier | Framework | Role in Labs | Why |
@@ -673,6 +675,8 @@ After researching 12 major agentic AI frameworks across 10 evaluation dimensions
 
 ## 3. Architecture Pattern Coverage Matrix
 
+![Pattern Coverage Matrix](images/framework-pattern-coverage.svg)
+
 How well does each framework **natively support** and **make visible** each target architecture pattern?
 
 Rating scale: **Native** = built-in, first-class | **Possible** = achievable with custom code | **Limited** = awkward or partial | **None** = not supported
@@ -691,6 +695,8 @@ Rating scale: **Native** = built-in, first-class | **Possible** = achievable wit
 
 ### Pattern Visibility Score (How well students can see the pattern working)
 
+![Transparency Ranking](images/framework-transparency-ranking.svg)
+
 | Framework | Transparency | Reasoning |
 |-----------|-------------|-----------|
 | **Pydantic AI** | 9/10 | Plain Python with type annotations; no magic; every step is a function |
@@ -706,6 +712,8 @@ Rating scale: **Native** = built-in, first-class | **Possible** = achievable wit
 ---
 
 ## 4. Langfuse Integration Comparison
+
+![Langfuse Integration Comparison](images/framework-langfuse-integration.svg)
 
 | Framework | Integration Method | Quality | Auto-Captured | Documentation |
 |-----------|-------------------|---------|---------------|---------------|
@@ -733,6 +741,8 @@ Rating scale: **Native** = built-in, first-class | **Possible** = achievable wit
 ---
 
 ## 5. Community & Ecosystem Metrics
+
+![Ecosystem Comparison](images/framework-ecosystem-comparison.svg)
 
 | Framework | GitHub Stars | PyPI Downloads | Courses | Active Development | Commit Recency |
 |-----------|-------------|---------------|---------|-------------------|---------------|
@@ -814,6 +824,8 @@ Langfuse adds ~15% overhead to execution time -- a reasonable trade-off for the 
 ---
 
 ## 8. Decision Framework for Lab Selection
+
+![Framework Decision Tree](images/framework-decision-tree.svg)
 
 ### Decision Tree for Choosing a Framework per Lab
 

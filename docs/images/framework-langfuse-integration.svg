@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowLF" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <linearGradient id="gradExcellent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="gradGood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="gradBasic" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9CA3AF"/>
+      <stop offset="100%" stop-color="#D1D5DB"/>
+    </linearGradient>
+  </defs>
+
+  <text x="450" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Langfuse Integration Quality by Framework</text>
+  <text x="450" y="46" text-anchor="middle" font-size="11" fill="#6B7280">Integration method, auto-captured data, and documentation quality</text>
+
+  <!-- Legend -->
+  <rect x="250" y="60" width="100" height="18" rx="4" fill="url(#gradExcellent)"/>
+  <text x="300" y="74" text-anchor="middle" font-size="9" font-weight="600" fill="white">Excellent</text>
+  <rect x="365" y="60" width="100" height="18" rx="4" fill="url(#gradGood)"/>
+  <text x="415" y="74" text-anchor="middle" font-size="9" font-weight="600" fill="white">Good</text>
+  <rect x="480" y="60" width="100" height="18" rx="4" fill="url(#gradBasic)"/>
+  <text x="530" y="74" text-anchor="middle" font-size="9" font-weight="600" fill="white">Basic / OTEL</text>
+
+  <!-- #1 LangGraph -->
+  <rect x="40" y="95" width="820" height="50" rx="10" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shadowLF)"/>
+  <rect x="40" y="95" width="30" height="50" rx="10" fill="#059669"/>
+  <rect x="55" y="95" width="5" height="50" fill="#059669"/>
+  <text x="55" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="white">1</text>
+  <text x="80" y="115" font-size="13" font-weight="700" fill="#065F46">LangGraph</text>
+  <text x="80" y="133" font-size="10" fill="#374151">CallbackHandler  |  LLM calls, tools, retrievers, nested spans  |  Cookbook + guides</text>
+  <rect x="695" y="105" width="150" height="28" rx="6" fill="url(#gradExcellent)"/>
+  <text x="770" y="124" text-anchor="middle" font-size="10" font-weight="600" fill="white">Excellent (Callback)</text>
+
+  <!-- #2 Pydantic AI -->
+  <rect x="40" y="155" width="820" height="50" rx="10" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shadowLF)"/>
+  <rect x="40" y="155" width="30" height="50" rx="10" fill="#059669"/>
+  <rect x="55" y="155" width="5" height="50" fill="#059669"/>
+  <text x="55" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="white">2</text>
+  <text x="80" y="175" font-size="13" font-weight="700" fill="#065F46">Pydantic AI</text>
+  <text x="80" y="193" font-size="10" fill="#374151">Agent.instrument_all()  |  LLM calls, tools, per-agent traces  |  Official docs + cookbook</text>
+  <rect x="695" y="165" width="150" height="28" rx="6" fill="url(#gradExcellent)"/>
+  <text x="770" y="184" text-anchor="middle" font-size="10" font-weight="600" fill="white">Excellent (OTEL)</text>
+
+  <!-- #3 Strands -->
+  <rect x="40" y="215" width="820" height="50" rx="10" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#shadowLF)"/>
+  <rect x="40" y="215" width="30" height="50" rx="10" fill="#059669"/>
+  <rect x="55" y="215" width="5" height="50" fill="#059669"/>
+  <text x="55" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="white">3</text>
+  <text x="80" y="235" font-size="13" font-weight="700" fill="#065F46">Strands Agents</text>
+  <text x="80" y="253" font-size="10" fill="#374151">Native OTEL export  |  Full execution path, API calls, model responses  |  AWS blog + cookbook</text>
+  <rect x="695" y="225" width="150" height="28" rx="6" fill="url(#gradExcellent)"/>
+  <text x="770" y="244" text-anchor="middle" font-size="10" font-weight="600" fill="white">Excellent (OTEL)</text>
+
+  <!-- #4 OpenAI Agents -->
+  <rect x="40" y="275" width="820" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadowLF)"/>
+  <rect x="40" y="275" width="30" height="50" rx="10" fill="#2563EB"/>
+  <rect x="55" y="275" width="5" height="50" fill="#2563EB"/>
+  <text x="55" y="305" text-anchor="middle" font-size="14" font-weight="700" fill="white">4</text>
+  <text x="80" y="295" font-size="13" font-weight="700" fill="#1E40AF">OpenAI Agents SDK</text>
+  <text x="80" y="313" font-size="10" fill="#374151">OpenAIAgentsInstrumentor  |  Agent spans, tools, handoffs, LLM calls  |  Cookbook</text>
+  <rect x="695" y="285" width="150" height="28" rx="6" fill="url(#gradExcellent)"/>
+  <text x="770" y="304" text-anchor="middle" font-size="10" font-weight="600" fill="white">Excellent (OTEL)</text>
+
+  <!-- #5 CrewAI -->
+  <rect x="40" y="335" width="820" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#shadowLF)"/>
+  <rect x="40" y="335" width="30" height="50" rx="10" fill="#2563EB"/>
+  <rect x="55" y="335" width="5" height="50" fill="#2563EB"/>
+  <text x="55" y="365" text-anchor="middle" font-size="14" font-weight="700" fill="white">5</text>
+  <text x="80" y="355" font-size="13" font-weight="700" fill="#1E40AF">CrewAI</text>
+  <text x="80" y="373" font-size="10" fill="#374151">CrewAIInstrumentor  |  Agent execution, tasks, LLM calls  |  Official docs</text>
+  <rect x="695" y="345" width="150" height="28" rx="6" fill="url(#gradGood)"/>
+  <text x="770" y="364" text-anchor="middle" font-size="10" font-weight="600" fill="white">Good (OTEL)</text>
+
+  <!-- Others label -->
+  <text x="450" y="410" text-anchor="middle" font-size="10" fill="#9CA3AF">Google ADK, AutoGen, Semantic Kernel, Agno, Claude SDK: Basic OTEL passthrough (manual instrumentation)</text>
+</svg>
