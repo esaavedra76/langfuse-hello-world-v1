@@ -128,6 +128,16 @@ python scripts/06_llm_as_judge_evals.py
 python scripts/07_cost_tracking.py
 ```
 
+### 5b. (Optional) Upload Prompts to Langfuse
+
+All scripts load prompts from `prompts/*.txt` by default. To manage them in the Langfuse UI instead:
+
+```bash
+python scripts/upload_prompts.py          # upload all prompts with "production" label
+```
+
+Then set `PROMPT_SOURCE=langfuse` in `.env`. See [Prompt Management: Choosing a Strategy](#prompt-management-choosing-a-strategy) for details.
+
 ### 6. Explore the UI
 
 Open **http://localhost:3000** in your browser.
@@ -288,7 +298,7 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
 
 1. **Pull a model for evaluations** (if not already available):
    ```bash
-   docker exec ollama ollama pull gemma4:26b
+   docker exec ollama ollama pull gemma4:31b
    ```
    You can use any Ollama model. Larger models give better judge quality — Gemma 4 26b or 31b are recommended. Check available models with `docker exec ollama ollama list`.
 
@@ -443,6 +453,70 @@ uv sync --extra aws     # AWS Bedrock
 ```
 
 **How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 3 frameworks (Pydantic AI, LangGraph, smolagents) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
+
+---
+
+## Prompt Management: Choosing a Strategy
+
+Prompts change far more often than code. Choosing where to store and manage them is an early architectural decision that affects iteration speed, team collaboration, and deployment workflows.
+
+### Strategy Comparison
+
+| Strategy | Best For | Pros | Cons |
+|----------|----------|------|------|
+| **Files in git** (this project's default) | Development, learning, small teams, prompts tightly coupled to code | Versioned with code; PR review on changes; works offline; no extra infra | Requires redeploy to change; no A/B testing; no runtime usage tracking; non-engineers can't easily edit |
+| **Langfuse Prompt Management** (supported) | Production, teams with prompt engineers, rapid iteration, A/B testing | Edit without deploy; labels for environments; linked generations; non-engineers can iterate via UI | Requires Langfuse running; prompts can drift from code if not synced |
+| **Database (custom)** | Multi-tenant apps, per-customer prompts, platforms with their own admin UIs | Full programmatic control; custom metadata; per-tenant customization | Build your own versioning/UI/rollback; no built-in observability linkage |
+| **Hybrid: git + Langfuse** (recommended for teams) | Teams that want code review on prompt changes but production flexibility | PR review as source of truth + Langfuse for serving and UI editing; CI/CD can auto-upload on merge | Two systems to keep in sync |
+
+**Guidance:**
+- **Learning / solo development** — files in git. Simple, zero overhead, prompts evolve with the code that uses them.
+- **Team with prompt engineers or product people editing prompts** — Langfuse (or hybrid). They can iterate in the UI without touching code or waiting for deploys.
+- **Multi-tenant SaaS where each customer has different prompts** — database. You need per-tenant storage with programmatic access, which a prompt management UI doesn't cover.
+- **Production team that values code review** — hybrid. Prompts live in git (reviewed via PRs), and CI/CD uploads them to Langfuse on merge. Runtime serves from Langfuse with labels, but git remains the source of truth.
+
+### This Project: File vs. Langfuse
+
+This project supports two modes out of the box, controlled by one env var:
+
+| `PROMPT_SOURCE` | Behavior |
+|-----------------|----------|
+| `file` (default) | Reads from `prompts/*.txt` — no Langfuse needed |
+| `langfuse` | Fetches by name + label from Langfuse Prompt Management, falls back to file |
+
+### Step 1: Upload prompts to Langfuse
+
+```bash
+# Upload all 28 lab prompts + 7 demo prompts with "production" label
+python scripts/upload_prompts.py
+
+# Preview without uploading
+python scripts/upload_prompts.py --dry-run
+
+# Upload only lab01 prompts
+python scripts/upload_prompts.py --prefix lab01
+
+# Upload with a different label (e.g., for A/B testing)
+python scripts/upload_prompts.py --label staging
+
+# Check which prompts are in Langfuse
+python scripts/upload_prompts.py --list
+```
+
+### Step 2: Switch scripts to use Langfuse prompts
+
+```env
+# .env — change from "file" to "langfuse"
+PROMPT_SOURCE=langfuse
+```
+
+That's it. All scripts (demos + labs) automatically fetch prompts from Langfuse instead of disk. If a prompt isn't found in Langfuse, it falls back to the file.
+
+### Step 3: Edit prompts in the Langfuse UI
+
+Open **Prompts** (sidebar) in Langfuse. Edit any prompt, create a new version, and move the `production` label to it. Scripts pick up the change on next run — zero code changes, zero redeploys.
+
+Prompt names in Langfuse match filenames without extension: `lab01_extract_issues.txt` → `lab01_extract_issues`.
 
 ---
 

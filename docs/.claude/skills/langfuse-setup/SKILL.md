@@ -272,8 +272,9 @@ project/
     judge_relevance.txt      # Judge rubrics
     test_cases.json          # Test data
   scripts/
-    ollama_client.py         # Ollama wrapper with think:false
-    prompt_loader.py         # load_prompt() and load_json()
+    ollama_client.py         # Ollama wrapper with think:false + OLLAMA_THINK
+    prompt_loader.py         # load_prompt() — reads from file or Langfuse
+    upload_prompts.py        # Upload prompts to Langfuse Prompt Management
     your_app.py              # @observe-decorated functions
   docs/
     known-issues-and-fixes.md
@@ -281,7 +282,14 @@ project/
   docker-compose.yml         # Langfuse + Ollama + infra
 ```
 
-Keep prompts in external files, not embedded in Python code. Register important prompts (especially judge rubrics) in Langfuse Prompt Management for versioning and tracking.
+Keep prompts in external files, not embedded in Python code. For production, upload them to Langfuse Prompt Management:
+
+```bash
+python scripts/upload_prompts.py          # upload all to Langfuse with "production" label
+python scripts/upload_prompts.py --list   # check which are uploaded
+```
+
+Then set `PROMPT_SOURCE=langfuse` in `.env`. The `load_prompt()` function automatically switches to fetching from Langfuse (with file fallback). This enables versioning, A/B testing, and editing prompts from the Langfuse UI without code changes.
 
 ---
 

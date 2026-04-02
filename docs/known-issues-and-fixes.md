@@ -636,3 +636,14 @@ smolagents uses the OpenAI-compatible endpoint. For thinking models (Qwen 3.5, G
 ### 10e. LangGraph Fan-Out Execution Order
 
 LangGraph's fan-out pattern (multiple edges from START) executes nodes sequentially by default in the synchronous `invoke()` mode, not truly in parallel. For true parallelism, use `ainvoke()` with async nodes. The lab scripts demonstrate the structural pattern; actual parallelism requires async execution.
+
+### 10f. Prompt Source: File vs. Langfuse
+
+All scripts use `load_prompt()` from `scripts/prompt_loader.py`. By default, prompts load from `prompts/*.txt` files. To use Langfuse Prompt Management instead:
+
+1. Upload prompts: `python scripts/upload_prompts.py`
+2. Set `PROMPT_SOURCE=langfuse` in `.env`
+
+If a prompt is not found in Langfuse, `load_prompt()` falls back to the file automatically. Prompt names in Langfuse match filenames without the `.txt` extension (e.g., `lab01_extract_issues`).
+
+**Common issue:** If you get `404 Prompt not found` errors after setting `PROMPT_SOURCE=langfuse`, run `python scripts/upload_prompts.py --list` to check which prompts are missing, then re-upload with `python scripts/upload_prompts.py`.

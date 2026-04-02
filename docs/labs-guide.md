@@ -23,6 +23,44 @@ All lab scripts share a common module (`labs/_lab_common.py`) that provides mode
 - Dependencies installed (`uv sync`)
 - A valid `.env` file with your LLM provider credentials and Langfuse keys
 
+### Prompt Management
+
+All lab scripts load prompts via `load_prompt()` from `scripts/prompt_loader.py`. By default, prompts are read from `prompts/*.txt` files on disk — no setup needed.
+
+For production-style workflows, you can upload them to **Langfuse Prompt Management** and switch with one env var:
+
+```bash
+# Upload all prompts with "production" label
+python scripts/upload_prompts.py
+
+# Preview first
+python scripts/upload_prompts.py --dry-run
+
+# Upload only a specific lab
+python scripts/upload_prompts.py --prefix lab01
+
+# Verify what's in Langfuse
+python scripts/upload_prompts.py --list
+```
+
+```env
+# .env — switch from file to Langfuse
+PROMPT_SOURCE=langfuse
+```
+
+Once switched, edit prompts in the Langfuse UI (**Prompts** sidebar), create new versions, and move the `production` label — scripts pick up changes on next run with zero code changes. Falls back to file automatically if a prompt isn't found.
+
+**When to use which strategy:**
+
+| Strategy | When |
+|----------|------|
+| **Files in git** (default) | Learning, development, prompts tightly coupled to code |
+| **Langfuse** | Production, teams with prompt engineers, A/B testing via labels |
+| **Hybrid: git + Langfuse** | Teams that want PR review on prompts but production flexibility — CI/CD uploads on merge, Langfuse serves at runtime |
+| **Database** | Multi-tenant apps needing per-customer prompts with programmatic access |
+
+See the [README — Prompt Management: Choosing a Strategy](../README.md#prompt-management-choosing-a-strategy) for a full comparison.
+
 ## Configuring Langfuse with Each Framework
 
 Each framework integrates with Langfuse differently. The shared module `labs/_lab_common.py` handles all of this automatically, but understanding the integration patterns helps when building your own applications.

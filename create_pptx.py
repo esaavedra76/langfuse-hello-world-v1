@@ -516,6 +516,46 @@ for col, (name, provider_key, models, color) in enumerate(providers):
             add_text_box(slide, x + 0.15, my + 0.28, 2.7, 0.3, desc, 10, GRAY)
 
 # ==========================================================================
+# SLIDE — Prompt Management: File vs. Langfuse
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Prompt Management: File vs. Langfuse", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "All scripts support both prompt sources — switch with one env var", 18, ACCENT_LIGHT)
+
+# File mode
+add_card(slide, 0.5, 1.5, 6.0, 2.5, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 0.7, 1.55, 5.6, 0.4, "PROMPT_SOURCE=file  (default)", 18, YELLOW, True)
+add_bullet_slide(slide, 0.7, 2.0, 5.6, 2.0, [
+    "  Prompts in prompts/*.txt on disk",
+    "  No Langfuse setup needed",
+    "  Great for development and learning",
+    "  Edit files, re-run script",
+], 15, GRAY)
+
+# Langfuse mode
+add_card(slide, 6.7, 1.5, 6.0, 2.5, RGBColor(0x1A, 0x30, 0x20))
+add_text_box(slide, 6.9, 1.55, 5.6, 0.4, "PROMPT_SOURCE=langfuse  (production)", 18, GREEN, True)
+add_bullet_slide(slide, 6.9, 2.0, 5.6, 2.0, [
+    "  Prompts versioned in Langfuse UI",
+    "  Labels: production, staging, latest",
+    "  Edit without code changes or redeploys",
+    "  Track: Prompts > Linked Generations",
+], 15, GRAY)
+
+# Steps
+add_card(slide, 0.5, 4.3, 12.2, 2.8, BG_CARD)
+add_text_box(slide, 0.7, 4.35, 12, 0.4, "How to switch to Langfuse prompts:", 18, ACCENT_LIGHT, True)
+add_bullet_slide(slide, 0.7, 4.8, 12, 2.0, [
+    "  1. python scripts/upload_prompts.py              # upload all 28+ prompts with 'production' label",
+    "  2. Set PROMPT_SOURCE=langfuse in .env             # scripts now fetch from Langfuse",
+    "  3. Edit prompts in Langfuse UI: Prompts (sidebar) # version, label, iterate",
+    "  4. python scripts/upload_prompts.py --list        # verify which prompts are uploaded",
+    "  5. python scripts/upload_prompts.py --label staging  # A/B test with different labels",
+], 14, GRAY)
+
+# ==========================================================================
 # SLIDE 13 — Build Your Own
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])

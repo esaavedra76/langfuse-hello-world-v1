@@ -425,11 +425,12 @@ bullets(s, 0.8, 5.2, 12, 1.0, [
     "  All system prompts stored in prompts/labNN_*.txt (28 files)",
     "  Loaded via: from prompt_loader import load_prompt",
     "  Shared across frameworks: lab01_extract_issues.txt used by pydantic_ai, langgraph, and smolagents variants",
+    "  Optional: upload to Langfuse with python scripts/upload_prompts.py, then set PROMPT_SOURCE=langfuse in .env",
 ], 14, GRAY)
 
-card(s, 0.5, 6.2, 12.3, 0.8, RGBColor(0x20, 0x20, 0x35))
-tb(s, 0.8, 6.25, 12, 0.35, "Provider Support", 16, ACCENT_LIGHT, True)
-tb(s, 0.8, 6.55, 12, 0.35,
+card(s, 0.5, 6.4, 12.3, 0.8, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.8, 6.45, 12, 0.35, "Provider Support", 16, ACCENT_LIGHT, True)
+tb(s, 0.8, 6.75, 12, 0.35,
    "All scripts auto-detect LLM_PROVIDER from .env: ollama (default) | azure | gcp | aws", 14, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
