@@ -16,24 +16,12 @@ from labs._lab_common import (
     traced_llm_call, score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-FACT_DATABASE = {
-    "python_creator": "Guido van Rossum created Python in 1991.",
-    "python_typing": "Python added type hints in version 3.5, released in 2015.",
-    "docker_year": "Docker was first released in March 2013.",
-    "kubernetes_origin": "Kubernetes was originally developed by Google and released in 2014.",
-    "rust_creator": "Rust was created by Graydon Hoare at Mozilla. Version 1.0 released in May 2015.",
-    "linux_creator": "Linux was created by Linus Torvalds in 1991.",
-    "git_creator": "Git was created by Linus Torvalds in 2005 for Linux kernel development.",
-}
-
-CLAIMS = [
-    "Python was created by Guido van Rossum and first released in 1991.",
-    "Docker was released before Kubernetes.",
-    "Rust was created at Google and first released in 2013.",
-]
-EXPECTED = [True, True, False]
+_lab06_data = load_user_inputs("lab06_react_claims.json")
+FACT_DATABASE = _lab06_data["fact_database"]
+CLAIMS = _lab06_data["claims"]
+EXPECTED = _lab06_data["expected"]
 
 FRAMEWORK = "smolagents"
 

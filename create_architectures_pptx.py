@@ -13,19 +13,60 @@ from reportlab.graphics import renderPM
 IMAGES = Path("docs/images")
 
 
-def svg_to_png(svg_path: str, dpi: int = 150) -> io.BytesIO:
-    """Convert an SVG file to a PNG BytesIO object for embedding in PPTX."""
+def svg_to_png(svg_path: str, dpi: int = 300) -> io.BytesIO:
+    """Convert an SVG file to a PNG BytesIO with transparent background.
+
+    Uses a chroma-key technique: renders with a magenta background, then
+    replaces magenta pixels with full transparency so the slide background
+    shows through instead of an opaque white rectangle.
+    """
+    from PIL import Image, ImageChops
+
     drawing = svg2rlg(str(IMAGES / svg_path))
     if drawing is None:
         raise FileNotFoundError(f"Could not parse SVG: {svg_path}")
-    png_bytes = renderPM.drawToString(drawing, fmt="PNG", dpi=dpi)
-    return io.BytesIO(png_bytes)
+
+    # Render with magenta background (chroma key)
+    raw = renderPM.drawToString(drawing, fmt="PNG", dpi=dpi, bg=0xFF00FF)
+    img = Image.open(io.BytesIO(raw)).convert("RGBA")
+
+    # Replace magenta (255, 0, 255) with transparent
+    r, g, b, a = img.split()
+    mr = r.point(lambda x: 1 if x == 255 else 0, "1")
+    mg = g.point(lambda x: 1 if x == 0 else 0, "1")
+    mb = b.point(lambda x: 1 if x == 255 else 0, "1")
+    mask = ImageChops.logical_and(ImageChops.logical_and(mr, mg), mb)
+    mask_l = mask.convert("L").point(lambda x: 255 if x else 0)
+    a = Image.composite(Image.new("L", img.size, 0), a, mask_l)
+    img = Image.merge("RGBA", (r, g, b, a))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
 
 
-def add_svg(slide, svg_path: str, left, top, width, dpi=150):
-    """Add an SVG image to a slide (converted to PNG)."""
+def add_svg(slide, svg_path: str, left, top, width, dpi=300, max_height=None):
+    """Add an SVG image to a slide (converted to PNG).
+
+    If *max_height* is given (inches), the image is scaled down so that it
+    fits within both *width* and *max_height*.  By default max_height is
+    calculated so the image does not overflow the 7.5" slide bottom.
+    """
+    if max_height is None:
+        max_height = 7.5 - top - 0.1          # 0.1" bottom margin
     try:
         png = svg_to_png(svg_path, dpi=dpi)
+        # Probe the natural size at the requested width to check overflow
+        from PIL import Image as _PILImage
+        png.seek(0)
+        img = _PILImage.open(png)
+        nat_w, nat_h = img.size                # pixels
+        aspect = nat_h / nat_w if nat_w else 1
+        rendered_h = width * aspect            # inches at requested width
+        if rendered_h > max_height:
+            width = max_height / aspect         # shrink width to fit height
+        png.seek(0)
         slide.shapes.add_picture(png, Inches(left), Inches(top), Inches(width))
     except Exception as e:
         # Fallback: show filename as text if conversion fails
@@ -107,7 +148,7 @@ def pattern_slide(name, number, desc, how_items, strengths, weaknesses, best_for
 
     # Embedded SVG diagram
     if svg_note:
-        add_svg(s, svg_note, 2.5, 4.85, 8.3, dpi=120)
+        add_svg(s, svg_note, 2.5, 4.85, 8.3)
 
     return s
 

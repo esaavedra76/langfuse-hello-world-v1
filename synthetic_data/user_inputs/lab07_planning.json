@@ -1,0 +1,17 @@
+{
+  "goals": [
+    "Research and summarize the key differences between three database technologies: PostgreSQL, MongoDB, and Redis.",
+    "Create a comparison of Python web frameworks: FastAPI, Django, and Flask, covering performance, ease of use, and ecosystem.",
+    "Design a document processing pipeline that takes scanned images, performs OCR text extraction, classifies the document type, and routes it to the appropriate handler."
+  ],
+  "research_database": {
+    "postgresql": "PostgreSQL is an advanced open-source relational database. ACID compliant, supports JSON, full-text search, and complex queries. Best for structured data, complex joins, and transactions.",
+    "mongodb": "MongoDB is a document-oriented NoSQL database. Schema-flexible, horizontally scalable, uses BSON format. Best for unstructured data, rapid prototyping, and real-time analytics.",
+    "redis": "Redis is an in-memory key-value store. Sub-millisecond latency, supports data structures (lists, sets, hashes). Best for caching, session storage, and real-time leaderboards.",
+    "fastapi": "FastAPI is a modern Python web framework. Async-native, automatic OpenAPI docs, type-safe with Pydantic. High performance, great for APIs.",
+    "django": "Django is a batteries-included Python web framework. ORM, admin panel, auth, migrations built-in. Best for full-featured web applications.",
+    "flask": "Flask is a lightweight Python micro-framework. Minimal core, extensible with plugins. Best for small apps, microservices, and learning.",
+    "tesseract": "Tesseract is the most widely used open-source OCR engine. Supports 100+ languages, works best with clean scanned documents. Version 5 uses LSTM neural networks for improved accuracy.",
+    "ocr_pipeline": "A typical OCR pipeline includes: image preprocessing (deskew, denoise, binarize), text extraction (Tesseract/cloud API), post-processing (spell check, layout analysis), and downstream NLP tasks (classification, entity extraction, summarization)."
+  }
+}

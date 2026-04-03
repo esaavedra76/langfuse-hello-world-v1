@@ -184,7 +184,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
 ], 16, GRAY)
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "What to look for in the UI:", 22, GREEN, True)
-add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
+add_bullet_slide(slide, 7, 2.1, 5.8, 2.5, [
     "  Tracing (sidebar) > click a trace > waterfall view",
     "  See the full execution: retrieve > generate",
     "  Click a generation to see exact prompt + response",

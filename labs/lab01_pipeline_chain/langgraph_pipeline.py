@@ -15,13 +15,9 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-FEEDBACK_SAMPLES = [
-    "The checkout process kept crashing on mobile. I lost my cart twice and almost gave up. Please fix this ASAP!",
-    "Love the new dashboard design! The analytics are much clearer now. Would be great to add export to PDF.",
-    "Delivery was on time and packaging was fine. Nothing special but no complaints either.",
-]
+FEEDBACK_SAMPLES = load_user_inputs("lab01_feedback_samples.json")
 
 FRAMEWORK = "langgraph"
 

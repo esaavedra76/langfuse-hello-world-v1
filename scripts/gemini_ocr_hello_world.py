@@ -18,7 +18,11 @@ def main():
         f":generateContent?key={api_key}"
     )
 
-    image_path = os.path.join(os.path.dirname(__file__), "ocr_sample.jpg")
+    # Look for synthetic images first, fall back to legacy location
+    project_root = os.path.dirname(os.path.dirname(__file__))
+    image_path = os.path.join(project_root, "synthetic_data", "images", "invoice_00_clean.jpg")
+    if not os.path.exists(image_path):
+        image_path = os.path.join(project_root, "ocr_sample.jpg")
     with open(image_path, "rb") as f:
         image_b64 = base64.b64encode(f.read()).decode()
 

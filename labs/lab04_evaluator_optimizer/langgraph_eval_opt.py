@@ -15,13 +15,9 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-QUESTIONS = [
-    "Explain the difference between REST and GraphQL APIs. When should you use each?",
-    "What is a database index and how does it improve query performance?",
-    "How does garbage collection work in Python?",
-]
+QUESTIONS = load_user_inputs("lab04_questions.json")
 
 FRAMEWORK = "langgraph"
 MAX_ITERATIONS = 3

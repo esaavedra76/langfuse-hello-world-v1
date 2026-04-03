@@ -14,18 +14,55 @@ IMAGES = Path("docs/images")
 
 
 def svg_to_png(svg_path: str, dpi: int = 150) -> io.BytesIO:
-    """Convert an SVG file to a PNG BytesIO object for embedding in PPTX."""
+    """Convert an SVG file to a PNG BytesIO with transparent background.
+
+    Uses a chroma-key technique: renders with a magenta background, then
+    replaces magenta pixels with full transparency so the slide background
+    shows through instead of an opaque white rectangle.
+    """
+    from PIL import Image, ImageChops
+
     drawing = svg2rlg(str(IMAGES / svg_path))
     if drawing is None:
         raise FileNotFoundError(f"Could not parse SVG: {svg_path}")
-    png_bytes = renderPM.drawToString(drawing, fmt="PNG", dpi=dpi)
-    return io.BytesIO(png_bytes)
+
+    raw = renderPM.drawToString(drawing, fmt="PNG", dpi=dpi, bg=0xFF00FF)
+    img = Image.open(io.BytesIO(raw)).convert("RGBA")
+
+    r, g, b, a = img.split()
+    mr = r.point(lambda x: 1 if x == 255 else 0, "1")
+    mg = g.point(lambda x: 1 if x == 0 else 0, "1")
+    mb = b.point(lambda x: 1 if x == 255 else 0, "1")
+    mask = ImageChops.logical_and(ImageChops.logical_and(mr, mg), mb)
+    mask_l = mask.convert("L").point(lambda x: 255 if x else 0)
+    a = Image.composite(Image.new("L", img.size, 0), a, mask_l)
+    img = Image.merge("RGBA", (r, g, b, a))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
 
 
-def add_svg(slide, svg_path: str, left, top, width, dpi=150):
-    """Add an SVG image to a slide (converted to PNG)."""
+def add_svg(slide, svg_path: str, left, top, width, dpi=300, max_height=None):
+    """Add an SVG image to a slide (converted to PNG).
+
+    If *max_height* is given (inches), the image is scaled down so it fits.
+    By default max_height keeps the image within the 7.5" slide bottom.
+    """
+    if max_height is None:
+        max_height = 7.5 - top - 0.1
     try:
         png = svg_to_png(svg_path, dpi=dpi)
+        from PIL import Image as _PILImage
+        png.seek(0)
+        img = _PILImage.open(png)
+        nat_w, nat_h = img.size
+        aspect = nat_h / nat_w if nat_w else 1
+        rendered_h = width * aspect
+        if rendered_h > max_height:
+            width = max_height / aspect
+        png.seek(0)
         slide.shapes.add_picture(png, Inches(left), Inches(top), Inches(width))
     except Exception as e:
         tb(slide, left, top, width, 0.3, f"[diagram: {svg_path}]", 10, G)
@@ -107,8 +144,8 @@ tb(s, 5.4, 4.83, 2.5, 0.5, "LangGraph", 18, PU, True, PP_ALIGN.CENTER)
 cd(s, 8.3, 4.8, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.3, 4.83, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
-tb(s, 1, 5.8, 11.3, 0.5, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 6.1, 11.3, 0.5, "7 labs  |  42 implementations (21 standard + 21 barebone)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.8, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
+tb(s, 1, 6.15, 11.3, 0.4, "7 labs  |  42 implementations (21 standard + 21 barebone)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Why Three Frameworks?
@@ -160,7 +197,7 @@ tb(s, 0.7, 4.75, 12, 0.5,
    15, W)
 
 # Framework comparison diagram
-add_svg(s, "intro-framework-comparison.svg", 0.8, 5.6, 11.5, dpi=110)
+add_svg(s, "intro-framework-comparison.svg", 0.8, 5.6, 11.5)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 3 — Pydantic AI: Overview
@@ -192,7 +229,7 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
 ], 14, G)
 
 # Architecture diagram
-add_svg(s, "intro-pydantic-ai-architecture.svg", 1.5, 3.7, 10.3, dpi=120)
+add_svg(s, "intro-pydantic-ai-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 4 — Pydantic AI: Core Concepts
@@ -297,7 +334,7 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
 ], 14, G)
 
 # Trace tree diagram
-add_svg(s, "guide-pydantic-ai-trace-tree.svg", 1.5, 3.5, 10.3, dpi=120)
+add_svg(s, "guide-pydantic-ai-trace-tree.svg", 1.5, 3.5, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 6 — LangGraph: Overview
@@ -329,7 +366,7 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
 ], 14, G)
 
 # Architecture diagram
-add_svg(s, "intro-langgraph-architecture.svg", 1.5, 3.7, 10.3, dpi=120)
+add_svg(s, "intro-langgraph-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 7 — LangGraph: Core Concepts
@@ -440,7 +477,7 @@ code_block(s, 6.7, 1.8, 5.6, 1.5, [
 ])
 
 # Trace tree
-add_svg(s, "guide-langgraph-trace-tree.svg", 1.5, 3.7, 10.3, dpi=120)
+add_svg(s, "guide-langgraph-trace-tree.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 9 — smolagents: Overview
@@ -472,7 +509,7 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
 ], 14, G)
 
 # Architecture diagram
-add_svg(s, "intro-smolagents-architecture.svg", 1.5, 3.7, 10.3, dpi=120)
+add_svg(s, "intro-smolagents-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 10 — smolagents: Core Concepts
@@ -583,7 +620,7 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
 ], 14, G)
 
 # Trace tree diagram
-add_svg(s, "guide-smolagents-trace-tree.svg", 1.5, 3.5, 10.3, dpi=120)
+add_svg(s, "guide-smolagents-trace-tree.svg", 1.5, 3.5, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 12 — Side-by-Side Comparison

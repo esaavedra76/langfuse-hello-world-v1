@@ -1,0 +1,11 @@
+{
+  "queries": [
+    "I keep getting a 500 error when calling the /api/users endpoint. Started happening after your last update.",
+    "Can I get a refund for the double charge on my last invoice? Order #12345.",
+    "What new features are planned for Q3? I'd love to see better reporting tools.",
+    "The webhook integration with Slack stopped working. No events are being delivered.",
+    "How do I update my billing address? I recently moved offices.",
+    "[OCR-extracted from scanned invoice] INVOICE INV-2026-0042. Customer: Acme Corp. Items: Widget A (3x $12.99), Gadget B (1x $49.50), Connector C (5x $3.25). TOTAL: $104.72. This invoice appears to have a discrepancy — we were quoted $10.99 per Widget A, not $12.99. Please review the charges."
+  ],
+  "expected_routes": ["technical", "billing", "general", "technical", "billing", "billing"]
+}

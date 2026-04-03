@@ -10,16 +10,11 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-SUPPORT_QUERIES = [
-    "I keep getting a 500 error when calling the /api/users endpoint. Started happening after your last update.",
-    "Can I get a refund for the double charge on my last invoice? Order #12345.",
-    "What new features are planned for Q3? I'd love to see better reporting tools.",
-    "The webhook integration with Slack stopped working. No events are being delivered.",
-    "How do I update my billing address? I recently moved offices.",
-]
-EXPECTED_ROUTES = ["technical", "billing", "general", "technical", "billing"]
+_lab02_data = load_user_inputs("lab02_support_queries.json")
+SUPPORT_QUERIES = _lab02_data["queries"]
+EXPECTED_ROUTES = _lab02_data["expected_routes"]
 
 FRAMEWORK, CATEGORIES = "langgraph", ["technical", "billing", "general"]
 

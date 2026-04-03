@@ -21,23 +21,13 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
 # ── Test data ────────────────────────────────────────────────────────────────
 
-GOALS = [
-    "Research and summarize the key differences between three database technologies: PostgreSQL, MongoDB, and Redis.",
-    "Create a comparison of Python web frameworks: FastAPI, Django, and Flask, covering performance, ease of use, and ecosystem.",
-]
-
-RESEARCH_DATABASE = {
-    "postgresql": "PostgreSQL is an advanced open-source relational database. ACID compliant, supports JSON, full-text search, and complex queries. Best for structured data, complex joins, and transactions.",
-    "mongodb": "MongoDB is a document-oriented NoSQL database. Schema-flexible, horizontally scalable, uses BSON format. Best for unstructured data, rapid prototyping, and real-time analytics.",
-    "redis": "Redis is an in-memory key-value store. Sub-millisecond latency, supports data structures (lists, sets, hashes). Best for caching, session storage, and real-time leaderboards.",
-    "fastapi": "FastAPI is a modern Python web framework. Async-native, automatic OpenAPI docs, type-safe with Pydantic. High performance, great for APIs.",
-    "django": "Django is a batteries-included Python web framework. ORM, admin panel, auth, migrations built-in. Best for full-featured web applications.",
-    "flask": "Flask is a lightweight Python micro-framework. Minimal core, extensible with plugins. Best for small apps, microservices, and learning.",
-}
+_lab07_data = load_user_inputs("lab07_planning.json")
+GOALS = _lab07_data["goals"]
+RESEARCH_DATABASE = _lab07_data["research_database"]
 
 FRAMEWORK = "pydantic-ai"
 

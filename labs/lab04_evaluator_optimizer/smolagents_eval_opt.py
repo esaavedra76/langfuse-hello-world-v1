@@ -13,13 +13,9 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-QUESTIONS = [
-    "Explain the difference between REST and GraphQL APIs. When should you use each?",
-    "What is a database index and how does it improve query performance?",
-    "How does garbage collection work in Python?",
-]
+QUESTIONS = load_user_inputs("lab04_questions.json")
 
 FRAMEWORK = "smolagents"
 MAX_ITERATIONS = 3

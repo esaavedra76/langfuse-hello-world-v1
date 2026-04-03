@@ -24,12 +24,9 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-REVIEWS = [
-    "The laptop's battery life is incredible - easily 12+ hours. The keyboard feels great too. However, the webcam quality is terrible and the speakers are tinny. For the price, I expected better audio.",
-    "Fast shipping and the product looks exactly like the photos. Setup was a breeze. The companion app needs work though - it crashes frequently and the UI is confusing.",
-]
+REVIEWS = load_user_inputs("lab03_reviews.json")
 
 FRAMEWORK = "smolagents"
 

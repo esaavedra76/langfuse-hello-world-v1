@@ -19,21 +19,11 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
-from prompt_loader import load_prompt
+from prompt_loader import load_prompt, load_user_inputs
 
-KNOWLEDGE_BASE = {
-    "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
-    "rust": "Rust is a systems programming language focused on safety and performance. It was first released in 2015 by Mozilla.",
-    "docker": "Docker is a platform for containerized applications. It uses OS-level virtualization to deliver software in containers.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google.",
-    "langfuse": "Langfuse is an open-source LLM observability platform supporting traces, scores, prompts, and experiments.",
-}
-
-QUERIES = [
-    "What is Python and how many characters are in its description?",
-    "Calculate 15% of 2500 and tell me about Docker.",
-    "How many words are in the Rust description? Also, what's 42 * 17?",
-]
+_lab05_data = load_user_inputs("lab05_tool_use.json")
+KNOWLEDGE_BASE = _lab05_data["knowledge_base"]
+QUERIES = _lab05_data["queries"]
 
 FRAMEWORK = "pydantic-ai"
 

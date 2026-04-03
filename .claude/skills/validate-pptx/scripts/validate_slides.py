@@ -166,12 +166,13 @@ def validate(pptx_path: str, *, min_font: float = 10.0,
                         continue
 
                 # Skip label+description pairs stacked inside a card:
-                # Two text boxes at same left, one short (label), one longer (desc),
-                # with small overlap from tight vertical stacking
+                # Two text boxes at similar left, one short (heading), one longer
+                # (description), with moderate overlap from tight vertical stacking.
+                # Also covers centered heading+subtitle inside a card box.
                 if (sh_a.has_text_frame and sh_b.has_text_frame and
-                        abs(bb_a[0] - bb_b[0]) < 0.3 and area < 0.8):
+                        abs(bb_a[0] - bb_b[0]) < 0.5 and area < 1.5):
                     shorter = min(len(sh_a.text.strip()), len(sh_b.text.strip()))
-                    if shorter < 80:
+                    if shorter < 100:
                         continue
 
                 issues.append({
