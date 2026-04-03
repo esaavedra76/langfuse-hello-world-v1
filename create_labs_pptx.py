@@ -314,7 +314,7 @@ bullets(s, 7, 1.9, 5.8, 3.0, [
     "  def answer(query):",
     "      result = agent.run(query)",
     "      # Inspect what happened:",
-    "      for step in agent.step_log:",
+    "      for step in agent.memory.steps:",
     "          if hasattr(step, 'tool_calls'):",
     "              for tc in step.tool_calls:",
     "                  print(tc.name, tc.arguments)",
@@ -453,7 +453,7 @@ bullets(s, 0.7, 2.1, 5.4, 2.5, [
     "  lab05_tool_use.json — knowledge base + queries",
     "  lab06_react_claims.json — fact claims + OCR-extracted claim",
     "  lab07_planning.json — research goals + OCR pipeline design",
-    "  ocr_samples.json — pre-extracted OCR text from images",
+    "  ocr_samples.json — OCR ground-truth data for multimodal image labs",
 ], 13)
 
 # Right column: Image Generation

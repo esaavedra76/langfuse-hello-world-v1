@@ -221,7 +221,7 @@ Ollama models (e.g. Qwen 3.5 4B, Gemma 4).
 
 ### Inspecting Agent Steps
 
-After a run completes, the agent's `step_log` attribute contains every reasoning and
+After a run completes, the agent's `memory.steps` attribute contains every reasoning and
 action step. This is essential for post-run analysis, scoring, and debugging.
 
 From Lab 05:
@@ -230,7 +230,7 @@ From Lab 05:
 def _get_tools_used(agent_obj) -> list[str]:
     """Inspect the agent's step log to find which tools were called."""
     names = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 names.append(tc.name)
@@ -243,11 +243,11 @@ From Lab 06, a more detailed extraction:
 def _extract_steps(agent_obj) -> tuple[list[str], int]:
     """Extract tool names and count steps from the agent's log."""
     tools = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 tools.append(tc.name)
-    return tools, len(agent_obj.step_log)
+    return tools, len(agent_obj.memory.steps)
 ```
 
 To also access the agent's reasoning text (useful for planning agents):
@@ -255,7 +255,7 @@ To also access the agent's reasoning text (useful for planning agents):
 ```python
 # From Lab 07: extract the plan from the first reasoning step
 plan_text = ""
-for step in agent.step_log:
+for step in agent.memory.steps:
     if hasattr(step, "model_output") and step.model_output:
         plan_text = str(step.model_output)
         break
@@ -559,7 +559,7 @@ ROUTE_MAP = {
 
 def _detect_route(agent_obj) -> str:
     """Inspect the agent's step log to find which tool was called."""
-    for step in reversed(agent_obj.step_log):
+    for step in reversed(agent_obj.memory.steps):
         if hasattr(step, "tool_calls") and step.tool_calls:
             tool_name = step.tool_calls[0].name
             if tool_name in ROUTE_MAP:
@@ -758,7 +758,7 @@ Mitigations:
    - ReAct fact-checking: 8
    - Planning with research: 12
 
-4. **Use `agent.step_log` to inspect what happened.** It is the single source of truth
+4. **Use `agent.memory.steps` to inspect what happened.** It is the single source of truth
    for which tools were called, in what order, and with what arguments.
 
 5. **Use `traced_llm_call()` inside tools when you need sub-LLM-calls.** This keeps

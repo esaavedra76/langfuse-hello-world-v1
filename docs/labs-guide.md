@@ -6,6 +6,8 @@ Hands-on labs implementing 7 agentic architecture patterns across 3 frameworks w
 
 These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, and planning agents. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
+> **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
+
 All lab scripts share a common module (`labs/_lab_common.py`) that provides model configuration, Langfuse initialization, tracing helpers (`@observe`, `traced_llm_call`), scoring utilities (`score_trace`), and display/timing utilities. This means every script works with whatever LLM provider you have configured (OpenAI, Ollama, Azure, GCP) without code changes.
 
 ### Barebone Variants
@@ -291,7 +293,7 @@ def run(query: str) -> str:
 - `@tool` docstrings **must** include an `Args:` section or agent creation fails with `TypeError`
 - smolagents auto-traces via OTEL; `@observe` adds your own parent spans on top
 - Use `traced_llm_call()` inside tools when you need a sub-LLM-call (e.g., for verification)
-- `agent.step_log` gives post-run access to tool calls, steps, and reasoning
+- `agent.memory.steps` gives post-run access to tool calls, steps, and reasoning
 
 ---
 
@@ -455,7 +457,7 @@ Six support queries with expected routing labels:
 |--------|-------------|-----------|------------|
 | Approach | `router_agent` classifies, then dispatches to `technical_agent` / `billing_agent` / `general_agent` | `StateGraph` with `classify` node + conditional edges to 3 handler nodes | `ToolCallingAgent` with 3 handler tools (`handle_technical_issue`, `handle_billing_issue`, `handle_general_inquiry`) |
 | Routing mechanism | String matching on router agent output to select handler agent | `add_conditional_edges` on graph based on `route_decision` function | Agent natively picks the right tool based on tool descriptions |
-| Tracing | 2 agent runs: router + handler, each auto-traced | `@observe` on classify + each handler node; `traced_llm_call` inside | Agent auto-traces; route detected by inspecting `step_log` for tool name |
+| Tracing | 2 agent runs: router + handler, each auto-traced | `@observe` on classify + each handler node; `traced_llm_call` inside | Agent auto-traces; route detected by inspecting `memory.steps` for tool name |
 | Key insight | Two explicit LLM calls make routing decision transparent | Conditional edges model routing naturally as a graph | Agent's tool selection IS the routing -- most natural for this pattern |
 
 ### Running
@@ -610,7 +612,7 @@ Four technical questions:
 |--------|-------------|-----------|------------|
 | Approach | 3 separate `Agent` instances (generator, evaluator, optimizer) in a Python `for` loop | Cyclic `StateGraph`: `generate` -> `evaluate` -> conditional edge to `optimize` or `END` | `ToolCallingAgent` with `generate_answer`, `evaluate_answer`, `optimize_answer` tools |
 | Loop control | Python `for` loop with `break` on convergence | `should_continue` function returns `"optimize"` or `"done"` | Agent prompt instructs the loop; `max_steps=10` as safety limit |
-| State management | Local variables accumulate between iterations | Typed `EvalOptState` tracks question, answer, evaluation, score, iteration, converged | Agent manages state internally; scores extracted from `step_log` observations |
+| State management | Local variables accumulate between iterations | Typed `EvalOptState` tracks question, answer, evaluation, score, iteration, converged | Agent manages state internally; scores extracted from `memory.steps` observations |
 | Tracing | Each agent call auto-traced; scores attached per iteration | `@observe` on each node; cyclic graph visible in trace tree | Agent auto-traces; evaluation scores parsed from tool observations |
 | Key insight | Simplest to understand; loop is explicit Python | Graph cycles model the pattern structurally; `should_continue` is clean | Agent autonomously decides when to stop -- most "agentic" but least predictable |
 
@@ -690,7 +692,7 @@ Knowledge base includes entries for: python, rust, docker, kubernetes, langfuse.
 | Approach | `Agent` with `@agent.tool_plain` decorated functions; native function calling | `StateGraph` with manual tool-calling loop; LLM outputs `TOOL: name(args)` text | `ToolCallingAgent` with `@tool` decorated functions; native tool calling |
 | Tool registration | `@agent.tool_plain` decorator on functions | Functions in a `TOOLS` dict; text-based dispatch via regex | `@tool` decorator; passed to agent constructor |
 | Tool execution | Framework handles call/return automatically | Manual: parse LLM output, regex-match tool calls, dispatch, feed result back | Framework handles call/return automatically |
-| Tracing | Tool calls appear as parts in message history; extracted via `_count_tool_calls` | `@observe("execute-tool")` on dispatch function; input/output logged | Tool calls visible in `step_log`; extracted via `_get_tools_used` |
+| Tracing | Tool calls appear as parts in message history; extracted via `_count_tool_calls` | `@observe("execute-tool")` on dispatch function; input/output logged | Tool calls visible in `memory.steps`; extracted via `_get_tools_used` |
 | Key insight | Cleanest API -- tools are just decorated functions | Most transparent -- you see exactly how tool calling works under the hood | Most concise -- `@tool` + `ToolCallingAgent` is minimal code |
 
 ### Running
@@ -759,9 +761,9 @@ Fact database includes entries for: python (creator, typing), docker (year), kub
 |--------|-------------|-----------|------------|
 | Approach | `Agent` with `search_facts` and `verify_claim` tools; agent loop is implicit | Cyclic `StateGraph`: `think` -> `act` -> conditional back to `think` or `END` | `ToolCallingAgent` with `search_facts` and `verify_claim` tools; IS a ReAct agent by design |
 | ReAct loop | Implicit -- agent's native loop reasons, calls tools, observes | Explicit -- `think_node` generates Thought+Action, `act_node` executes and records Observation | Implicit -- ToolCallingAgent natively follows think-act-observe |
-| State tracking | Agent manages internally via message history | `ReActState` TypedDict tracks thoughts, actions, observations, iteration count, verdict | Agent manages via `step_log` |
+| State tracking | Agent manages internally via message history | `ReActState` TypedDict tracks thoughts, actions, observations, iteration count, verdict | Agent manages via `memory.steps` |
 | Termination | Agent decides when to output final answer with `VERIFIED:` prefix | `should_continue` checks for verdict or max 5 iterations | Agent decides when to provide final answer; `max_steps=8` as limit |
-| Tracing | Tool calls in message parts; verdict parsed from output text | Each think/act is a named span; reasoning chain visible as numbered thoughts | Tool calls in step_log; steps counted for efficiency score |
+| Tracing | Tool calls in message parts; verdict parsed from output text | Each think/act is a named span; reasoning chain visible as numbered thoughts | Tool calls in memory.steps; steps counted for efficiency score |
 | Key insight | Simplest code -- ReAct is just an agent with tools | Most educational -- you see every Thought/Action/Observation explicitly | smolagents IS a ReAct framework -- this is its native pattern |
 
 ### Running
@@ -828,7 +830,7 @@ Research database includes entries for: postgresql, mongodb, redis, fastapi, dja
 | Plan generation | Separate `planner` agent with specialized system prompt | `plan_node` with `traced_llm_call` | Agent generates plan as its first reasoning step |
 | Step execution | `executor` Agent called in a Python loop for each step, with 3 `@executor.tool_plain` tools | `execute_node` dispatches steps via regex-matching (RESEARCH, COMPARE, SUMMARIZE) with `should_continue` for looping | Agent calls tools based on its plan; `max_steps=12` as limit |
 | Plan-execution separation | Fully separated -- two distinct agents | Structurally separated -- plan and execute are distinct graph nodes | Blended -- agent both plans and executes in one run |
-| Tracing | Planner trace + N executor traces; each step scored | `@observe` on plan/execute/summarize nodes; cyclic execution visible | Agent auto-traces; tools_used extracted from step_log |
+| Tracing | Planner trace + N executor traces; each step scored | `@observe` on plan/execute/summarize nodes; cyclic execution visible | Agent auto-traces; tools_used extracted from memory.steps |
 | Key insight | Clearest separation of planning vs. execution | Graph structure models plan-execute-summarize naturally with loops | Least code, but plan quality depends on prompt engineering |
 
 ### Running

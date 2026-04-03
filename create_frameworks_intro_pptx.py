@@ -536,7 +536,7 @@ code_block(s, 0.7, 4.8, 5.6, 2.1, [
     "print(result)  # '717'",
     "",
     "# Inspect the ReAct steps",
-    "for step in agent.step_log:",
+    "for step in agent.memory.steps:",
     "    print(step.tool_calls)",
     "    print(step.observations)",
 ])
