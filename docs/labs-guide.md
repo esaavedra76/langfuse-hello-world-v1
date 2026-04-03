@@ -1,6 +1,6 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 7 agentic architecture patterns across 3 frameworks with Langfuse observability.
+Hands-on labs implementing 7 agentic architecture patterns across 3 frameworks with Langfuse observability. 66 runnable scripts total (21 standard + 21 barebone + 12 OCR standard + 12 OCR barebone).
 
 ## Overview
 
@@ -25,6 +25,19 @@ Use barebone scripts when you want to **understand every line** without chasing 
 |---------|-------------|---------|-----------|----------|
 | **Standard** (`pydantic_ai_pipeline.py`) | `_lab_common`, `prompt_loader` | External `.txt` files | Via shared `llm_client` | Production patterns, DRY code |
 | **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, self-contained demos |
+
+### OCR Variants
+
+Labs 01-04 also include **OCR** versions that apply each architecture pattern to document processing. These use pre-extracted OCR text from `synthetic_data/user_inputs/ocr_samples.json` (invoices, receipts, letters, forms, reports) instead of the standard use case data.
+
+| Lab | OCR Use Case | Scores |
+|-----|-------------|--------|
+| 01 | OCR Document Processing Pipeline: extract fields → classify type → generate record | `field-extraction-accuracy` (NUMERIC), `doc-type-correct` (BOOLEAN) |
+| 02 | OCR Document Router: classify by type → route to specialist handler | `routing-accuracy` (BOOLEAN) |
+| 03 | OCR Document Multi-Analysis: entity extraction ‖ field extraction ‖ anomaly detection | `analysis-completeness` (NUMERIC) |
+| 04 | OCR Extraction Refinement: extract → evaluate against expected fields → iterate | `iteration-N-quality`, `iteration-N-fields`, `final-quality` (NUMERIC) |
+
+OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard (`*_ocr.py`) and barebone (`*_ocr_barebone.py`) versions are available.
 
 ### Frameworks Used
 
@@ -306,15 +319,15 @@ After each run, open Langfuse at `http://localhost:3000` and navigate to **Traci
 
 ## Lab Overview Table
 
-| Lab | Pattern | Use Case | Standard Scripts | Barebone Scripts |
-|-----|---------|----------|-----------------|-----------------|
-| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` | `*_pipeline_barebone.py` (×3) |
-| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` | `*_router_barebone.py` (×3) |
-| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` | `*_parallel_barebone.py` (×3) |
-| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` | `*_eval_opt_barebone.py` (×3) |
-| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` | `*_tools_barebone.py` (×3) |
-| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` | `*_react_barebone.py` (×3) |
-| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) |
+| Lab | Pattern | Use Case | Standard Scripts | Barebone Scripts | OCR Scripts |
+|-----|---------|----------|-----------------|-----------------|-------------|
+| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` | `*_pipeline_barebone.py` (×3) | `*_pipeline_ocr.py` (×6) |
+| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` | `*_router_barebone.py` (×3) | `*_router_ocr.py` (×6) |
+| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` | `*_parallel_barebone.py` (×3) | `*_parallel_ocr.py` (×6) |
+| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` | `*_eval_opt_barebone.py` (×3) | `*_eval_opt_ocr.py` (×6) |
+| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` | `*_tools_barebone.py` (×3) | — |
+| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` | `*_react_barebone.py` (×3) | — |
+| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) | — |
 
 ---
 
@@ -376,11 +389,21 @@ uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+
+# OCR variants:
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
+
+# OCR barebone variants:
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr_barebone.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -447,11 +470,21 @@ uv run python labs/lab02_router/smolagents_router.py
 uv run python labs/lab02_router/pydantic_ai_router_barebone.py
 uv run python labs/lab02_router/langgraph_router_barebone.py
 uv run python labs/lab02_router/smolagents_router_barebone.py
+
+# OCR variants:
+uv run python labs/lab02_router/pydantic_ai_router_ocr.py
+uv run python labs/lab02_router/langgraph_router_ocr.py
+uv run python labs/lab02_router/smolagents_router_ocr.py
+
+# OCR barebone variants:
+uv run python labs/lab02_router/pydantic_ai_router_ocr_barebone.py
+uv run python labs/lab02_router/langgraph_router_ocr_barebone.py
+uv run python labs/lab02_router/smolagents_router_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -514,11 +547,21 @@ uv run python labs/lab03_parallelization/smolagents_parallel.py
 uv run python labs/lab03_parallelization/pydantic_ai_parallel_barebone.py
 uv run python labs/lab03_parallelization/langgraph_parallel_barebone.py
 uv run python labs/lab03_parallelization/smolagents_parallel_barebone.py
+
+# OCR variants:
+uv run python labs/lab03_parallelization/pydantic_ai_parallel_ocr.py
+uv run python labs/lab03_parallelization/langgraph_parallel_ocr.py
+uv run python labs/lab03_parallelization/smolagents_parallel_ocr.py
+
+# OCR barebone variants:
+uv run python labs/lab03_parallelization/pydantic_ai_parallel_ocr_barebone.py
+uv run python labs/lab03_parallelization/langgraph_parallel_ocr_barebone.py
+uv run python labs/lab03_parallelization/smolagents_parallel_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -583,11 +626,21 @@ uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt.py
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_barebone.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_barebone.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_barebone.py
+
+# OCR variants:
+uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_ocr.py
+uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_ocr.py
+uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr.py
+
+# OCR barebone variants:
+uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_ocr_barebone.py
+uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_ocr_barebone.py
+uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -806,10 +859,16 @@ uv run python labs/lab07_planning_agent/smolagents_planning_barebone.py
 |-----|--------|------|-------------------|
 | 01 | `pipeline-completeness` | NUMERIC (0.5/1.0) | Did all 3 stages produce valid output? |
 | 01 | `classification-valid` | BOOLEAN | Does classification contain both sentiment and urgency? |
+| 01 OCR | `field-extraction-accuracy` | NUMERIC | Accuracy of extracted document fields |
+| 01 OCR | `doc-type-correct` | BOOLEAN | Was the document type correctly classified? |
 | 02 | `routing-accuracy` | BOOLEAN | Did the router pick the correct handler? |
+| 02 OCR | `routing-accuracy` | BOOLEAN | Did the router pick the correct document handler? |
 | 03 | `analysis-completeness` | NUMERIC (0.5/1.0) | Did all 3 parallel analyses produce output? |
+| 03 OCR | `analysis-completeness` | NUMERIC | Did all 3 parallel OCR analyses produce output? |
 | 04 | `iteration-{n}-quality` | NUMERIC (0.0-1.0) | Overall quality score at each eval-opt iteration |
 | 04 | `final-quality` | NUMERIC (0.0-1.0) | Quality score of the final answer |
+| 04 OCR | `iteration-N-quality`, `iteration-N-fields` | NUMERIC | Per-iteration extraction quality and field count |
+| 04 OCR | `final-quality` | NUMERIC | Quality score of the final OCR extraction |
 | 05 | `tool-usage` | NUMERIC (0.0/1.0) | Did the agent use any tools? |
 | 05 | `tool-count` | NUMERIC | Total number of tool calls made |
 | 06 | `verification-accuracy` | BOOLEAN | Did the agent reach the correct verdict? |

@@ -690,7 +690,7 @@ Once the basics work, try adding:
 | Directory | Purpose |
 |-----------|---------|
 | `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
-| `labs/` | 7 agentic architecture labs, each with 3 framework implementations (21 standard + 21 barebone) |
+| `labs/` | 7 agentic architecture labs, each with 3 framework implementations (21 standard + 21 barebone + 24 OCR) |
 | `prompts/` | 50+ agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
@@ -770,18 +770,19 @@ After completing the demos, explore 7 hands-on labs that implement real agentic 
 
 - **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
 - **Barebone** (21 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
+- **OCR** (24 scripts) — Document processing variants for labs 01-04 (12 standard + 12 barebone), using pre-extracted OCR text from invoices, receipts, letters, forms, and reports
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
 
-| Lab | Pattern | Use Case | Langfuse Focus |
-|-----|---------|----------|----------------|
-| 01 | Pipeline Chain | Customer feedback processing (extract → classify → summarize) | Per-stage timing, validation gates |
-| 02 | Router | Support ticket routing (technical / billing / general) | Routing accuracy scoring, conditional dispatch |
-| 03 | Parallelization | Product review multi-analysis (3 parallel analyzers) | Sibling spans, latency comparison |
-| 04 | Evaluator-Optimizer | Technical Q&A iterative refinement | Quality progression across iterations |
-| 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans |
-| 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth |
-| 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans |
+| Lab | Pattern | Use Case | Langfuse Focus | OCR |
+|-----|---------|----------|----------------|-----|
+| 01 | Pipeline Chain | Customer feedback processing (extract → classify → summarize) | Per-stage timing, validation gates | Yes |
+| 02 | Router | Support ticket routing (technical / billing / general) | Routing accuracy scoring, conditional dispatch | Yes |
+| 03 | Parallelization | Product review multi-analysis (3 parallel analyzers) | Sibling spans, latency comparison | Yes |
+| 04 | Evaluator-Optimizer | Technical Q&A iterative refinement | Quality progression across iterations | Yes |
+| 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans | — |
+| 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth | — |
+| 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans | — |
 
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
@@ -795,6 +796,11 @@ python labs/lab01_pipeline_chain/smolagents_pipeline.py
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+
+# Run OCR variants (document processing, labs 01-04):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
+python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
+python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 ```
 
 **Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.

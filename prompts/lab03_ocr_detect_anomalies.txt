@@ -1,0 +1,6 @@
+Analyze this OCR text for anomalies, errors, or missing information. Check for:
+- Math errors (do line items add up to the total?)
+- Missing required fields
+- Formatting inconsistencies
+- Suspicious or unusual values
+Output: list of findings, or "No anomalies detected" if clean.

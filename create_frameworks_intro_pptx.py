@@ -112,7 +112,7 @@ cd(s, 8.3, 4.8, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.3, 4.83, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
 tb(s, 1, 5.8, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 6.15, 11.3, 0.4, "7 labs  |  42 implementations (21 standard + 21 barebone)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 6.15, 11.3, 0.4, "7 labs  |  66 implementations (21 standard + 21 barebone + 24 OCR)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Why Three Frameworks?
@@ -697,7 +697,7 @@ tb(s, 0.7, 6.25, 12, 0.7,
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "7 Labs — 3 Frameworks Each", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks x 2 variants (standard + barebone) = 42 runnable scripts", 18, ALIGHT)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks x 2 variants + 24 OCR = 66 runnable scripts", 18, ALIGHT)
 
 # Header row
 cd(s, 0.5, 1.2, 12.3, 0.45, ACCENT)
@@ -744,7 +744,7 @@ takeaways = [
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
     ("All three trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
-    ("42 runnable implementations", "7 patterns × 3 frameworks × 2 variants (standard + barebone) — run, compare, learn", YE),
+    ("66 runnable implementations", "7 patterns × 3 frameworks × 2 variants + 24 OCR — run, compare, learn", YE),
     ("Start simple, add complexity", "Pydantic AI pipeline → LangGraph cycles → smolagents experiments", OR),
 ]
 

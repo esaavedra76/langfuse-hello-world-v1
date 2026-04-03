@@ -1,14 +1,12 @@
 ---
 name: langfuse-setup
-description: Guide for implementing Langfuse observability using the Python SDK v4 with Ollama or any OpenAI-compatible LLM. Covers tracing, prompt management, sessions, scores, LLM-as-a-Judge, cost tracking, and all known SDK v4 pitfalls. Use when adding Langfuse to a project, debugging Langfuse integration issues, or setting up LLM observability.
+description: Guide for implementing Langfuse observability using the Python SDK v4. Covers tracing, prompt management, sessions, scores, LLM-as-a-Judge, cost tracking, framework integration (Pydantic AI, LangGraph, smolagents), and all known SDK v4 pitfalls. Use when adding Langfuse to a project, debugging Langfuse integration issues, or setting up LLM observability.
 allowed-tools: Read, Grep, Glob, Bash(pip *, python *, docker *), WebFetch(domain:langfuse.com)
 ---
 
 # Langfuse v4 SDK Implementation Guide
 
-Use this skill when implementing Langfuse observability in a new project. This guide is based on real implementation experience and covers all known pitfalls with the Langfuse Python SDK v4.
-
-For the full known-issues reference, read: `docs/known-issues-and-fixes.md`
+Use this skill when implementing Langfuse observability in a new project. This guide covers all known pitfalls with the Langfuse Python SDK v4 and general integration patterns.
 
 ---
 
@@ -159,11 +157,307 @@ def my_pipeline(q: str) -> tuple[str, str]:
 
 ### 3g. Self-hosted v3 server: avoid v2-only endpoints
 
-SDK v4's `api.observations` and `api.metrics` point to v2 endpoints not available on self-hosted v3. Use `api.legacy.observations_v1` and `api.legacy.metrics_v1` instead. The demo scripts don't use these, so no action needed.
+SDK v4's `api.observations` and `api.metrics` point to v2 endpoints not available on self-hosted v3. Use `api.legacy.observations_v1` and `api.legacy.metrics_v1` instead.
 
 ---
 
-## 4. SDK v4 Method Quick Reference (verified on v4.0.6)
+## 4. Sessions, Users & Tags
+
+Use `propagate_attributes()` to attach trace-level metadata. This replaces the removed `update_current_trace()`.
+
+```python
+from langfuse import propagate_attributes
+
+# Group traces into a session (appears under Sessions in the UI)
+with propagate_attributes(session_id="chat-thread-001"):
+    response_1 = my_agent("Hello")
+    response_2 = my_agent("Follow up question")
+
+# Full example with all trace-level attributes
+with propagate_attributes(
+    session_id="chat-thread-001",     # groups traces into a session
+    user_id="user-abc",               # appears under Users in the UI
+    tags=["production", "v2"],         # filterable tags
+    metadata={"env": "staging"},       # arbitrary key-value pairs
+):
+    result = my_observed_function()
+```
+
+**Sessions** group related traces (e.g., a multi-turn conversation) and are viewable under **Sessions** in the sidebar.
+
+**Users** enable per-user trace filtering under **Users** in the sidebar.
+
+**Tags** are free-form strings useful for filtering traces by environment, version, A/B test group, etc.
+
+---
+
+## 5. Scores & Evaluation
+
+### Scoring by ID (outside @observe)
+
+```python
+langfuse.create_score(
+    trace_id="trace-abc",
+    name="relevance",
+    value=0.95,
+    data_type="NUMERIC",       # NUMERIC (default), BOOLEAN, or CATEGORICAL
+    comment="Highly relevant response",
+)
+
+# Score a specific observation within a trace
+langfuse.create_score(
+    trace_id="trace-abc",
+    observation_id="obs-xyz",
+    name="faithfulness",
+    value=1.0,
+)
+```
+
+### Scoring inside @observe
+
+```python
+@observe(name="my-pipeline")
+def my_pipeline(query: str) -> str:
+    result = do_work(query)
+
+    # Score the current trace
+    langfuse.score_current_trace(name="quality", value=0.9)
+
+    # Score the current span
+    langfuse.score_current_span(name="latency-ok", value=True, data_type="BOOLEAN")
+
+    return result
+```
+
+### Score data types
+
+| Data Type | Value | Use Case |
+|---|---|---|
+| `NUMERIC` | Any float (e.g., 0.0–1.0) | Quality scores, confidence, latency |
+| `BOOLEAN` | `True` / `False` | Pass/fail checks, correctness |
+| `CATEGORICAL` | String (e.g., `"positive"`) | Sentiment, routing category, difficulty |
+
+### LLM-as-a-Judge (server-side evaluators)
+
+Langfuse can automatically score traces using an LLM. Configure under **LLM-as-a-Judge** in the sidebar:
+
+1. **Create an LLM Connection** under Settings > LLM Connections (provider, base URL, API key, model)
+2. **Create an evaluator template** with a scoring prompt using `{{input}}`, `{{output}}`, `{{ground_truth}}` variables
+3. **Attach the evaluator** to run on new traces matching specific criteria
+
+Pre-built templates (hallucination, toxicity, helpfulness) are available via Langfuse and RAGAS. All evaluator runs create visible traces filterable by environment `langfuse-llm-as-a-judge`.
+
+---
+
+## 6. Cost Tracking
+
+Langfuse auto-calculates costs when a generation span has token usage and a matching model definition with pricing exists.
+
+### Reporting token usage
+
+```python
+@observe(name="llm-call", as_type="generation")
+def call_llm(messages: list) -> str:
+    response = client.chat.completions.create(model="gpt-4", messages=messages)
+
+    langfuse.update_current_generation(
+        model="gpt-4",
+        output=response.choices[0].message.content,
+        usage_details={
+            "input": response.usage.prompt_tokens,
+            "output": response.usage.completion_tokens,
+        },
+    )
+    return response.choices[0].message.content
+```
+
+### Explicit cost ingestion (when auto-calculation isn't available)
+
+```python
+langfuse.update_current_generation(
+    cost_details={
+        "input": 0.001,       # USD
+        "output": 0.002,      # USD
+    },
+)
+```
+
+### Custom model pricing
+
+Register custom models so Langfuse can auto-calculate costs:
+
+```python
+from langfuse.api import LangfuseAPI
+rest_api = LangfuseAPI(base_url=..., username=..., password=...)
+rest_api.models.create(
+    model_name="my-custom-model",
+    match_pattern=r"my-custom-model",
+    unit="TOKENS",
+    input_price=0.0000025,   # per token
+    output_price=0.000010,
+)
+```
+
+Cost data appears under **Dashboards** in the sidebar.
+
+---
+
+## 7. Prompt Management
+
+### Creating prompts
+
+```python
+# Text prompt
+langfuse.create_prompt(
+    name="summarizer",
+    prompt="Summarize the following text:\n\n{{text}}",
+    labels=["production"],       # "production" label = served by default
+    config={"temperature": 0.3},
+)
+
+# Chat prompt
+langfuse.create_prompt(
+    name="chat-assistant",
+    type="chat",
+    prompt=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "{{user_input}}"},
+    ],
+    labels=["production"],
+)
+```
+
+### Fetching and using prompts
+
+```python
+# Fetch by label (default: "production")
+prompt = langfuse.get_prompt("summarizer", label="production")
+
+# Compile with variables
+compiled = prompt.compile(text="Long document here...")
+
+# Access config
+temperature = prompt.config.get("temperature", 0.7)
+```
+
+### Versioning workflow
+
+1. Create a new version of the prompt in the Langfuse UI or via `create_prompt()` (each call creates a new version)
+2. Move the `production` label to the new version in the UI
+3. Code using `get_prompt("name", label="production")` picks up the change — no deploy needed
+
+### Linking prompts to generations
+
+Pass the prompt object to `update_current_generation()` so it appears under **Prompts > Linked Generations**:
+
+```python
+@observe(name="summarize", as_type="generation")
+def summarize(text: str) -> str:
+    prompt = langfuse.get_prompt("summarizer", label="production")
+    compiled = prompt.compile(text=text)
+    langfuse.update_current_generation(
+        model="gpt-4",
+        input=compiled,
+        prompt=prompt,   # links this generation to the prompt version
+    )
+    response = llm_call(compiled)
+    langfuse.update_current_generation(output=response)
+    return response
+```
+
+---
+
+## 8. Datasets & Experiments
+
+### Creating datasets
+
+```python
+langfuse.create_dataset(name="qa-golden", description="Golden QA pairs for regression testing")
+
+langfuse.create_dataset_item(
+    dataset_name="qa-golden",
+    input={"question": "What is the capital of France?"},
+    expected_output="Paris",
+)
+```
+
+### Running experiments
+
+```python
+dataset = langfuse.get_dataset("qa-golden")
+for item in dataset.items:
+    # Run your pipeline and capture the trace
+    with propagate_attributes(tags=["experiment-v2"]):
+        result, trace_id = my_pipeline(item.input["question"])
+
+    # Link the run to the dataset item
+    from langfuse.api import LangfuseAPI
+    rest_api = LangfuseAPI(base_url=..., username=..., password=...)
+    rest_api.dataset_run_items.create(
+        run_name="experiment-v2",
+        dataset_item_id=item.id,
+        trace_id=trace_id,
+    )
+```
+
+Or use the high-level `run_experiment()`:
+
+```python
+def task(item):
+    return my_pipeline(item.input["question"])
+
+def evaluator(item, result):
+    return {"score": 1.0 if result == item.expected_output else 0.0}
+
+langfuse.run_experiment(
+    name="experiment-v2",
+    data="qa-golden",
+    task=task,
+    evaluators=[evaluator],
+)
+```
+
+---
+
+## 9. OpenAI SDK Auto-Instrumentation
+
+The Langfuse SDK v4 auto-instruments the OpenAI SDK via an in-process OpenTelemetry bridge (no external OTEL Collector needed — `get_client()` registers a `TracerProvider` that sends spans directly to the Langfuse API over HTTP):
+
+```python
+from langfuse import get_client
+from openai import OpenAI
+
+langfuse = get_client()  # enables OTEL-based auto-instrumentation
+client = OpenAI()
+
+# All OpenAI calls are automatically traced as generations
+response = client.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+langfuse.flush()
+```
+
+To group OpenAI calls under a parent trace, wrap them with `@observe`:
+
+```python
+@observe(name="my-workflow")
+def workflow(query: str) -> str:
+    response = client.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": query}],
+    )
+    return response.choices[0].message.content
+```
+
+For framework-specific Langfuse integration, see the dedicated skills:
+- **langfuse-pydantic-ai** — OTEL-native auto-tracing, provider setup, structured output
+- **langfuse-langgraph** — Manual `@observe` per node, state management, generation tracking
+- **langfuse-smolagents** — OTEL-native auto-tracing, `@tool` requirements, agent inspection
+
+---
+
+## 10. SDK v4 Method Quick Reference (verified on v4.0.6)
 
 | Method | Purpose |
 |--------|---------|
@@ -190,36 +484,7 @@ SDK v4's `api.observations` and `api.metrics` point to v2 endpoints not availabl
 
 ---
 
-## 5. Ollama + Thinking Models
-
-If using Ollama with Gemma 4, Qwen 3.5, or any thinking-mode model:
-
-**Problem:** The OpenAI-compatible `/v1/chat/completions` endpoint does NOT support `think: false`. Thinking models return empty `content` because all tokens are consumed by hidden reasoning.
-
-**Fix for SDK code:** The project's `scripts/ollama_client.py` uses the native `/api/chat` endpoint. Thinking is controlled via the `OLLAMA_THINK` env var:
-
-```env
-OLLAMA_THINK=false    # default — thinking off, fast and predictable
-OLLAMA_THINK=true     # thinking on — better reasoning, needs higher max_tokens
-```
-
-Per-call override: `client.create(..., think=True)`. Response includes `message.thinking` (reasoning text) and `usage.thinking_tokens`.
-
-**Fix for Langfuse server-side evaluators:** Set **Output token limit** to **4096+** in the evaluator template advanced settings (gear icon). This gives the model enough budget to finish thinking and produce visible output.
-
-**Default model:** `gemma4:e2b` (7.2 GB, Apache 2.0, multimodal). For LLM-as-a-Judge, use `gemma4:26b` (18 GB MoE, 256K context, near-31B quality at 4B-class speed).
-
-**LLM Connection settings for Ollama:**
-```
-Provider:       OpenAI
-Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
-API Key:        ollama
-Default model:  gemma4:e2b               (or gemma4:26b for judge — must be pulled first)
-```
-
----
-
-## 6. Langfuse UI Navigation
+## 11. Langfuse UI Navigation
 
 Exact sidebar labels (tutorials often get these wrong):
 
@@ -234,103 +499,3 @@ Exact sidebar labels (tutorials often get these wrong):
 | **LLM-as-a-Judge** | Server-side evaluator config (NOT SDK eval results) |
 | **Datasets** | Datasets + experiment runs |
 | **Settings > LLM Connections** | LLM provider config (NOT "LLM API Keys") |
-
-**"fast (preview)" toggle:** The Tracing page has a toggle that switches queries from Postgres to ClickHouse. If traces appear missing, **disable this toggle first**. The ClickHouse backend may be incomplete due to missing `events_core` tables (Langfuse bug #11924). Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` to fix, or just use the standard (non-fast) mode.
-
----
-
-## 7. Windows-Specific Issues
-
-**Unicode/emoji crashes:** Add this at the top of every script:
-```python
-import sys
-sys.stdout.reconfigure(encoding="utf-8")
-```
-
-**Redis port conflict with WSL:** Remap in docker-compose.yml:
-```yaml
-redis:
-  ports:
-    - "127.0.0.1:6380:6379"  # change host port only
-```
-
-**ENCRYPTION_KEY rejection:** Generate a real key:
-```bash
-openssl rand -hex 32
-```
-
----
-
-## 8. Project Structure Pattern
-
-Recommended layout for Langfuse-instrumented projects:
-
-```
-project/
-  prompts/                   # All prompts as external files
-    system_prompt.txt        # System messages
-    judge_relevance.txt      # Judge rubrics
-    test_cases.json          # Test data
-  scripts/
-    ollama_client.py         # Ollama wrapper with think:false + OLLAMA_THINK
-    prompt_loader.py         # load_prompt() — reads from file or Langfuse
-    upload_prompts.py        # Upload prompts to Langfuse Prompt Management
-    your_app.py              # @observe-decorated functions
-  docs/
-    known-issues-and-fixes.md
-  .env                       # LANGFUSE_PUBLIC_KEY, SECRET_KEY, HOST
-  docker-compose.yml         # Langfuse + Ollama + infra
-```
-
-Keep prompts in external files, not embedded in Python code. For production, upload them to Langfuse Prompt Management:
-
-```bash
-python scripts/upload_prompts.py          # upload all to Langfuse with "production" label
-python scripts/upload_prompts.py --list   # check which are uploaded
-```
-
-Then set `PROMPT_SOURCE=langfuse` in `.env`. The `load_prompt()` function automatically switches to fetching from Langfuse (with file fallback). This enables versioning, A/B testing, and editing prompts from the Langfuse UI without code changes.
-
----
-
-## 9. Agentic Architecture Labs
-
-The project includes 7 hands-on labs implementing agentic patterns with Langfuse monitoring. Each lab has 3 implementations (Pydantic AI, LangGraph, smolagents).
-
-**Lab scripts:** `labs/` directory  
-**Shared utilities:** `labs/_lab_common.py`  
-**Full guide:** `docs/labs-guide.md`
-
-### Key patterns used in labs:
-
-- `@observe` for trace hierarchy
-- `propagate_attributes(tags=[...])` for framework/pattern tagging
-- `traced_llm_call()` for LangGraph nodes (avoids langchain-openai dependency)
-- `score_trace()` for per-pattern quality scoring
-- `get_pydantic_model()` / `get_smolagents_model()` for framework-specific model config
-- Prompts in `prompts/labNN_*.txt` loaded via `load_prompt()`
-
-### Framework model setup:
-
-```python
-# Pydantic AI — uses OllamaProvider
-from labs._lab_common import get_pydantic_model, pydantic_model_settings
-model = get_pydantic_model()
-agent = Agent(model, system_prompt=load_prompt("lab01_extract_issues.txt"))
-result = agent.run_sync("query", model_settings=pydantic_model_settings())
-
-# LangGraph — uses existing llm_client via traced_llm_call
-from labs._lab_common import traced_llm_call
-content = traced_llm_call([{"role": "system", "content": "..."}, {"role": "user", "content": "..."}])
-
-# smolagents — uses OpenAIServerModel
-from labs._lab_common import get_smolagents_model
-model = get_smolagents_model()
-agent = ToolCallingAgent(tools=[...], model=model)
-```
-
-### Known framework issues:
-
-- **Pydantic AI + Ollama:** Uses OpenAI endpoint (no `think: false`). Set `max_tokens=2048+` via `pydantic_model_settings()`.
-- **LangGraph:** No `langchain-openai` dependency — uses `llm_client.py` via `traced_llm_call()`.
-- **smolagents:** Requires `Args:` sections in `@tool` docstrings or agent creation fails with `TypeError`.

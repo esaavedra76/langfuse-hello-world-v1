@@ -749,6 +749,7 @@ def _dispatch_step(step: str, state: PlanState) -> str:
 - Labs using LangGraph: `labs/lab01_pipeline_chain/langgraph_pipeline.py` through
   `labs/lab07_planning_agent/langgraph_planning.py`
 - Barebone variants (self-contained, no shared modules): `*_barebone.py` in each lab directory
+- OCR variants (document processing): `*_ocr.py` and `*_ocr_barebone.py` in labs 01-04, applying each pattern to OCR-extracted text
 - Labs guide: `docs/labs-guide.md`
 - Langfuse observability research: `docs/langfuse-agentic-observability-research.md`
 - Agentic framework comparison: `docs/agentic-framework-comparison.md`
