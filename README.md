@@ -681,11 +681,94 @@ Once the basics work, try adding:
 
 ---
 
+## Project Structure
+
+<p align="center">
+  <img src="docs/images/project-structure.svg" alt="Project structure and data flow" />
+</p>
+
+| Directory | Purpose |
+|-----------|---------|
+| `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
+| `labs/` | 7 agentic architecture labs, each with 3 framework implementations (21 standard + 21 barebone) |
+| `prompts/` | 50+ agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
+| `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
+| `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
+| `synthetic_data/config.json` | Configurable settings for image generation (document types, degradation effects) |
+| `docs/` | Labs guide, framework guides, architecture reports, 90+ SVG diagrams |
+
+---
+
+## Synthetic Test Data & OCR Images
+
+All lab test data is externalized into `synthetic_data/user_inputs/` as JSON files — no hardcoded test data in Python scripts. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. This includes OCR-extracted text samples alongside regular text inputs.
+
+<p align="center">
+  <img src="docs/images/synthetic-data-architecture.svg" alt="Synthetic test data architecture" />
+</p>
+
+### Generating Document Images for OCR
+
+The project includes a configurable document image generator that creates realistic test images with degradation effects:
+
+<p align="center">
+  <img src="docs/images/ocr-degradation-pipeline.svg" alt="OCR document generation pipeline" />
+</p>
+
+```bash
+# Generate all document images (30 images: 5 types x 2-3 variants x 3 quality levels)
+python synthetic_data/generate_images.py
+
+# Generate only a specific document type
+python synthetic_data/generate_images.py --type invoice       # invoice | receipt | letter | form | report
+
+# Generate only a specific quality level
+python synthetic_data/generate_images.py --variant dirty      # clean | scanned | dirty
+
+# Combine filters
+python synthetic_data/generate_images.py --type receipt --variant scanned
+
+# Different random seed for varied degradation patterns (default: 42)
+python synthetic_data/generate_images.py --seed 99
+
+# Custom output directory
+python synthetic_data/generate_images.py --output-dir /tmp/ocr_test
+
+# List all available document types, quality levels, and degradation effects
+python synthetic_data/generate_images.py --list
+
+# Or use the wrapper script (passes all args through):
+python scripts/create_ocr_sample.py --type form --variant dirty
+```
+
+**CLI reference:**
+
+| Flag | Values | Default | Description |
+|------|--------|---------|-------------|
+| `--type` | `invoice`, `receipt`, `letter`, `form`, `report` | all | Generate only this document type |
+| `--variant` | `clean`, `scanned`, `dirty` | all | Generate only this quality level |
+| `--seed` | any integer | `42` | Random seed for reproducible degradation |
+| `--output-dir` | path | `synthetic_data/images/` | Override output directory |
+| `--list` | — | — | List available types, variants, and effects |
+
+**Degradation effects** (configurable in `synthetic_data/config.json`):
+
+| Effect | What it simulates | Applies to |
+|--------|-------------------|------------|
+| Noise | Scanner artifacts (Gaussian noise) | scanned, dirty |
+| Rotation | Misaligned scanning (up to ±5°) | scanned, dirty |
+| Blur | Out-of-focus capture (Gaussian blur) | scanned, dirty |
+| Lighting | Uneven brightness / directional gradients | dirty |
+| Dirt | Dark spots and smudges on the paper | dirty |
+| Paper aging | Yellowed/sepia-toned paper | dirty |
+
+---
+
 ## Agentic Architecture Labs
 
 After completing the demos, explore 7 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
 
-- **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files
+- **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
 - **Barebone** (21 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
@@ -699,6 +782,8 @@ See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and w
 | 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans |
 | 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth |
 | 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans |
+
+Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
 ```bash
 # Run any lab — standard (3 implementations per pattern):

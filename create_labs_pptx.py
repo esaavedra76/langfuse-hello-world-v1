@@ -434,7 +434,65 @@ tb(s, 0.8, 6.75, 12, 0.35,
    "All scripts auto-detect LLM_PROVIDER from .env: ollama (default) | azure | gcp | aws", 14, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 9 — Running the Labs
+# SLIDE 9 — Test Data & OCR
+# ═══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(s)
+tb(s, 0.8, 0.3, 11.7, 0.7, "Test Data & OCR Images", 36, WHITE, True)
+tb(s, 0.8, 0.9, 11.7, 0.4,
+   "Externalized, configurable test data — no hardcoded strings in lab scripts", 18, ACCENT_LIGHT)
+
+# Left column: User Inputs
+card(s, 0.5, 1.5, 5.8, 3.2, RGBColor(0x1A, 0x30, 0x55))
+tb(s, 0.7, 1.6, 5.4, 0.5, "User Inputs (synthetic_data/user_inputs/)", 18, BLUE, True)
+bullets(s, 0.7, 2.1, 5.4, 2.5, [
+    "  lab01_feedback_samples.json — customer feedback + OCR letter",
+    "  lab02_support_queries.json — support tickets + OCR invoice",
+    "  lab03_reviews.json — product reviews + OCR report",
+    "  lab04_questions.json — tech Q&A + OCR challenges",
+    "  lab05_tool_use.json — knowledge base + queries",
+    "  lab06_react_claims.json — fact claims + OCR-extracted claim",
+    "  lab07_planning.json — research goals + OCR pipeline design",
+    "  ocr_samples.json — pre-extracted OCR text from images",
+], 13)
+
+# Right column: Image Generation
+card(s, 6.7, 1.5, 5.8, 3.2, RGBColor(0x35, 0x2A, 0x1A))
+tb(s, 6.9, 1.6, 5.4, 0.5, "OCR Image Generation", 18, ORANGE, True)
+bullets(s, 6.9, 2.1, 5.4, 2.5, [
+    "  5 doc types: invoice, receipt, letter, form, report",
+    "  3 quality levels: clean, scanned, dirty",
+    "  6 effects: noise, rotation, lighting, blur, dirt, aging",
+    "  All configurable in synthetic_data/config.json",
+    "",
+    "  CLI flags:",
+    "    --type invoice    filter by doc type",
+    "    --variant dirty   filter by quality level",
+    "    --seed 99         reproducible degradation",
+    "    --output-dir DIR  custom output path",
+    "    --list            show all options",
+], 12)
+
+# Bottom: How it works + CLI examples
+card(s, 0.5, 5.0, 12.3, 2.2, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.8, 5.05, 6, 0.3, "How Labs Load Data", 16, YELLOW, True)
+bullets(s, 0.8, 5.3, 6, 1.0, [
+    "  from prompt_loader import load_user_inputs",
+    "  SAMPLES = load_user_inputs('lab01_feedback_samples.json')",
+    "  Barebone scripts: unchanged (inline by design)",
+    "  To add data: edit the JSON, labs pick up on next run",
+], 12)
+
+tb(s, 6.9, 5.05, 5.8, 0.3, "Generate Images On Demand", 16, YELLOW, True)
+bullets(s, 6.9, 5.3, 5.8, 1.0, [
+    "  python synthetic_data/generate_images.py",
+    "  python synthetic_data/generate_images.py --type receipt",
+    "  python synthetic_data/generate_images.py --variant dirty",
+    "  python synthetic_data/generate_images.py --type form --seed 99",
+], 12)
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SLIDE 10 — Running the Labs
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)

@@ -716,6 +716,7 @@ refs = [
     ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
+    ("Agentic Labs (7 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
 ]
 
 for i, (name, url) in enumerate(refs):

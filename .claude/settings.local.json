@@ -150,11 +150,13 @@
       "Bash(.venv/Scripts/python create_frameworks_intro_pptx.py)",
       "Bash(.venv/Scripts/python .claude/skills/validate-pptx/scripts/validate_slides.py langfuse-labs-workshop.pptx)",
       "Skill(validate-pptx)",
-      "Bash(mkdir -p /d/Documents/PycharmProjects/langfuse-hello-world-v1/synthetic_data/images)",
-      "Bash(mkdir -p /d/Documents/PycharmProjects/langfuse-hello-world-v1/synthetic_data/user_inputs)",
+      "Bash(uv run python synthetic_data/generate_images.py:*)",
+      "Bash(uv run python scripts/create_ocr_sample.py:*)",
       "Bash(.venv/Scripts/python -c ':*)",
       "Bash(.venv/Scripts/python \".claude/skills/validate-pptx/scripts/validate_slides.py\" langfuse-architectures-theory.pptx)",
-      "Bash(.venv/Scripts/python \".claude/skills/validate-pptx/scripts/validate_slides.py\" langfuse-frameworks-intro.pptx)"
+      "Bash(.venv/Scripts/python \".claude/skills/validate-pptx/scripts/validate_slides.py\" langfuse-frameworks-intro.pptx)",
+      "Bash(.venv/Scripts/python scripts/generate_pptx_images.py)",
+      "Bash(bc)"
     ]
   }
 }

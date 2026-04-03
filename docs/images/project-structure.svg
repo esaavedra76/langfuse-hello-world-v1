@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 560" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="410" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">Project Structure</text>
+  <text x="410" y="46" text-anchor="middle" font-size="11" fill="#6B7280">Directory layout and data flow</text>
+
+  <!-- ===== Column 1: Scripts & Labs ===== -->
+  <rect x="20" y="66" width="230" height="240" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow)"/>
+  <text x="135" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Code</text>
+
+  <text x="40" y="116" font-size="11" font-weight="600" fill="#1E40AF">scripts/</text>
+  <text x="50" y="132" font-size="10" fill="#6B7280">00_setup.py .. 07_cost_tracking.py</text>
+  <text x="50" y="146" font-size="10" fill="#6B7280">prompt_loader.py, llm_client.py</text>
+  <text x="50" y="160" font-size="10" fill="#6B7280">create_ocr_sample.py</text>
+
+  <text x="40" y="182" font-size="11" font-weight="600" fill="#1E40AF">labs/</text>
+  <text x="50" y="198" font-size="10" fill="#6B7280">lab01..lab07 (7 directories)</text>
+  <text x="50" y="212" font-size="10" fill="#6B7280">21 standard + 21 barebone</text>
+  <text x="50" y="226" font-size="10" fill="#6B7280">_lab_common.py (shared utils)</text>
+
+  <text x="40" y="252" font-size="11" font-weight="600" fill="#1E40AF">create_*.py</text>
+  <text x="50" y="268" font-size="10" fill="#6B7280">4 PPTX presentation generators</text>
+  <text x="50" y="282" font-size="10" fill="#6B7280">Workshop, labs, architectures</text>
+
+  <!-- ===== Column 2: Prompts ===== -->
+  <rect x="268" y="66" width="200" height="130" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow)"/>
+  <text x="368" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Agent Prompts</text>
+
+  <text x="288" y="116" font-size="11" font-weight="600" fill="#5B21B6">prompts/</text>
+  <text x="298" y="132" font-size="10" fill="#6B7280">50+ prompt templates (.txt)</text>
+  <text x="298" y="146" font-size="10" fill="#6B7280">7 JSON data files</text>
+  <text x="298" y="162" font-size="10" fill="#6B7280">Demo 00-07 + Lab 01-07</text>
+  <text x="298" y="178" font-size="10" fill="#6B7280">Uploadable to Langfuse</text>
+
+  <!-- ===== Column 3: Synthetic Data ===== -->
+  <rect x="486" y="66" width="230" height="240" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="2" filter="url(#shadow)"/>
+  <text x="601" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">Test Data</text>
+
+  <text x="506" y="116" font-size="11" font-weight="600" fill="#15803D">synthetic_data/</text>
+
+  <text x="516" y="136" font-size="10" font-weight="600" fill="#166534">config.json</text>
+  <text x="516" y="150" font-size="10" fill="#6B7280">Image generation settings</text>
+
+  <text x="516" y="172" font-size="10" font-weight="600" fill="#166534">generate_images.py</text>
+  <text x="516" y="186" font-size="10" fill="#6B7280">Document image generator</text>
+
+  <text x="516" y="208" font-size="10" font-weight="600" fill="#166534">user_inputs/</text>
+  <text x="516" y="222" font-size="10" fill="#6B7280">lab01..lab07 JSON data</text>
+  <text x="516" y="236" font-size="10" fill="#6B7280">OCR samples</text>
+
+  <text x="516" y="258" font-size="10" font-weight="600" fill="#166534">images/</text>
+  <text x="516" y="272" font-size="10" fill="#6B7280">30 generated documents</text>
+  <text x="516" y="286" font-size="10" fill="#6B7280">(clean, scanned, dirty)</text>
+
+  <!-- ===== Column 2 lower: Docs ===== -->
+  <rect x="268" y="210" width="200" height="96" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+  <text x="368" y="234" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Documentation</text>
+
+  <text x="288" y="258" font-size="11" font-weight="600" fill="#92400E">docs/</text>
+  <text x="298" y="274" font-size="10" fill="#6B7280">labs-guide.md, 6 guides</text>
+  <text x="298" y="288" font-size="10" fill="#6B7280">90+ SVG architecture diagrams</text>
+
+  <!-- ===== Bottom: Infrastructure ===== -->
+  <rect x="20" y="330" width="696" height="70" rx="12" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="368" y="356" text-anchor="middle" font-size="14" font-weight="700" fill="#374151">Infrastructure</text>
+
+  <text x="50" y="382" font-size="10" fill="#6B7280">docker-compose.yml (Langfuse + Ollama + Postgres + ClickHouse + Redis + MinIO)</text>
+  <text x="450" y="382" font-size="10" fill="#6B7280">.env / .env.example  |  pyproject.toml  |  uv.lock</text>
+
+  <!-- ===== Arrows showing data flow ===== -->
+  <!-- prompts → code -->
+  <line x1="268" y1="130" x2="252" y2="130" stroke="#7C3AED" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="260" y="126" text-anchor="middle" font-size="8" fill="#7C3AED">load_prompt()</text>
+
+  <!-- synthetic_data → code -->
+  <line x1="486" y1="230" x2="252" y2="230" stroke="#16A34A" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="368" y="226" text-anchor="middle" font-size="8" fill="#16A34A">load_user_inputs()</text>
+
+  <!-- ===== Key distinction callout ===== -->
+  <rect x="20" y="420" width="696" height="130" rx="12" fill="#FEFCE8" stroke="#EAB308" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="368" y="448" text-anchor="middle" font-size="13" font-weight="700" fill="#854D0E">Separation of Concerns</text>
+
+  <text x="60" y="475" font-size="11" font-weight="600" fill="#854D0E">prompts/</text>
+  <text x="155" y="475" font-size="11" fill="#6B7280">Agent system prompts and instructions (uploadable to Langfuse for production)</text>
+
+  <text x="60" y="498" font-size="11" font-weight="600" fill="#854D0E">synthetic_data/user_inputs/</text>
+  <text x="250" y="498" font-size="11" fill="#6B7280">User-facing test data: feedback, queries, reviews, claims (not agent prompts)</text>
+
+  <text x="60" y="521" font-size="11" font-weight="600" fill="#854D0E">synthetic_data/images/</text>
+  <text x="233" y="521" font-size="11" fill="#6B7280">Generated document images for OCR testing (configurable degradation)</text>
+
+  <text x="60" y="541" font-size="11" font-weight="600" fill="#854D0E">Barebone scripts</text>
+  <text x="193" y="541" font-size="11" fill="#6B7280">Self-contained by design — inline everything, no external data dependencies</text>
+</svg>
