@@ -147,7 +147,8 @@
       "Read(//tmp/**)",
       "Bash(.venv/Scripts/python create_pptx.py)",
       "Bash(.venv/Scripts/python create_architectures_pptx.py)",
-      "Bash(.venv/Scripts/python create_frameworks_intro_pptx.py)"
+      "Bash(.venv/Scripts/python create_frameworks_intro_pptx.py)",
+      "Bash(.venv/Scripts/python .claude/skills/validate-pptx/scripts/validate_slides.py langfuse-labs-workshop.pptx)"
     ]
   }
 }
