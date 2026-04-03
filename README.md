@@ -814,6 +814,7 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 - [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams
 - [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks
 - [Langfuse Agentic Observability Research](docs/langfuse-agentic-observability-research.md) — Research on observability strategies for agentic systems
+- [Implementation Notes](docs/implementation-notes.md) — Non-obvious compatibility constraints, workarounds, and "why doesn't this work?" answers
 
 ## Framework Guides
 
