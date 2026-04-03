@@ -142,6 +142,126 @@ FRAMEWORKS_SVGS = [
 ALL_SVGS = ARCHITECTURES_SVGS + FRAMEWORKS_SVGS
 
 
+# ── Arrow / marker expansion ──────────────────────────────────────────────
+# svglib does NOT render SVG <marker> elements.  This pre-processor finds
+# every <line> and <path> that uses marker-end="url(#id)", computes the
+# endpoint + direction, and injects an explicit <polygon> arrowhead so
+# svglib can render it.
+
+import math
+import xml.etree.ElementTree as ET
+
+
+def _parse_marker_fills(svg_text: str) -> dict[str, str]:
+    """Return {marker_id: fill_color} for every <marker> in the SVG."""
+    fills: dict[str, str] = {}
+    for m in re.finditer(
+        r'<marker\s+id="([^"]+)"[^>]*>.*?</marker>', svg_text, re.DOTALL
+    ):
+        mid = m.group(1)
+        body = m.group(0)
+        fm = re.search(r'fill="([^"]+)"', body)
+        fills[mid] = fm.group(1) if fm else "#6B7280"
+    return fills
+
+
+def _endpoint_and_angle_line(el_text: str):
+    """Extract (x2, y2, angle_rad) from a <line> element."""
+    x1 = float(re.search(r'x1="([^"]+)"', el_text).group(1))
+    y1 = float(re.search(r'y1="([^"]+)"', el_text).group(1))
+    x2 = float(re.search(r'x2="([^"]+)"', el_text).group(1))
+    y2 = float(re.search(r'y2="([^"]+)"', el_text).group(1))
+    angle = math.atan2(y2 - y1, x2 - x1)
+    return x2, y2, angle
+
+
+def _endpoint_and_angle_path(d_attr: str):
+    """Extract the last segment endpoint + direction from an SVG path d=."""
+    # Collect all coordinate pairs from the path
+    # Handles M, L, C commands — just grabs the last two points
+    nums = re.findall(r'[-+]?(?:\d+\.?\d*|\.\d+)', d_attr)
+    if len(nums) < 4:
+        return None
+    coords = [(float(nums[i]), float(nums[i + 1]))
+              for i in range(0, len(nums) - 1, 2)]
+    if len(coords) < 2:
+        return None
+    (px, py), (ex, ey) = coords[-2], coords[-1]
+    angle = math.atan2(ey - py, ex - px)
+    return ex, ey, angle
+
+
+def _arrowhead_polygon(x: float, y: float, angle: float, fill: str,
+                       size: float = 8) -> str:
+    """Return an SVG <polygon> for a triangular arrowhead at (x,y)."""
+    # Triangle: tip at (x,y), base perpendicular to direction
+    s = size
+    # Tip
+    tx, ty = x, y
+    # Base corners (rotate ±150° from direction)
+    a1 = angle + math.radians(150)
+    a2 = angle - math.radians(150)
+    bx1 = x + s * math.cos(a1)
+    by1 = y + s * math.sin(a1)
+    bx2 = x + s * math.cos(a2)
+    by2 = y + s * math.sin(a2)
+    return (f'<polygon points="{tx:.1f},{ty:.1f} {bx1:.1f},{by1:.1f} '
+            f'{bx2:.1f},{by2:.1f}" fill="{fill}"/>')
+
+
+def expand_markers(svg_text: str) -> str:
+    """Replace marker-end references with explicit arrowhead polygons."""
+    marker_fills = _parse_marker_fills(svg_text)
+    if not marker_fills:
+        return svg_text
+
+    arrows_to_add: list[str] = []
+
+    # ── Process <line ... marker-end="url(#id)"/> ─────────────────────
+    def _replace_line(m):
+        el = m.group(0)
+        mid_match = re.search(r'marker-end="url\(#([^)]+)\)"', el)
+        if not mid_match:
+            return el
+        mid = mid_match.group(1)
+        fill = marker_fills.get(mid, "#9CA3AF")
+        try:
+            ex, ey, angle = _endpoint_and_angle_line(el)
+            arrows_to_add.append(_arrowhead_polygon(ex, ey, angle, fill))
+        except Exception:
+            pass
+        # Remove the marker-end attribute (svglib ignores it anyway)
+        return re.sub(r'\s*marker-end="[^"]*"', '', el)
+
+    svg_text = re.sub(r'<line\b[^>]*marker-end="[^"]*"[^>]*/>', _replace_line, svg_text)
+
+    # ── Process <path ... marker-end="url(#id)" .../> ────────────────
+    def _replace_path(m):
+        el = m.group(0)
+        mid_match = re.search(r'marker-end="url\(#([^)]+)\)"', el)
+        if not mid_match:
+            return el
+        mid = mid_match.group(1)
+        fill = marker_fills.get(mid, "#9CA3AF")
+        d_match = re.search(r'd="([^"]+)"', el)
+        if d_match:
+            result = _endpoint_and_angle_path(d_match.group(1))
+            if result:
+                ex, ey, angle = result
+                arrows_to_add.append(_arrowhead_polygon(ex, ey, angle, fill))
+        return re.sub(r'\s*marker-end="[^"]*"', '', el)
+
+    svg_text = re.sub(r'<path\b[^>]*marker-end="[^"]*"[^>]*/>', _replace_path, svg_text)
+
+    # Inject arrowhead polygons before the closing </svg>
+    if arrows_to_add:
+        arrow_block = "\n  <!-- arrowheads (expanded from markers) -->\n  "
+        arrow_block += "\n  ".join(arrows_to_add)
+        svg_text = svg_text.replace("</svg>", arrow_block + "\n</svg>")
+
+    return svg_text
+
+
 # ── Conversion logic ──────────────────────────────────────────────────────
 
 def remap_svg_colors(svg_text: str) -> str:
@@ -176,9 +296,10 @@ def svg_to_dark_png(svg_name: str) -> bytes:
     if not svg_path.exists():
         raise FileNotFoundError(f"SVG not found: {svg_path}")
 
-    # Read and remap colors
+    # Read, remap colors, and expand markers into explicit arrowhead polygons
     svg_text = svg_path.read_text(encoding="utf-8")
     dark_svg = remap_svg_colors(svg_text)
+    dark_svg = expand_markers(dark_svg)
 
     # Write to temp file for svglib
     tmp = OUTPUT_DIR / f"_tmp_{svg_name}"
