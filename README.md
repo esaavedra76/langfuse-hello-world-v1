@@ -683,7 +683,12 @@ Once the basics work, try adding:
 
 ## Agentic Architecture Labs
 
-After completing the demos, explore 7 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
+After completing the demos, explore 7 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
+
+- **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files
+- **Barebone** (21 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
+
+See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
 
 | Lab | Pattern | Use Case | Langfuse Focus |
 |-----|---------|----------|----------------|
@@ -696,13 +701,18 @@ After completing the demos, explore 7 hands-on labs that implement real agentic 
 | 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans |
 
 ```bash
-# Run any lab (3 implementations per pattern):
+# Run any lab — standard (3 implementations per pattern):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 python labs/lab01_pipeline_chain/langgraph_pipeline.py
 python labs/lab01_pipeline_chain/smolagents_pipeline.py
+
+# Run barebone variants (self-contained, no shared modules):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
+python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
+python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
 ```
 
-**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar.
+**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
 
 ---
 

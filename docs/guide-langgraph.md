@@ -748,6 +748,7 @@ def _dispatch_step(step: str, state: PlanState) -> str:
 - LangGraph documentation: https://langchain-ai.github.io/langgraph/
 - Labs using LangGraph: `labs/lab01_pipeline_chain/langgraph_pipeline.py` through
   `labs/lab07_planning_agent/langgraph_planning.py`
+- Barebone variants (self-contained, no shared modules): `*_barebone.py` in each lab directory
 - Labs guide: `docs/labs-guide.md`
 - Langfuse observability research: `docs/langfuse-agentic-observability-research.md`
 - Agentic framework comparison: `docs/agentic-framework-comparison.md`

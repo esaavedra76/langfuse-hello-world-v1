@@ -798,7 +798,7 @@ Each lab is designed as a standalone exercise implemented in this project with f
 
 ![Pipeline How It Works](images/pipeline-how-it-works.svg)
 
-**Scripts:** `labs/lab01_pipeline_chain/` — `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py`
+**Scripts:** `labs/lab01_pipeline_chain/` — `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -857,7 +857,7 @@ def pipeline(raw_text):
 
 ![Router How It Works](images/router-how-it-works.svg)
 
-**Scripts:** `labs/lab02_router/` — `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py`
+**Scripts:** `labs/lab02_router/` — `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -912,7 +912,7 @@ def handle_query(query):
 
 ![Parallelization: Voting](images/parallelization-voting.svg)
 
-**Scripts:** `labs/lab03_parallelization/` — `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py`
+**Scripts:** `labs/lab03_parallelization/` — `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -946,7 +946,7 @@ ThreadingInstrumentor().instrument()
 
 ![Evaluator-Optimizer Data Flow](images/evaluator-data-flow.svg)
 
-**Scripts:** `labs/lab04_evaluator_optimizer/` — `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py`
+**Scripts:** `labs/lab04_evaluator_optimizer/` — `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -994,7 +994,7 @@ def eval_opt_loop(question, max_iterations=3):
 
 ![Tool-Use Data Flow](images/tool-use-data-flow.svg)
 
-**Scripts:** `labs/lab05_tool_use/` — `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py`
+**Scripts:** `labs/lab05_tool_use/` — `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -1035,7 +1035,7 @@ def execute_tool(tool_name, tool_args):
 
 ![ReAct How It Works](images/react-how-it-works.svg)
 
-**Scripts:** `labs/lab06_react_agent/` — `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py`
+**Scripts:** `labs/lab06_react_agent/` — `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 
@@ -1065,7 +1065,7 @@ def execute_tool(tool_name, tool_args):
 
 ![Planning Data Flow](images/planning-data-flow.svg)
 
-**Scripts:** `labs/lab07_planning_agent/` — `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py`
+**Scripts:** `labs/lab07_planning_agent/` — `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` (+ `*_barebone.py` self-contained variants)
 
 **Steps:**
 

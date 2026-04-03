@@ -788,6 +788,7 @@ Mitigations:
 - [smolagents documentation](https://huggingface.co/docs/smolagents/)
 - Labs using smolagents: `labs/lab01_pipeline_chain/smolagents_pipeline.py` through
   `labs/lab07_planning_agent/smolagents_planning.py`
+- Barebone variants (self-contained, no shared modules): `*_barebone.py` in each lab directory
 - Shared module: `labs/_lab_common.py` (model configuration, tracing, scoring)
 - Labs guide: `docs/labs-guide.md`
 - Framework comparison: `docs/agentic-framework-comparison.md`

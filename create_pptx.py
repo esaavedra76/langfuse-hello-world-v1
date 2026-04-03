@@ -597,7 +597,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "7 patterns x 3 frameworks = 21 lab scripts — all with Langfuse monitoring", 18, ACCENT_LIGHT)
+             "7 patterns x 3 frameworks x 2 variants = 42 lab scripts (21 standard + 21 barebone)", 18, ACCENT_LIGHT)
 
 labs_data = [
     ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),

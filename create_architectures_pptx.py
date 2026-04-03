@@ -497,7 +497,7 @@ for i, (fw, patterns, strength, color) in enumerate(fws):
 
 cd(s, 0.5, 6.7, 12.3, 0.5, RGBColor(0x20, 0x30, 0x20))
 tb(s, 0.8, 6.75, 12, 0.4,
-   "This project uses Pydantic AI + LangGraph + smolagents — see labs/ for 21 runnable implementations",
+   "This project uses Pydantic AI + LangGraph + smolagents — see labs/ for 42 runnable implementations (21 standard + 21 barebone)",
    14, GR)
 
 # ══════════════════════════════════════════════════════════════════════════

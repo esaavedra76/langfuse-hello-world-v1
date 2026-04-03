@@ -8,6 +8,24 @@ These labs build on demos 01-07 by implementing real agentic patterns -- pipelin
 
 All lab scripts share a common module (`labs/_lab_common.py`) that provides model configuration, Langfuse initialization, tracing helpers (`@observe`, `traced_llm_call`), scoring utilities (`score_trace`), and display/timing utilities. This means every script works with whatever LLM provider you have configured (OpenAI, Ollama, Azure, GCP) without code changes.
 
+### Barebone Variants
+
+Each lab also includes **barebone** versions (`*_barebone.py`) that are fully self-contained — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
+
+- LLM client setup (direct `requests.post` to Ollama `/api/chat` or framework-native model config)
+- System prompts as string constants
+- Langfuse initialization and scoring helpers
+- Display and timing logic
+
+Use barebone scripts when you want to **understand every line** without chasing imports, or as **copy-paste starting points** for your own projects. Use the standard scripts when you want clean, DRY code that leverages shared infrastructure.
+
+![Standard vs Barebone](images/barebone-vs-standard.svg)
+
+| Variant | Imports from | Prompts | LLM calls | Best for |
+|---------|-------------|---------|-----------|----------|
+| **Standard** (`pydantic_ai_pipeline.py`) | `_lab_common`, `prompt_loader` | External `.txt` files | Via shared `llm_client` | Production patterns, DRY code |
+| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, self-contained demos |
+
 ### Frameworks Used
 
 | Framework | Version | Role | Langfuse Integration |
@@ -211,21 +229,26 @@ python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+
+# Run barebone variants (self-contained, no shared modules):
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
 ```
 
 After each run, open Langfuse at `http://localhost:3000` and navigate to **Tracing** to inspect the generated traces, spans, and scores.
 
 ## Lab Overview Table
 
-| Lab | Pattern | Use Case | Scripts |
-|-----|---------|----------|---------|
-| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` |
-| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` |
-| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` |
-| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` |
-| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` |
-| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` |
-| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` |
+| Lab | Pattern | Use Case | Standard Scripts | Barebone Scripts |
+|-----|---------|----------|-----------------|-----------------|
+| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` | `*_pipeline_barebone.py` (×3) |
+| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` | `*_router_barebone.py` (×3) |
+| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` | `*_parallel_barebone.py` (×3) |
+| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` | `*_eval_opt_barebone.py` (×3) |
+| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` | `*_tools_barebone.py` (×3) |
+| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` | `*_react_barebone.py` (×3) |
+| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) |
 
 ---
 
@@ -275,14 +298,20 @@ Three customer feedback samples covering different scenarios:
 ### Running
 
 ```bash
+# Standard (uses shared modules + external prompts):
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+
+# Barebone (self-contained, inline prompts, no shared imports):
+uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
 ```
 
 ### Tags
 
-`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -337,14 +366,20 @@ Five support queries with expected routing labels:
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab02_router/pydantic_ai_router.py
 uv run python labs/lab02_router/langgraph_router.py
 uv run python labs/lab02_router/smolagents_router.py
+
+# Barebone:
+uv run python labs/lab02_router/pydantic_ai_router_barebone.py
+uv run python labs/lab02_router/langgraph_router_barebone.py
+uv run python labs/lab02_router/smolagents_router_barebone.py
 ```
 
 ### Tags
 
-`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -395,14 +430,20 @@ Two product reviews:
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab03_parallelization/pydantic_ai_parallel.py
 uv run python labs/lab03_parallelization/langgraph_parallel.py
 uv run python labs/lab03_parallelization/smolagents_parallel.py
+
+# Barebone:
+uv run python labs/lab03_parallelization/pydantic_ai_parallel_barebone.py
+uv run python labs/lab03_parallelization/langgraph_parallel_barebone.py
+uv run python labs/lab03_parallelization/smolagents_parallel_barebone.py
 ```
 
 ### Tags
 
-`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -455,14 +496,20 @@ Three technical questions:
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt.py
+
+# Barebone:
+uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_barebone.py
+uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_barebone.py
+uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_barebone.py
 ```
 
 ### Tags
 
-`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -514,14 +561,20 @@ Three multi-step queries requiring combinations of tools:
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab05_tool_use/pydantic_ai_tools.py
 uv run python labs/lab05_tool_use/langgraph_tools.py
 uv run python labs/lab05_tool_use/smolagents_tools.py
+
+# Barebone:
+uv run python labs/lab05_tool_use/pydantic_ai_tools_barebone.py
+uv run python labs/lab05_tool_use/langgraph_tools_barebone.py
+uv run python labs/lab05_tool_use/smolagents_tools_barebone.py
 ```
 
 ### Tags
 
-`lab-05`, `tool-use`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-05`, `tool-use`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -576,14 +629,20 @@ Fact database includes entries for: python (creator, typing), docker (year), kub
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab06_react_agent/pydantic_ai_react.py
 uv run python labs/lab06_react_agent/langgraph_react.py
 uv run python labs/lab06_react_agent/smolagents_react.py
+
+# Barebone:
+uv run python labs/lab06_react_agent/pydantic_ai_react_barebone.py
+uv run python labs/lab06_react_agent/langgraph_react_barebone.py
+uv run python labs/lab06_react_agent/smolagents_react_barebone.py
 ```
 
 ### Tags
 
-`lab-06`, `react`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-06`, `react`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -634,14 +693,20 @@ Research database includes entries for: postgresql, mongodb, redis, fastapi, dja
 ### Running
 
 ```bash
+# Standard:
 uv run python labs/lab07_planning_agent/pydantic_ai_planning.py
 uv run python labs/lab07_planning_agent/langgraph_planning.py
 uv run python labs/lab07_planning_agent/smolagents_planning.py
+
+# Barebone:
+uv run python labs/lab07_planning_agent/pydantic_ai_planning_barebone.py
+uv run python labs/lab07_planning_agent/langgraph_planning_barebone.py
+uv run python labs/lab07_planning_agent/smolagents_planning_barebone.py
 ```
 
 ### Tags
 
-`lab-07`, `planning`, `pydantic-ai` / `langgraph` / `smolagents`
+`lab-07`, `planning`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -700,7 +765,7 @@ Additional metadata varies by lab (timing, iteration counts, tool lists, etc.) a
 
 ### Shared Module Reference
 
-All labs import from `labs/_lab_common.py`, which provides:
+All standard lab scripts import from `labs/_lab_common.py`, which provides (barebone scripts inline all of this instead):
 
 | Export | Purpose |
 |--------|---------|

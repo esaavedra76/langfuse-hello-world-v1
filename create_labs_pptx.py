@@ -79,7 +79,7 @@ add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Agentic Architecture Labs", 44, WHITE, True, PP_ALIGN.CENTER)
 tb(s, 1, 2.5, 11.3, 0.8, "7 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
 tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "21 runnable lab scripts with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "42 runnable lab scripts (21 standard + 21 barebone) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
 tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -120,7 +120,7 @@ for i, (num, pat, uc, lf, trace) in enumerate(labs):
 
 card(s, 0.5, 6.4, 12.3, 0.7, RGBColor(0x20, 0x20, 0x35))
 tb(s, 0.8, 6.45, 12, 0.3, "Run any lab:", 14, YELLOW, True)
-tb(s, 0.8, 6.7, 12, 0.3, "python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py   |   ...langgraph_pipeline.py   |   ...smolagents_pipeline.py", 12, GRAY)
+tb(s, 0.8, 6.7, 12, 0.3, "Standard: python labs/lab01_.../pydantic_ai_pipeline.py  |  Barebone: python labs/lab01_.../pydantic_ai_pipeline_barebone.py", 12, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 3 — Three Frameworks
@@ -390,7 +390,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 21 scripts", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 42 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [
@@ -444,7 +444,7 @@ steps = [
     ("1", "Start the stack", "docker compose up -d"),
     ("2", "Install dependencies", "uv sync"),
     ("3", "Run setup", "python scripts/00_setup.py"),
-    ("4", "Pick a lab + framework", "python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py"),
+    ("4", "Pick a lab + framework", "python labs/lab01_.../pydantic_ai_pipeline.py  or  ..._barebone.py"),
     ("5", "Check Langfuse", "http://localhost:3000 > Tracing"),
     ("6", "Compare frameworks", "Filter traces by tag: pydantic-ai, langgraph, smolagents"),
 ]

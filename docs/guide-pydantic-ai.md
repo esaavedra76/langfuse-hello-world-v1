@@ -790,7 +790,8 @@ This issue does not affect cloud providers (Azure, GCP, OpenAI) which handle thi
 ## Further Reading
 
 - **Pydantic AI docs:** <https://ai.pydantic.dev/>
-- **Labs using Pydantic AI:** `labs/lab01_pipeline_chain/pydantic_ai_pipeline.py` through `labs/lab06_react_agent/pydantic_ai_react.py`
+- **Labs using Pydantic AI:** `labs/lab01_pipeline_chain/pydantic_ai_pipeline.py` through `labs/lab07_planning_agent/pydantic_ai_planning.py`
+- **Barebone variants** (self-contained, no shared modules): `*_barebone.py` in each lab directory
 - **Labs guide:** `docs/labs-guide.md` -- covers all 7 labs across all 3 frameworks
 - **Framework comparison:** `docs/agentic-framework-comparison.md` -- Pydantic AI vs LangGraph vs smolagents
 - **Langfuse observability:** `docs/langfuse-agentic-observability-research.md`

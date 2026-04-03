@@ -142,7 +142,12 @@
       "WebFetch(domain:the-decoder.com)",
       "Bash(docker pull:*)",
       "Bash(docker image inspect:*)",
-      "Bash(docker manifest:*)"
+      "Bash(docker manifest:*)",
+      "Bash(.venv/Scripts/python create_labs_pptx.py)",
+      "Read(//tmp/**)",
+      "Bash(.venv/Scripts/python create_pptx.py)",
+      "Bash(.venv/Scripts/python create_architectures_pptx.py)",
+      "Bash(.venv/Scripts/python create_frameworks_intro_pptx.py)"
     ]
   }
 }
