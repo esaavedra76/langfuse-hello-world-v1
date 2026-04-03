@@ -17,6 +17,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -42,7 +55,7 @@ RESEARCH_DATABASE = {
 # -- Inline prompts -----------------------------------------------------------
 
 SMOLAGENTS_PLANNING_PROMPT = "You are a planning research agent. Follow this two-phase approach:\n\nPHASE 1 - PLAN: First, create a numbered step-by-step plan (5-8 steps) for the research goal. Print the plan.\n\nPHASE 2 - EXECUTE: Then execute each step in order using the available tools:\n  - research_topic(topic) to look up technology information\n  - compare_items(info1, info2, dimension) to compare technologies\n  - write_summary(topic, notes) to create a final summary\n\nAlways finish with a write_summary call to produce the final output."
-SUMMARY_PROMPT = "Write a clear, structured summary from these research notes. Use bullet points for key differences."
+SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, structured summary from these research notes. Use bullet points for key differences.")
 
 # -- Framework setup ----------------------------------------------------------
 
@@ -141,7 +154,7 @@ agent = ToolCallingAgent(
 def _get_tools_used(agent_obj) -> list[str]:
     """Inspect the agent's step log to find which tools were called."""
     names = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 names.append(tc.name)
@@ -172,7 +185,7 @@ def execute_goal(goal: str) -> dict:
 
     # Extract plan from agent's first reasoning step
     plan_text = ""
-    for step in agent.step_log:
+    for step in agent.memory.steps:
         if hasattr(step, "model_output") and step.model_output:
             plan_text = str(step.model_output)
             break

@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -25,10 +38,10 @@ from typing import TypedDict
 # ---------------------------------------------------------------------------
 # Inline prompts
 # ---------------------------------------------------------------------------
-ROUTER_PROMPT = "You are a support ticket router. Classify the query into exactly one category: technical, billing, or general. Reply with ONLY the category name, nothing else."
-TECHNICAL_PROMPT = "You are a technical support specialist. Diagnose the issue and suggest specific troubleshooting steps."
-BILLING_PROMPT = "You are a billing support specialist. Help with invoices, payments, refunds, and pricing questions."
-GENERAL_PROMPT = "You are a general support agent. Help with account info, feature requests, and general inquiries."
+ROUTER_PROMPT = _load_prompt("lab02_router_classify", "You are a support ticket router. Classify the query into exactly one category: technical, billing, or general. Reply with ONLY the category name, nothing else.")
+TECHNICAL_PROMPT = _load_prompt("lab02_handle_technical", "You are a technical support specialist. Diagnose the issue and suggest specific troubleshooting steps.")
+BILLING_PROMPT = _load_prompt("lab02_handle_billing", "You are a billing support specialist. Help with invoices, payments, refunds, and pricing questions.")
+GENERAL_PROMPT = _load_prompt("lab02_handle_general", "You are a general support agent. Help with account info, feature requests, and general inquiries.")
 
 # ---------------------------------------------------------------------------
 # Test data

@@ -16,6 +16,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -45,9 +58,9 @@ EXPECTED = [True, True, False]
 
 # -- Inline prompts -----------------------------------------------------------
 
-FACTCHECK_PROMPT = "You are a fact-checking agent. Given a claim, you must verify it step by step.\nUse search_facts to find relevant information, then verify_claim to check the claim against evidence.\nThink carefully about what needs to be verified. Search for each key fact separately if needed.\nAfter verification, provide your final verdict clearly stating VERIFIED: true or VERIFIED: false."
+FACTCHECK_PROMPT = _load_prompt("lab06_react_factcheck", "You are a fact-checking agent. Given a claim, you must verify it step by step.\nUse search_facts to find relevant information, then verify_claim to check the claim against evidence.\nThink carefully about what needs to be verified. Search for each key fact separately if needed.\nAfter verification, provide your final verdict clearly stating VERIFIED: true or VERIFIED: false.")
 
-VERIFY_PROMPT = "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"
+VERIFY_PROMPT = _load_prompt("lab06_verify_claim", "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence")
 
 # -- Framework setup ----------------------------------------------------------
 

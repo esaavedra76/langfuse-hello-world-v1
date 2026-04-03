@@ -1,63 +1,70 @@
 """
 Lab 04 - Evaluator-Optimizer Loop — OCR Extraction Refinement (Pydantic AI) [BAREBONE]
 
-Extract structured data from OCR text, evaluate against expected fields,
-and iteratively refine until the quality threshold is met (max 3 iterations).
-  1. Extractor  - pulls all structured data from OCR text
-  2. Evaluator  - scores completeness, accuracy, structure (0-1 each)
-  3. Optimizer  - re-extracts addressing missing fields / accuracy issues
+Multimodal evaluator-optimizer loop — sends actual document IMAGES to the LLM:
+  1. Extractor  - reads the document IMAGE and extracts all structured data
+  2. Evaluator  - scores extraction quality (text-only comparison)
+  3. Optimizer  - re-reads the IMAGE with feedback to improve extraction
 
 Self-contained script -- no imports from shared project modules.
-Uses Pydantic AI Agents with Langfuse tracing.
+Uses Pydantic AI Agents with BinaryContent for multimodal image input
+and Langfuse tracing.
 """
 
 import os, sys, time
+from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
-from pydantic_ai import Agent, ModelSettings
+from pydantic_ai import Agent, ModelSettings, BinaryContent
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.ollama import OllamaProvider
+from pydantic_ai.providers.openai import OpenAIProvider
 
-# -- Test data -----------------------------------------------------------------
+# -- Image data ----------------------------------------------------------------
+
+IMAGES_DIR = Path(__file__).resolve().parent.parent.parent / "synthetic_data" / "images"
 
 OCR_SAMPLES = [
-    {
-        "source_type": "invoice",
-        "ocr_text": "INVOICE INV-2026-0042\nDate: April 1, 2026\nCustomer: Acme Corp.\n\nItem              Qty    Unit Price    Total\nWidget A           3      $12.99       $38.97\nGadget B           1      $49.50       $49.50\nConnector C        5      $3.25        $16.25\n\nTOTAL: $104.72",
-        "expected_fields": ["INV-2026-0042", "April 1, 2026", "Acme Corp.", "Widget A", "Gadget B", "Connector C", "$104.72"],
-    },
-    {
-        "source_type": "form",
-        "ocr_text": "EMPLOYEE ONBOARDING FORM\n\nFull Name: Alexandra M. Rivera\nEmployee ID: EMP-2026-0384\nDepartment: Engineering - Backend Team\nStart Date: April 15, 2026\nManager: Kevin O'Brien\nOffice Location: Building C, Floor 3, Desk 42\nEmail: a.rivera@company.com\nEmergency Contact: Miguel Rivera - (555) 012-3456",
-        "expected_fields": ["Alexandra M. Rivera", "EMP-2026-0384", "Engineering - Backend Team", "April 15, 2026", "Kevin O'Brien", "a.rivera@company.com"],
-    },
-    {
-        "source_type": "receipt",
-        "ocr_text": "CORNER MARKET\n123 Main St, Springfield\nDate: 04/01/2026 14:32\n\nOrganic Milk 1L         $4.99\nWhole Wheat Bread       $3.49\nFree Range Eggs (12)    $6.99\nBananas (bunch)         $2.29\nCheddar Cheese 200g     $5.49\n\nTOTAL  $23.25\nPaid: VISA **** 4821\nThank you for your purchase!",
-        "expected_fields": ["CORNER MARKET", "04/01/2026", "Organic Milk", "Whole Wheat Bread", "Free Range Eggs", "$23.25", "VISA **** 4821"],
-    },
+    {"image": "invoice_00_clean.jpg", "source_type": "invoice",
+     "expected_fields": ["INV-2026-0042", "April 1, 2026", "Acme Corp.", "Widget A", "Gadget B", "Connector C", "$104.72"]},
+    {"image": "form_00_clean.jpg", "source_type": "form",
+     "expected_fields": ["Alexandra M. Rivera", "EMP-2026-0384", "Engineering - Backend Team", "April 15, 2026", "Kevin O'Brien", "a.rivera@company.com"]},
+    {"image": "receipt_00_scanned.jpg", "source_type": "receipt",
+     "expected_fields": ["CORNER MARKET", "04/01/2026", "Organic Milk", "Whole Wheat Bread", "Free Range Eggs", "$23.25", "VISA **** 4821"]},
 ]
 MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.7
 
 # -- Inline prompts ------------------------------------------------------------
 
-EXTRACTOR_PROMPT = "You extract ALL structured data from OCR document text. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels."
-EVALUATOR_PROMPT = "You evaluate OCR data extraction quality. Given the original OCR text and the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields present in the OCR text but missing from extraction"
-OPTIMIZER_PROMPT = "You improve OCR data extraction based on evaluator feedback. Re-extract data from the OCR text, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong."
+EXTRACTOR_PROMPT = _load_prompt("lab04_ocr_extractor", "You extract ALL structured data from document images. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels.")
+EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", "You evaluate OCR data extraction quality. Given the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields that appear to be missing from extraction")
+OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve OCR data extraction based on evaluator feedback. Re-extract data from the document image, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong.")
 
 # -- Framework setup -----------------------------------------------------------
 
 FRAMEWORK = "pydantic-ai"
 
-model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+model = OpenAIChatModel(MODEL, provider=OpenAIProvider(base_url=f"{OLLAMA_BASE}/v1", api_key="ollama"))
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 extractor_agent = Agent(model, system_prompt=EXTRACTOR_PROMPT)
@@ -87,11 +94,12 @@ def _parse_overall(eval_text):
 
 @observe(name="eval-opt-loop")
 def refine_extraction(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     expected_fields = sample["expected_fields"]
+    img_bytes = (IMAGES_DIR / image_name).read_bytes()
 
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={
             "pattern": "evaluator-optimizer",
             "framework": FRAMEWORK,
@@ -101,13 +109,19 @@ def refine_extraction(sample: dict) -> dict:
         },
     )
 
-    # Initial extraction
-    extraction = extractor_agent.run_sync(ocr_text, model_settings=settings).output
+    # Initial extraction from document image
+    extraction = extractor_agent.run_sync(
+        [
+            "Extract ALL structured data from this document image.",
+            BinaryContent(data=img_bytes, media_type="image/jpeg"),
+        ],
+        model_settings=settings,
+    ).output
     overall = 0.0
 
     for i in range(MAX_ITERATIONS):
-        # Evaluate
-        eval_prompt = f"OCR text:\n{ocr_text}\n\nExtraction output:\n{extraction}"
+        # Evaluate (text-only — compares extraction against expected fields)
+        eval_prompt = f"Extraction output:\n{extraction}"
         eval_result = evaluator_agent.run_sync(eval_prompt, model_settings=settings).output
         overall = _parse_overall(eval_result)
 
@@ -137,13 +151,15 @@ def refine_extraction(sample: dict) -> dict:
                     "field_accuracy": field_accuracy,
                     "iterations": i + 1, "converged": True}
 
-        # Optimize
-        opt_prompt = (
-            f"OCR text:\n{ocr_text}\n"
-            f"Current extraction:\n{extraction}\n"
-            f"Feedback:\n{eval_result}"
-        )
-        extraction = optimizer_agent.run_sync(opt_prompt, model_settings=settings).output
+        # Optimize — re-read the image with feedback
+        extraction = optimizer_agent.run_sync(
+            [
+                f"Current extraction:\n{extraction}\nFeedback:\n{eval_result}\n\n"
+                f"Re-extract data from this document image, addressing the issues above.",
+                BinaryContent(data=img_bytes, media_type="image/jpeg"),
+            ],
+            model_settings=settings,
+        ).output
 
     # Final field-level accuracy
     output_lower = extraction.lower()
@@ -167,14 +183,14 @@ def refine_extraction(sample: dict) -> dict:
 
 if __name__ == "__main__":
     print("=" * 70)
-    print(f"  Lab 04: Evaluator-Optimizer Loop — OCR (Barebone)")
+    print(f"  Lab 04: Evaluator-Optimizer Loop — OCR Multimodal (Barebone)")
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
     print("=" * 70)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'---' * 20}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(tags=["lab-04", "evaluator-optimizer", FRAMEWORK, "ocr", "barebone"]):
             t0 = time.perf_counter()

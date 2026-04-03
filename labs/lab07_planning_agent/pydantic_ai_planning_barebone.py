@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -41,9 +54,9 @@ RESEARCH_DATABASE = {
 
 # -- Inline prompts -----------------------------------------------------------
 
-PLANNER_PROMPT = "You create step-by-step research plans. Given a goal, output a numbered plan (5-8 steps).\nEach step should be one of: RESEARCH(topic), COMPARE(item1, item2, dimension), or SUMMARIZE(topic, notes).\nFormat: 1. ACTION(args)"
-EXECUTOR_PROMPT = "You are a research executor. Given a plan step and context from previous steps, use the available tools to execute it. Return a concise result."
-SUMMARY_PROMPT = "Write a clear, structured summary from these research notes. Use bullet points for key differences."
+PLANNER_PROMPT = _load_prompt("lab07_planner", "You create step-by-step research plans. Given a goal, output a numbered plan (5-8 steps).\nEach step should be one of: RESEARCH(topic), COMPARE(item1, item2, dimension), or SUMMARIZE(topic, notes).\nFormat: 1. ACTION(args)")
+EXECUTOR_PROMPT = _load_prompt("lab07_executor", "You are a research executor. Given a plan step and context from previous steps, use the available tools to execute it. Return a concise result.")
+SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, structured summary from these research notes. Use bullet points for key differences.")
 
 # -- Framework setup ----------------------------------------------------------
 

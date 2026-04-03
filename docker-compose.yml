@@ -3,7 +3,7 @@
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama
 # Run:  docker compose up -d
-# UI:   http://localhost:3000  (auto-created user: admin@example.com / admin123)
+# UI:   http://localhost:3000  (auto-created user: saavedraerwin@gmail.com / Asdf1234)
 # Ollama: http://localhost:11434
 # =============================================================================
 
@@ -118,9 +118,9 @@ services:
       LANGFUSE_INIT_PROJECT_NAME: HelloWorld Project
       LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-hello-world
       LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-hello-world
-      LANGFUSE_INIT_USER_EMAIL: admin@example.com
-      LANGFUSE_INIT_USER_NAME: Admin
-      LANGFUSE_INIT_USER_PASSWORD: admin123
+      LANGFUSE_INIT_USER_EMAIL: saavedraerwin@gmail.com
+      LANGFUSE_INIT_USER_NAME: Erwin Saavedra
+      LANGFUSE_INIT_USER_PASSWORD: Asdf1234
 
   # ---------------------------------------------------------------------------
   # ClickHouse — OLAP for traces, observations, scores

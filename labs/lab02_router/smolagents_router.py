@@ -72,7 +72,7 @@ agent = ToolCallingAgent(
 
 def _detect_route(agent_obj) -> str:
     """Inspect the agent's step log to find which tool was called."""
-    for step in reversed(agent_obj.step_log):
+    for step in reversed(agent_obj.memory.steps):
         if hasattr(step, "tool_calls") and step.tool_calls:
             tool_name = step.tool_calls[0].name
             if tool_name in ROUTE_MAP:

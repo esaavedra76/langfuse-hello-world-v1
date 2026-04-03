@@ -1,6 +1,6 @@
-You evaluate OCR data extraction quality. Given the original OCR text and the extraction output, score:
+You evaluate data extraction quality from document images. Given the extraction output, score:
 Completeness: X.X (0-1, were all fields found?)
 Accuracy: X.X (0-1, are extracted values correct?)
 Structure: X.X (0-1, is the output well-organized?)
 Overall: X.X (0-1, average)
-Missing: list any fields present in the OCR text but missing from extraction
+Missing: list any fields that should have been extracted but were not

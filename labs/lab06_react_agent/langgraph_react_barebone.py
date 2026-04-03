@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -43,9 +56,9 @@ EXPECTED = [True, True, False]
 
 # -- Inline prompts -----------------------------------------------------------
 
-THINK_PROMPT = "You are fact-checking a claim. Given the claim and history, decide your next step.\nOutput EXACTLY one of these formats:\nThought: your reasoning\nAction: search(query)\nOR\nThought: your reasoning\nAction: verify(evidence summary)\nOR\nThought: your reasoning\nAction: conclude(true) or conclude(false)"
+THINK_PROMPT = _load_prompt("lab06_react_think", "You are fact-checking a claim. Given the claim and history, decide your next step.\nOutput EXACTLY one of these formats:\nThought: your reasoning\nAction: search(query)\nOR\nThought: your reasoning\nAction: verify(evidence summary)\nOR\nThought: your reasoning\nAction: conclude(true) or conclude(false)")
 
-VERIFY_PROMPT = "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"
+VERIFY_PROMPT = _load_prompt("lab06_verify_claim", "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence")
 
 # -- Framework setup ----------------------------------------------------------
 

@@ -1,4 +1,4 @@
-Analyze this OCR text for anomalies, errors, or missing information. Check for:
+Analyze this document image for anomalies, errors, or missing information. Check for:
 - Math errors (do line items add up to the total?)
 - Missing required fields
 - Formatting inconsistencies

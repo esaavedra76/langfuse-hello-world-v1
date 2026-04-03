@@ -701,7 +701,7 @@ Once the basics work, try adding:
 
 ## Synthetic Test Data & OCR Images
 
-All lab test data is externalized into `synthetic_data/user_inputs/` as JSON files — no hardcoded test data in Python scripts. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. This includes OCR-extracted text samples alongside regular text inputs.
+All lab test data is externalized into `synthetic_data/user_inputs/` as JSON files — no hardcoded test data in Python scripts. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. OCR variants in labs 01-04 send actual document images from `synthetic_data/images/` to multimodal models for vision-based extraction.
 
 <p align="center">
   <img src="docs/images/synthetic-data-architecture.svg" alt="Synthetic test data architecture" />
@@ -770,7 +770,7 @@ After completing the demos, explore 7 hands-on labs that implement real agentic 
 
 - **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
 - **Barebone** (21 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
-- **OCR** (24 scripts) — Document processing variants for labs 01-04 (12 standard + 12 barebone), using pre-extracted OCR text from invoices, receipts, letters, forms, and reports
+- **OCR** (24 scripts) — Multimodal document processing variants for labs 01-04 (12 standard + 12 barebone), sending actual document images (invoices, receipts, letters, forms, reports) to vision-capable models
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
 

@@ -1,18 +1,21 @@
 """
 Lab 03 - Parallelization — OCR Document Multi-Analysis (LangGraph)
 
-Three parallel analyses on OCR text + aggregation using fan-out / fan-in:
+Three parallel multimodal analyses on document IMAGES + aggregation
+using fan-out / fan-in:
   1. Entity Extraction     (PERSON, ORG, DATE, MONEY, ID)
   2. Key-Value Extraction  (labelled fields as Key: Value pairs)
   3. Anomaly Detection     (math errors, missing fields, inconsistencies)
-  4. Aggregator            (unified document profile)
+  4. Aggregator            (unified document profile from text results)
 
-Fan-out from START to 3 parallel nodes, fan-in to aggregate node, then END.
+Fan-out from START to 3 parallel nodes that each send the document image
+via base64 in OpenAI vision format. Aggregate node receives text only.
 Uses LangGraph StateGraph with Langfuse tracing.
 """
 
 import sys
 import os
+import base64
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -23,7 +26,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from prompt_loader import load_prompt, load_user_inputs
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 OCR_DATA = load_user_inputs("lab03_ocr_parallel.json")
 OCR_SAMPLES = OCR_DATA["samples"]
@@ -37,14 +40,23 @@ AGGREGATE_PROMPT = load_prompt("lab03_ocr_aggregate.txt")
 
 
 class AnalysisState(TypedDict):
-    ocr_text: str
+    image_b64: str
     entities: str
     fields: str
     anomalies: str
     summary: str
 
 
-def _llm_node(system_prompt: str, user_content: str) -> str:
+def _llm_node_with_image(system_prompt: str, user_text: str, image_b64: str) -> str:
+    """Call traced_llm_call with an image via Ollama native API."""
+    return traced_llm_call([
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_text, "images": [image_b64]},
+    ])
+
+
+def _llm_node_text(system_prompt: str, user_content: str) -> str:
+    """Call traced_llm_call with text only."""
     return traced_llm_call([
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_content},
@@ -53,21 +65,33 @@ def _llm_node(system_prompt: str, user_content: str) -> str:
 
 @observe(name="extract-entities")
 def entities_node(state: AnalysisState) -> dict:
-    content = _llm_node(ENTITIES_PROMPT, state["ocr_text"])
+    content = _llm_node_with_image(
+        ENTITIES_PROMPT,
+        "Extract all named entities from this document image.",
+        state["image_b64"],
+    )
     langfuse.update_current_span(output=content)
     return {"entities": content}
 
 
 @observe(name="extract-kvpairs")
 def fields_node(state: AnalysisState) -> dict:
-    content = _llm_node(KVPAIRS_PROMPT, state["ocr_text"])
+    content = _llm_node_with_image(
+        KVPAIRS_PROMPT,
+        "Extract all key-value pairs from this document image.",
+        state["image_b64"],
+    )
     langfuse.update_current_span(output=content)
     return {"fields": content}
 
 
 @observe(name="detect-anomalies")
 def anomalies_node(state: AnalysisState) -> dict:
-    content = _llm_node(ANOMALIES_PROMPT, state["ocr_text"])
+    content = _llm_node_with_image(
+        ANOMALIES_PROMPT,
+        "Analyze this document image for anomalies.",
+        state["image_b64"],
+    )
     langfuse.update_current_span(output=content)
     return {"anomalies": content}
 
@@ -79,9 +103,9 @@ def aggregate_node(state: AnalysisState) -> dict:
         f"Key-Value Extraction:\n{state['fields']}\n\n"
         f"Anomaly Detection:\n{state['anomalies']}"
     )
-    content = _llm_node(
+    content = _llm_node_text(
         AGGREGATE_PROMPT,
-        f"OCR Text:\n{state['ocr_text']}\n\nAnalysis results:\n{combined}",
+        f"Analysis results:\n{combined}",
     )
     langfuse.update_current_span(output=content)
     return {"summary": content}
@@ -107,9 +131,12 @@ analyzer = graph.compile()
 
 @observe(name="parallel-analysis")
 def analyze_document(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
+    img_path = get_synthetic_image_path(image_name)
+    img_b64 = base64.b64encode(img_path.read_bytes()).decode("utf-8")
+
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={
             "pattern": "parallelization",
             "framework": FRAMEWORK,
@@ -119,7 +146,7 @@ def analyze_document(sample: dict) -> dict:
     )
     with Timer("graph-execution") as t:
         result = analyzer.invoke({
-            "ocr_text": ocr_text,
+            "image_b64": img_b64,
             "entities": "",
             "fields": "",
             "anomalies": "",
@@ -140,12 +167,12 @@ def analyze_document(sample: dict) -> dict:
 
 
 if __name__ == "__main__":
-    print_header(3, "Parallelization — OCR Multi-Analysis", FRAMEWORK)
+    print_header(3, "Parallelization — OCR Multi-Analysis (Multimodal)", FRAMEWORK)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample.get('source_type', 'unknown')})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-03", "parallelization", FRAMEWORK, "ocr"],

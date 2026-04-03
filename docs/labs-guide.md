@@ -28,7 +28,7 @@ Use barebone scripts when you want to **understand every line** without chasing 
 
 ### OCR Variants
 
-Labs 01-04 also include **OCR** versions that apply each architecture pattern to document processing. These use pre-extracted OCR text from `synthetic_data/user_inputs/ocr_samples.json` (invoices, receipts, letters, forms, reports) instead of the standard use case data.
+Labs 01-04 also include **OCR** versions that apply each architecture pattern to document processing. These send actual document **images** (invoices, receipts, letters, forms, reports from `synthetic_data/images/`) to multimodal models (Gemma 4, etc.) that read text directly from the images — no separate OCR step needed.
 
 | Lab | OCR Use Case | Scores |
 |-----|-------------|--------|

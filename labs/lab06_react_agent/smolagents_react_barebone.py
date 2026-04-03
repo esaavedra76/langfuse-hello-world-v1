@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -44,7 +57,7 @@ EXPECTED = [True, True, False]
 
 SMOLAGENTS_FACTCHECK_PROMPT = "You are a fact-checking agent. Given a claim, you must verify it step by step.\n1. Use search_facts to find relevant information for each part of the claim.\n2. Use verify_claim to check the claim against the gathered evidence.\n3. Provide your final answer clearly stating VERIFIED: true or VERIFIED: false."
 
-VERIFY_PROMPT = "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence"
+VERIFY_PROMPT = _load_prompt("lab06_verify_claim", "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence")
 
 # -- Framework setup ----------------------------------------------------------
 
@@ -134,11 +147,11 @@ agent = ToolCallingAgent(
 def _extract_steps(agent_obj) -> tuple[list[str], int]:
     """Extract tool names and count steps from the agent's log."""
     tools = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 tools.append(tc.name)
-    return tools, len(agent_obj.step_log)
+    return tools, len(agent_obj.memory.steps)
 
 
 # -- Agent entry point --------------------------------------------------------

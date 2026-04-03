@@ -69,11 +69,11 @@ agent = ToolCallingAgent(
 def _extract_steps(agent_obj) -> tuple[list[str], int]:
     """Extract tool names and count steps from the agent's log."""
     tools = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 tools.append(tc.name)
-    return tools, len(agent_obj.step_log)
+    return tools, len(agent_obj.memory.steps)
 
 
 @observe(name="react-agent")

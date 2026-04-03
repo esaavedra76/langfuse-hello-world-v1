@@ -1,13 +1,13 @@
 """
 Lab 04 - Evaluator-Optimizer Loop — OCR Extraction Refinement (Pydantic AI)
 
-Extract structured data from OCR text, evaluate against expected fields,
-and iteratively refine until the quality threshold is met (max 3 iterations).
-  1. Extractor  - pulls all structured data from OCR text
-  2. Evaluator  - scores completeness, accuracy, structure (0-1 each)
-  3. Optimizer  - re-extracts addressing missing fields / accuracy issues
+Multimodal evaluator-optimizer loop — sends actual document IMAGES to the LLM:
+  1. Extractor  - reads the document IMAGE and extracts all structured data
+  2. Evaluator  - scores extraction quality (text-only comparison)
+  3. Optimizer  - re-reads the IMAGE with feedback to improve extraction
 
-Uses Pydantic AI agents with Langfuse tracing.
+Uses Pydantic AI agents with BinaryContent for multimodal image input
+and Langfuse tracing.
 """
 
 import sys
@@ -17,11 +17,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from labs._lab_common import (
     langfuse, observe, propagate_attributes,
-    get_pydantic_model, pydantic_model_settings,
+    get_pydantic_model_multimodal, pydantic_model_settings,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from pydantic_ai import Agent
-from prompt_loader import load_prompt, load_user_inputs
+from pydantic_ai import Agent, BinaryContent
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 OCR_DATA = load_user_inputs("lab04_ocr_eval_opt.json")
 OCR_SAMPLES = OCR_DATA["samples"]
@@ -30,7 +30,7 @@ FRAMEWORK = "pydantic-ai"
 MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.7
 
-model = get_pydantic_model()
+model = get_pydantic_model_multimodal()
 settings = pydantic_model_settings()
 
 extractor_agent = Agent(
@@ -62,11 +62,12 @@ def _parse_overall(eval_text: str) -> float:
 
 @observe(name="eval-opt-loop")
 def refine_extraction(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     expected_fields = sample["expected_fields"]
+    img_bytes = get_synthetic_image_path(image_name).read_bytes()
 
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={
             "pattern": "evaluator-optimizer",
             "framework": FRAMEWORK,
@@ -76,13 +77,19 @@ def refine_extraction(sample: dict) -> dict:
         },
     )
 
-    # Initial extraction
-    extraction = extractor_agent.run_sync(ocr_text, model_settings=settings).output
+    # Initial extraction from document image
+    extraction = extractor_agent.run_sync(
+        [
+            "Extract ALL structured data from this document image.",
+            BinaryContent(data=img_bytes, media_type="image/jpeg"),
+        ],
+        model_settings=settings,
+    ).output
     overall = 0.0
 
     for i in range(MAX_ITERATIONS):
-        # Evaluate
-        eval_prompt = f"OCR text:\n{ocr_text}\n\nExtraction output:\n{extraction}"
+        # Evaluate (text-only — compares extraction against expected fields)
+        eval_prompt = f"Extraction output:\n{extraction}"
         eval_result = evaluator_agent.run_sync(eval_prompt, model_settings=settings).output
         overall = _parse_overall(eval_result)
 
@@ -112,13 +119,15 @@ def refine_extraction(sample: dict) -> dict:
                     "field_accuracy": field_accuracy,
                     "iterations": i + 1, "converged": True}
 
-        # Optimize
-        opt_prompt = (
-            f"OCR text:\n{ocr_text}\n"
-            f"Current extraction:\n{extraction}\n"
-            f"Feedback:\n{eval_result}"
-        )
-        extraction = optimizer_agent.run_sync(opt_prompt, model_settings=settings).output
+        # Optimize — re-read the image with feedback
+        extraction = optimizer_agent.run_sync(
+            [
+                f"Current extraction:\n{extraction}\nFeedback:\n{eval_result}\n\n"
+                f"Re-extract data from this document image, addressing the issues above.",
+                BinaryContent(data=img_bytes, media_type="image/jpeg"),
+            ],
+            model_settings=settings,
+        ).output
 
     # Final field-level accuracy
     output_lower = extraction.lower()
@@ -139,12 +148,12 @@ def refine_extraction(sample: dict) -> dict:
 
 
 if __name__ == "__main__":
-    print_header(4, "Evaluator-Optimizer Loop — OCR", FRAMEWORK)
+    print_header(4, "Evaluator-Optimizer Loop — OCR (Multimodal)", FRAMEWORK)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-04", "evaluator-optimizer", FRAMEWORK, "ocr"],

@@ -1,12 +1,13 @@
 """
 Lab 01 - Pipeline / Prompt Chain — OCR Document Processing (Pydantic AI)
 
-Three-stage OCR document processing pipeline:
-  1. Extract key fields (dates, names, amounts, IDs) from OCR text
-  2. Classify document type (invoice/receipt/letter/form/report)
-  3. Generate a structured data record
+Three-stage multimodal OCR pipeline — sends actual document IMAGES to the LLM:
+  1. Extract key fields (dates, names, amounts, IDs) from document image
+  2. Classify document type (invoice/receipt/letter/form/report) from image
+  3. Generate a structured data record from extracted text
 
-Uses Pydantic AI Agents with Langfuse tracing.
+Uses Pydantic AI Agents with BinaryContent for multimodal image input
+and Langfuse tracing.
 """
 
 import sys
@@ -16,58 +17,66 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from labs._lab_common import (
     langfuse, observe, propagate_attributes,
-    get_pydantic_model, pydantic_model_settings,
+    get_pydantic_model_multimodal, pydantic_model_settings,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from pydantic_ai import Agent
-from prompt_loader import load_prompt, load_user_inputs
+from pydantic_ai import Agent, BinaryContent
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 OCR_DATA = load_user_inputs("lab01_ocr_pipeline.json")
 OCR_SAMPLES = OCR_DATA["samples"]
 
 FRAMEWORK = "pydantic-ai"
 
-model = get_pydantic_model()
+model = get_pydantic_model_multimodal()
 
-extract_agent = Agent(
-    model,
-    system_prompt=load_prompt("lab01_ocr_extract_fields.txt"),
-)
+EXTRACT_PROMPT = load_prompt("lab01_ocr_extract_fields.txt")
+CLASSIFY_PROMPT = load_prompt("lab01_ocr_classify_doctype.txt")
+GENERATE_PROMPT = load_prompt("lab01_ocr_generate_record.txt")
 
-classify_agent = Agent(
-    model,
-    system_prompt=load_prompt("lab01_ocr_classify_doctype.txt"),
-)
-
-generate_agent = Agent(
-    model,
-    system_prompt=load_prompt("lab01_ocr_generate_record.txt"),
-)
+extract_agent = Agent(model, system_prompt=EXTRACT_PROMPT)
+classify_agent = Agent(model, system_prompt=CLASSIFY_PROMPT)
+generate_agent = Agent(model, system_prompt=GENERATE_PROMPT)
 
 
 @observe(name="pipeline-chain")
 def run_pipeline(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
+    img_path = get_synthetic_image_path(image_name)
+    img_bytes = img_path.read_bytes()
+
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={"pattern": "pipeline-chain", "framework": FRAMEWORK, "use_case": "ocr"},
     )
 
-    # Stage 1 - Extract key fields
+    # Stage 1 - Extract key fields from document image
     with Timer("extract"):
-        fields = extract_agent.run_sync(ocr_text, model_settings=pydantic_model_settings())
+        fields = extract_agent.run_sync(
+            [
+                "Extract key fields from this document image.",
+                BinaryContent(data=img_bytes, media_type="image/jpeg"),
+            ],
+            model_settings=pydantic_model_settings(),
+        )
     langfuse.update_current_span(metadata={"stage_1_done": True})
 
-    # Stage 2 - Classify document type
+    # Stage 2 - Classify document type from image
     with Timer("classify"):
-        classification = classify_agent.run_sync(ocr_text, model_settings=pydantic_model_settings())
+        classification = classify_agent.run_sync(
+            [
+                "Classify this document image.",
+                BinaryContent(data=img_bytes, media_type="image/jpeg"),
+            ],
+            model_settings=pydantic_model_settings(),
+        )
 
     doc_type = classification.output.strip().lower()
 
-    # Stage 3 - Generate structured record
+    # Stage 3 - Generate structured record (text-only, uses previous outputs)
     with Timer("generate"):
         record = generate_agent.run_sync(
-            f"Document type: {doc_type}\nExtracted fields:\n{fields.output}\n\nOriginal OCR text:\n{ocr_text}",
+            f"Document type: {doc_type}\nExtracted fields:\n{fields.output}",
             model_settings=pydantic_model_settings(),
         )
 
@@ -99,12 +108,12 @@ def run_pipeline(sample: dict) -> dict:
 
 
 if __name__ == "__main__":
-    print_header(1, "Pipeline / Prompt Chain — OCR", FRAMEWORK)
+    print_header(1, "Pipeline / Prompt Chain — OCR (Multimodal)", FRAMEWORK)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-01", "pipeline", FRAMEWORK, "ocr"],

@@ -95,7 +95,7 @@ def _parse_overall(text: str) -> float:
 def _extract_eval_scores(agent_obj) -> list[float]:
     """Walk the agent step log to find evaluation scores from tool observations."""
     scores = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "observations") and step.observations:
             obs = step.observations if isinstance(step.observations, str) else str(step.observations)
             if "overall" in obs.lower():

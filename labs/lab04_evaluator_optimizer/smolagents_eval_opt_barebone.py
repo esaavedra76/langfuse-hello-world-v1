@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -33,9 +46,9 @@ QUALITY_THRESHOLD = 0.7
 
 # -- Inline prompts ------------------------------------------------------------
 
-GENERATOR_PROMPT = "You are a technical expert. Provide clear, accurate, comprehensive answers to technical questions. Include examples where helpful."
-EVALUATOR_PROMPT = "You evaluate technical answers. Score each dimension 0.0-1.0. Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\nOverall: X.X\nFeedback: one line of specific improvement suggestions"
-OPTIMIZER_PROMPT = "You improve technical answers based on evaluator feedback. Rewrite the answer to address the specific feedback while keeping what was good."
+GENERATOR_PROMPT = _load_prompt("lab04_generator", "You are a technical expert. Provide clear, accurate, comprehensive answers to technical questions. Include examples where helpful.")
+EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", "You evaluate technical answers. Score each dimension 0.0-1.0. Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\nOverall: X.X\nFeedback: one line of specific improvement suggestions")
+OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve technical answers based on evaluator feedback. Rewrite the answer to address the specific feedback while keeping what was good.")
 
 AGENT_PROMPT = (
     "Answer this technical question using the evaluator-optimizer loop:\n\n"
@@ -162,7 +175,7 @@ agent = ToolCallingAgent(
 def _extract_eval_scores(agent_obj) -> list[float]:
     """Walk the agent step log to find evaluation scores from tool observations."""
     scores = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "observations") and step.observations:
             obs = step.observations if isinstance(step.observations, str) else str(step.observations)
             if "overall" in obs.lower():

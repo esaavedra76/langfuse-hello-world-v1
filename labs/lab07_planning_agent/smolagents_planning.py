@@ -88,7 +88,7 @@ agent = ToolCallingAgent(
 def _get_tools_used(agent_obj) -> list[str]:
     """Inspect the agent's step log to find which tools were called."""
     names = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 names.append(tc.name)
@@ -113,7 +113,7 @@ def execute_goal(goal: str) -> dict:
 
     # Extract plan from agent's first reasoning step
     plan_text = ""
-    for step in agent.step_log:
+    for step in agent.memory.steps:
         if hasattr(step, "model_output") and step.model_output:
             plan_text = str(step.model_output)
             break

@@ -123,7 +123,7 @@ agent = ToolCallingAgent(
 def _get_tools_used(agent_obj) -> list[str]:
     """Inspect the agent's step log to find which tools were called."""
     names = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
                 names.append(tc.name)

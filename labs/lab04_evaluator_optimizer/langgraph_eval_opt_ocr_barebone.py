@@ -1,21 +1,38 @@
 """
 Lab 04 - Evaluator-Optimizer Loop — OCR Extraction Refinement (LangGraph) [BAREBONE]
 
-Cyclic StateGraph: extract -> evaluate -> [optimize -> evaluate ...] -> END.
-Extract structured data from OCR text, evaluate against expected fields,
-and iteratively refine until the quality threshold is met (max 3 iterations).
+Multimodal cyclic StateGraph: extract -> evaluate -> [optimize -> evaluate ...] -> END.
+Sends actual document IMAGES to the LLM for extraction and optimization:
+  1. Extractor  - reads the document IMAGE via base64 `images` field
+  2. Evaluator  - scores extraction quality (text-only comparison)
+  3. Optimizer  - re-reads the IMAGE with feedback to improve extraction
 
 Self-contained script -- no imports from shared project modules.
-Uses LangGraph StateGraph with Langfuse tracing.
+Uses LangGraph StateGraph with raw Ollama HTTP calls and Langfuse tracing.
+Images are sent as base64 via the Ollama native API `images` field.
 """
 
-import os, sys, time
+import os, sys, time, base64
+from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -23,33 +40,31 @@ import requests
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 
-# -- Test data -----------------------------------------------------------------
+# -- Image data ----------------------------------------------------------------
+
+IMAGES_DIR = Path(__file__).resolve().parent.parent.parent / "synthetic_data" / "images"
 
 OCR_SAMPLES = [
-    {
-        "source_type": "invoice",
-        "ocr_text": "INVOICE INV-2026-0042\nDate: April 1, 2026\nCustomer: Acme Corp.\n\nItem              Qty    Unit Price    Total\nWidget A           3      $12.99       $38.97\nGadget B           1      $49.50       $49.50\nConnector C        5      $3.25        $16.25\n\nTOTAL: $104.72",
-        "expected_fields": ["INV-2026-0042", "April 1, 2026", "Acme Corp.", "Widget A", "Gadget B", "Connector C", "$104.72"],
-    },
-    {
-        "source_type": "form",
-        "ocr_text": "EMPLOYEE ONBOARDING FORM\n\nFull Name: Alexandra M. Rivera\nEmployee ID: EMP-2026-0384\nDepartment: Engineering - Backend Team\nStart Date: April 15, 2026\nManager: Kevin O'Brien\nOffice Location: Building C, Floor 3, Desk 42\nEmail: a.rivera@company.com\nEmergency Contact: Miguel Rivera - (555) 012-3456",
-        "expected_fields": ["Alexandra M. Rivera", "EMP-2026-0384", "Engineering - Backend Team", "April 15, 2026", "Kevin O'Brien", "a.rivera@company.com"],
-    },
-    {
-        "source_type": "receipt",
-        "ocr_text": "CORNER MARKET\n123 Main St, Springfield\nDate: 04/01/2026 14:32\n\nOrganic Milk 1L         $4.99\nWhole Wheat Bread       $3.49\nFree Range Eggs (12)    $6.99\nBananas (bunch)         $2.29\nCheddar Cheese 200g     $5.49\n\nTOTAL  $23.25\nPaid: VISA **** 4821\nThank you for your purchase!",
-        "expected_fields": ["CORNER MARKET", "04/01/2026", "Organic Milk", "Whole Wheat Bread", "Free Range Eggs", "$23.25", "VISA **** 4821"],
-    },
+    {"image": "invoice_00_clean.jpg", "source_type": "invoice",
+     "expected_fields": ["INV-2026-0042", "April 1, 2026", "Acme Corp.", "Widget A", "Gadget B", "Connector C", "$104.72"]},
+    {"image": "form_00_clean.jpg", "source_type": "form",
+     "expected_fields": ["Alexandra M. Rivera", "EMP-2026-0384", "Engineering - Backend Team", "April 15, 2026", "Kevin O'Brien", "a.rivera@company.com"]},
+    {"image": "receipt_00_scanned.jpg", "source_type": "receipt",
+     "expected_fields": ["CORNER MARKET", "04/01/2026", "Organic Milk", "Whole Wheat Bread", "Free Range Eggs", "$23.25", "VISA **** 4821"]},
 ]
 MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.7
 
+
+def load_image_b64(filename):
+    return base64.b64encode((IMAGES_DIR / filename).read_bytes()).decode()
+
+
 # -- Inline prompts ------------------------------------------------------------
 
-EXTRACTOR_PROMPT = "You extract ALL structured data from OCR document text. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels."
-EVALUATOR_PROMPT = "You evaluate OCR data extraction quality. Given the original OCR text and the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields present in the OCR text but missing from extraction"
-OPTIMIZER_PROMPT = "You improve OCR data extraction based on evaluator feedback. Re-extract data from the OCR text, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong."
+EXTRACTOR_PROMPT = _load_prompt("lab04_ocr_extractor", "You extract ALL structured data from document images. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels.")
+EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", "You evaluate OCR data extraction quality. Given the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields that appear to be missing from extraction")
+OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve OCR data extraction based on evaluator feedback. Re-extract data from the document image, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong.")
 
 # -- Framework setup -----------------------------------------------------------
 
@@ -66,25 +81,20 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 
 
 def call_llm(messages, max_tokens=2048, temperature=0.7):
-    """Call Ollama chat API directly. Returns (content, usage_dict)."""
+    """Call Ollama native chat API directly (supports `images` field)."""
     resp = requests.post(
-        f"{OLLAMA_BASE}/v1/chat/completions",
+        f"{OLLAMA_BASE}/api/chat",
         json={
             "model": MODEL,
             "messages": messages,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
+            "think": False,
+            "stream": False,
+            "options": {"num_predict": max_tokens, "temperature": temperature},
         },
-        timeout=120,
+        timeout=300,
     )
     resp.raise_for_status()
-    data = resp.json()
-    content = data["choices"][0]["message"]["content"] or ""
-    usage = {
-        "input": data.get("usage", {}).get("prompt_tokens", 0),
-        "output": data.get("usage", {}).get("completion_tokens", 0),
-    }
-    return content, usage
+    return resp.json().get("message", {}).get("content", "")
 
 
 @observe(as_type="generation")
@@ -93,9 +103,10 @@ def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
     langfuse.update_current_generation(
         input=messages,
         model=MODEL,
+        metadata={"provider": "ollama"},
     )
-    content, usage = call_llm(messages, max_tokens, temperature)
-    langfuse.update_current_generation(output=content, usage_details=usage)
+    content = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content)
     return content
 
 
@@ -111,7 +122,7 @@ def _parse_overall(eval_text):
 
 
 class EvalOptState(TypedDict):
-    ocr_text: str
+    image: str              # image filename
     expected_fields: list[str]
     extraction: str
     evaluation: str
@@ -123,20 +134,19 @@ class EvalOptState(TypedDict):
 
 @observe(name="extract")
 def extract_node(state: EvalOptState) -> dict:
+    img_b64 = load_image_b64(state["image"])
     return {"extraction": traced_llm_call([
         {"role": "system", "content": EXTRACTOR_PROMPT},
-        {"role": "user", "content": state["ocr_text"]},
+        {"role": "user", "content": "Extract ALL structured data from this document image.", "images": [img_b64]},
     ])}
 
 
 @observe(name="evaluate")
 def evaluate_node(state: EvalOptState) -> dict:
+    # Evaluator is text-only — compares extraction against expected content
     eval_text = traced_llm_call([
         {"role": "system", "content": EVALUATOR_PROMPT},
-        {"role": "user", "content": (
-            f"OCR text:\n{state['ocr_text']}\n\n"
-            f"Extraction output:\n{state['extraction']}"
-        )},
+        {"role": "user", "content": f"Extraction output:\n{state['extraction']}"},
     ])
     overall = _parse_overall(eval_text)
     it = state["iteration"]
@@ -160,13 +170,15 @@ def evaluate_node(state: EvalOptState) -> dict:
 
 @observe(name="optimize")
 def optimize_node(state: EvalOptState) -> dict:
+    # Optimizer re-reads the image with feedback
+    img_b64 = load_image_b64(state["image"])
     return {"extraction": traced_llm_call([
         {"role": "system", "content": OPTIMIZER_PROMPT},
         {"role": "user", "content": (
-            f"OCR text:\n{state['ocr_text']}\n"
             f"Current extraction:\n{state['extraction']}\n"
-            f"Feedback:\n{state['evaluation']}"
-        )},
+            f"Feedback:\n{state['evaluation']}\n\n"
+            f"Re-extract data from this document image, addressing the issues above."
+        ), "images": [img_b64]},
     ])}
 
 
@@ -193,17 +205,17 @@ loop = graph.compile()
 
 @observe(name="eval-opt-loop")
 def refine_extraction(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     expected_fields = sample["expected_fields"]
 
-    langfuse.update_current_span(input=ocr_text, metadata={
+    langfuse.update_current_span(input={"image": image_name}, metadata={
         "pattern": "evaluator-optimizer", "framework": FRAMEWORK,
         "use_case": "ocr", "source_type": sample["source_type"],
         "max_iterations": MAX_ITERATIONS,
     })
 
     result = loop.invoke({
-        "ocr_text": ocr_text,
+        "image": image_name,
         "expected_fields": expected_fields,
         "extraction": "",
         "evaluation": "",
@@ -231,14 +243,14 @@ def refine_extraction(sample: dict) -> dict:
 
 if __name__ == "__main__":
     print("=" * 70)
-    print(f"  Lab 04: Evaluator-Optimizer Loop — OCR (Barebone)")
+    print(f"  Lab 04: Evaluator-Optimizer Loop — OCR Multimodal (Barebone)")
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
     print("=" * 70)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'---' * 20}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(tags=["lab-04", "evaluator-optimizer", FRAMEWORK, "ocr", "barebone"]):
             t0 = time.perf_counter()

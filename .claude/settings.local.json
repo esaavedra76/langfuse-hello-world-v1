@@ -156,7 +156,23 @@
       "Bash(.venv/Scripts/python \".claude/skills/validate-pptx/scripts/validate_slides.py\" langfuse-architectures-theory.pptx)",
       "Bash(.venv/Scripts/python \".claude/skills/validate-pptx/scripts/validate_slides.py\" langfuse-frameworks-intro.pptx)",
       "Bash(.venv/Scripts/python scripts/generate_pptx_images.py)",
-      "Bash(bc)"
+      "Bash(bc)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab02_router/langgraph_router_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab03_parallelization/pydantic_ai_parallel_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab04_evaluator_optimizer/langgraph_eval_opt_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py)",
+      "Bash(.venv/Scripts/python labs/lab02_router/pydantic_ai_router_ocr_barebone.py)",
+      "Bash(.venv/Scripts/python labs/lab02_router/smolagents_router_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab03_parallelization/langgraph_parallel_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr.py)",
+      "Bash(.venv/Scripts/python labs/lab03_parallelization/pydantic_ai_parallel_ocr_barebone.py)",
+      "Bash(sed:*)",
+      "Bash(.venv/Scripts/python scripts/add_langfuse_prompts_to_barebone.py)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py)",
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py)"
     ]
   }
 }

@@ -2,14 +2,16 @@
 Lab 03 - Parallelization — OCR Document Multi-Analysis - Barebone (smolagents)
 
 SELF-CONTAINED script -- no shared-module imports.
-3 @tool functions for analysis + a ToolCallingAgent that calls them
-sequentially and then aggregates. smolagents does not natively
-support parallel tool execution.
+3 @tool functions each load the document IMAGE and send it to the LLM via the
+Ollama native /api/chat endpoint with base64 images. A ToolCallingAgent calls
+them sequentially and then aggregates. smolagents does not natively support
+parallel tool execution.
 
 Uses raw HTTP requests to Ollama inside each tool.
 """
 
-import os, sys, time, requests
+import os, sys, time, base64, requests
+from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
@@ -20,72 +22,102 @@ from langfuse import get_client, observe, propagate_attributes
 
 langfuse = get_client()
 
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 FRAMEWORK = "smolagents"
 
 # ---------------------------------------------------------------------------
+# Image path helper
+# ---------------------------------------------------------------------------
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+IMAGES_DIR = _PROJECT_ROOT / "synthetic_data" / "images"
+
+# ---------------------------------------------------------------------------
 # Test data
 # ---------------------------------------------------------------------------
 OCR_SAMPLES = [
-    {
-        "source_type": "invoice",
-        "ocr_text": "INVOICE INV-2026-0042\nDate: April 1, 2026\nCustomer: Acme Corp.\n\nItem              Qty    Unit Price    Total\nWidget A           3      $12.99       $38.97\nGadget B           1      $49.50       $49.50\nConnector C        5      $3.25        $16.25\n\nTOTAL: $104.72",
-    },
-    {
-        "source_type": "report",
-        "ocr_text": "Q1 2026 - PERFORMANCE SUMMARY REPORT\nDataFlow Analytics - Internal\nApril 1, 2026\n\nKey Metrics\nRevenue: $1.24M (+12% QoQ)\nActive Users: 8,420 (+18% QoQ)\nUptime: 99.97%\nAvg Response Time: 142ms (-8% QoQ)\n\nHighlights\n- Launched v3.2 with real-time dashboards\n- Onboarded 3 enterprise clients\n- Reduced infrastructure costs by 15%\n\nAction Items\n1. Scale ingestion pipeline to 50K events/sec\n2. Complete SOC 2 Type II audit by June\n3. Hire 2 senior backend engineers",
-    },
+    {"image": "invoice_00_clean.jpg", "source_type": "invoice"},
+    {"image": "report_00_scanned.jpg", "source_type": "report"},
 ]
 
 # ---------------------------------------------------------------------------
 # Inline prompts
 # ---------------------------------------------------------------------------
-ENTITIES_PROMPT = (
-    "Extract all named entities from this OCR text. List each as:\n"
+ENTITIES_PROMPT = _load_prompt("lab03_ocr_extract_entities", (
+    "Extract all named entities from this document image. List each as:\n"
     "- PERSON: name\n"
     "- ORG: organization\n"
     "- DATE: date\n"
     "- MONEY: amount\n"
     "- ID: identifier"
-)
+))
 
-KVPAIRS_PROMPT = (
-    "Extract all key-value pairs from this OCR text. Output each as:\n"
+KVPAIRS_PROMPT = _load_prompt("lab03_ocr_extract_kvpairs", (
+    "Extract all key-value pairs from this document image. Output each as:\n"
     "Key: Value\n"
     "Include dates, amounts, names, IDs, and any labeled fields."
-)
+))
 
-ANOMALIES_PROMPT = (
-    "Analyze this OCR text for anomalies, errors, or missing information. Check for:\n"
+ANOMALIES_PROMPT = _load_prompt("lab03_ocr_detect_anomalies", (
+    "Analyze this document image for anomalies, errors, or missing information. Check for:\n"
     "- Math errors (do line items add up to the total?)\n"
     "- Missing required fields\n"
     "- Formatting inconsistencies\n"
     "- Suspicious or unusual values\n"
     'Output: list of findings, or "No anomalies detected" if clean.'
-)
+))
 
 # ---------------------------------------------------------------------------
 # Inline helpers
 # ---------------------------------------------------------------------------
 
-def call_llm(messages: list[dict], *, model: str = MODEL) -> str:
-    """Raw Ollama /v1/chat/completions call."""
+def call_llm(messages: list[dict], *, images: list[str] | None = None,
+             model: str = MODEL) -> str:
+    """Raw Ollama /api/chat call with optional base64 images."""
+    payload = {
+        "model": model,
+        "messages": messages,
+        "think": False,
+        "stream": False,
+        "options": {"num_predict": 2048, "temperature": 0.7},
+    }
+    if images:
+        for msg in payload["messages"]:
+            if msg["role"] == "user":
+                msg["images"] = images
     resp = requests.post(
-        f"{OLLAMA_BASE}/v1/chat/completions",
-        json={"model": model, "messages": messages, "max_tokens": 2048, "temperature": 0.7},
-        timeout=120,
+        f"{OLLAMA_BASE}/api/chat",
+        json=payload,
+        timeout=300,
     )
     resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"]
+    return resp.json().get("message", {}).get("content", "")
 
 
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
     if trace_id:
-        langfuse.score(trace_id=trace_id, name=name, value=value, comment=comment)
+        langfuse.create_score(trace_id=trace_id, name=name, value=value, comment=comment)
+
+
+def _load_image_b64(image_name: str) -> str:
+    """Load an image from synthetic_data/images and return base64 string."""
+    img_path = IMAGES_DIR / image_name
+    return base64.b64encode(img_path.read_bytes()).decode("utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -95,30 +127,54 @@ from smolagents import ToolCallingAgent, OpenAIServerModel, tool
 
 
 @tool
-def extract_entities(ocr_text: str) -> str:
-    """Extract all named entities (PERSON, ORG, DATE, MONEY, ID) from OCR document text."""
-    return call_llm([
-        {"role": "system", "content": ENTITIES_PROMPT},
-        {"role": "user", "content": ocr_text},
-    ])
+def extract_entities(image_name: str) -> str:
+    """Extract all named entities (PERSON, ORG, DATE, MONEY, ID) from a document image. Pass the image filename.
+
+    Args:
+        image_name: The filename of the document image.
+    """
+    image_b64 = _load_image_b64(image_name)
+    return call_llm(
+        [
+            {"role": "system", "content": ENTITIES_PROMPT},
+            {"role": "user", "content": "Extract all named entities from this document image."},
+        ],
+        images=[image_b64],
+    )
 
 
 @tool
-def extract_key_value_pairs(ocr_text: str) -> str:
-    """Extract all key-value pairs (dates, amounts, names, IDs, labelled fields) from OCR document text."""
-    return call_llm([
-        {"role": "system", "content": KVPAIRS_PROMPT},
-        {"role": "user", "content": ocr_text},
-    ])
+def extract_key_value_pairs(image_name: str) -> str:
+    """Extract all key-value pairs (dates, amounts, names, IDs, labelled fields) from a document image. Pass the image filename.
+
+    Args:
+        image_name: The filename of the document image.
+    """
+    image_b64 = _load_image_b64(image_name)
+    return call_llm(
+        [
+            {"role": "system", "content": KVPAIRS_PROMPT},
+            {"role": "user", "content": "Extract all key-value pairs from this document image."},
+        ],
+        images=[image_b64],
+    )
 
 
 @tool
-def detect_anomalies(ocr_text: str) -> str:
-    """Analyze OCR document text for anomalies: math errors, missing fields, formatting issues, suspicious values."""
-    return call_llm([
-        {"role": "system", "content": ANOMALIES_PROMPT},
-        {"role": "user", "content": ocr_text},
-    ])
+def detect_anomalies(image_name: str) -> str:
+    """Analyze a document image for anomalies: math errors, missing fields, formatting issues, suspicious values. Pass the image filename.
+
+    Args:
+        image_name: The filename of the document image.
+    """
+    image_b64 = _load_image_b64(image_name)
+    return call_llm(
+        [
+            {"role": "system", "content": ANOMALIES_PROMPT},
+            {"role": "user", "content": "Analyze this document image for anomalies."},
+        ],
+        images=[image_b64],
+    )
 
 
 smol_model = OpenAIServerModel(
@@ -139,9 +195,9 @@ agent = ToolCallingAgent(
 
 @observe(name="parallel-analysis")
 def analyze_document(sample: dict) -> str:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={
             "pattern": "parallelization",
             "framework": FRAMEWORK,
@@ -152,14 +208,14 @@ def analyze_document(sample: dict) -> str:
 
     t0 = time.perf_counter()
     result = agent.run(
-        f"Analyze this OCR document from three perspectives, then combine "
+        f"Analyze this document image from three perspectives, then combine "
         f"the results into a unified document profile.\n"
-        f"1. Call extract_entities with the OCR text\n"
-        f"2. Call extract_key_value_pairs with the OCR text\n"
-        f"3. Call detect_anomalies with the OCR text\n"
+        f"1. Call extract_entities with the image filename\n"
+        f"2. Call extract_key_value_pairs with the image filename\n"
+        f"3. Call detect_anomalies with the image filename\n"
         f"After getting all three results, produce a final profile with sections: "
         f"## Entities, ## Extracted Fields, ## Anomalies, ## Summary.\n\n"
-        f"OCR text: {ocr_text}"
+        f"Image filename: {image_name}"
     )
     elapsed = time.perf_counter() - t0
 
@@ -189,13 +245,13 @@ def analyze_document(sample: dict) -> str:
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     print(f"\n{'=' * 60}")
-    print(f"  Lab 03 - Parallelization — OCR (barebone) [{FRAMEWORK}]")
+    print(f"  Lab 03 - Parallelization — OCR Multimodal (barebone) [{FRAMEWORK}]")
     print(f"{'=' * 60}")
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-03", "parallelization", FRAMEWORK, "ocr", "barebone"],

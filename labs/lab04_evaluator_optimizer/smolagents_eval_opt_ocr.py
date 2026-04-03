@@ -1,14 +1,17 @@
 """
 Lab 04 - Evaluator-Optimizer Loop — OCR Extraction Refinement (smolagents)
 
-ToolCallingAgent with extract/evaluate/optimize tools.
-Extract structured data from OCR text, evaluate against expected fields,
-and iteratively refine until the quality threshold is met (max 3 iterations).
+Multimodal ToolCallingAgent with extract/evaluate/optimize tools.
+Sends actual document IMAGES to the LLM for extraction and optimization:
+  1. extract_data     - reads the document IMAGE and extracts all structured data
+  2. evaluate_extraction - scores extraction quality (text-only comparison)
+  3. optimize_extraction - re-reads the IMAGE with feedback to improve extraction
 
 Uses smolagents ToolCallingAgent with Langfuse tracing.
+Image loading happens inside the tools via traced_llm_call with `images` field.
 """
 
-import sys, os
+import sys, os, base64
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -18,7 +21,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
-from prompt_loader import load_prompt, load_user_inputs
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 OCR_DATA = load_user_inputs("lab04_ocr_eval_opt.json")
 OCR_SAMPLES = OCR_DATA["samples"]
@@ -32,50 +35,59 @@ SYS_EVAL = load_prompt("lab04_ocr_evaluator.txt")
 SYS_OPT = load_prompt("lab04_ocr_optimizer.txt")
 
 
+def _load_image_b64(image_name):
+    """Load an image file and return its base64-encoded string."""
+    return base64.b64encode(get_synthetic_image_path(image_name).read_bytes()).decode()
+
+
 @tool
-def extract_data(ocr_text: str) -> str:
-    """Extract ALL structured data from OCR document text. Use this first.
+def extract_data(image_filename: str) -> str:
+    """Extract ALL structured data from a document image. Use this first.
     Args:
-        ocr_text: The raw OCR text to extract data from.
+        image_filename: The filename of the image to process (e.g. invoice_00_clean.jpg).
     Returns:
         Structured extraction of all fields, values, items, and amounts.
     """
-    return traced_llm_call([{"role": "system", "content": SYS_EXTRACT},
-                            {"role": "user", "content": ocr_text}])
+    img_b64 = _load_image_b64(image_filename)
+    return traced_llm_call([
+        {"role": "system", "content": SYS_EXTRACT},
+        {"role": "user", "content": "Extract ALL structured data from this document image.", "images": [img_b64]},
+    ])
 
 
 @tool
-def evaluate_extraction(ocr_text: str, extraction: str) -> str:
-    """Score an OCR extraction on Completeness, Accuracy, Structure, Overall (0-1). Use after extracting or optimizing.
+def evaluate_extraction(extraction: str) -> str:
+    """Score an extraction on Completeness, Accuracy, Structure, Overall (0-1). Use after extracting or optimizing.
     Args:
-        ocr_text: The original OCR text.
         extraction: The extraction output to evaluate.
     Returns:
         Scores and list of missing fields.
     """
-    return traced_llm_call([{"role": "system", "content": SYS_EVAL},
-                            {"role": "user", "content": (
-                                f"OCR text:\n{ocr_text}\n\n"
-                                f"Extraction output:\n{extraction}"
-                            )}])
+    return traced_llm_call([
+        {"role": "system", "content": SYS_EVAL},
+        {"role": "user", "content": f"Extraction output:\n{extraction}"},
+    ])
 
 
 @tool
-def optimize_extraction(ocr_text: str, extraction: str, feedback: str) -> str:
-    """Improve OCR data extraction based on evaluator feedback. Use when Overall score < 0.7.
+def optimize_extraction(image_filename: str, extraction: str, feedback: str) -> str:
+    """Improve data extraction by re-reading the document image with evaluator feedback. Use when Overall score < 0.7.
     Args:
-        ocr_text: The original OCR text.
+        image_filename: The filename of the image to re-process.
         extraction: The current extraction to improve.
         feedback: The evaluator's feedback and scores.
     Returns:
         An improved extraction addressing missing fields and accuracy issues.
     """
-    return traced_llm_call([{"role": "system", "content": SYS_OPT},
-                            {"role": "user", "content": (
-                                f"OCR text:\n{ocr_text}\n"
-                                f"Current extraction:\n{extraction}\n"
-                                f"Feedback:\n{feedback}"
-                            )}])
+    img_b64 = _load_image_b64(image_filename)
+    return traced_llm_call([
+        {"role": "system", "content": SYS_OPT},
+        {"role": "user", "content": (
+            f"Current extraction:\n{extraction}\n"
+            f"Feedback:\n{feedback}\n\n"
+            f"Re-extract data from this document image, addressing the issues above."
+        ), "images": [img_b64]},
+    ])
 
 
 smolagents_model = get_smolagents_model()
@@ -86,11 +98,11 @@ agent = ToolCallingAgent(
 )
 
 AGENT_PROMPT = (
-    "Extract all structured data from this OCR text using the evaluator-optimizer loop:\n\n"
-    "{ocr_text}\n\nProcess:\n"
-    "1. extract_data to produce an initial extraction\n"
+    "Extract all structured data from this document image using the evaluator-optimizer loop.\n"
+    "Image filename: {image}\n\nProcess:\n"
+    "1. extract_data with the image filename to produce an initial extraction\n"
     "2. evaluate_extraction to score it\n"
-    "3. If Overall < 0.7, optimize_extraction with feedback, then evaluate again\n"
+    "3. If Overall < 0.7, optimize_extraction with image filename, extraction, and feedback, then evaluate again\n"
     "4. Max {max_iter} evaluation cycles. Return the FINAL extraction text."
 )
 
@@ -108,7 +120,7 @@ def _parse_overall(text: str) -> float:
 def _extract_eval_scores(agent_obj) -> list[float]:
     """Walk the agent step log to find evaluation scores from tool observations."""
     scores = []
-    for step in agent_obj.step_log:
+    for step in agent_obj.memory.steps:
         if hasattr(step, "observations") and step.observations:
             obs = step.observations if isinstance(step.observations, str) else str(step.observations)
             if "overall" in obs.lower():
@@ -116,31 +128,19 @@ def _extract_eval_scores(agent_obj) -> list[float]:
     return scores
 
 
-def _extract_last_extraction(agent_obj) -> str:
-    """Walk the agent step log to find the last extraction output."""
-    last = ""
-    for step in agent_obj.step_log:
-        if hasattr(step, "observations") and step.observations:
-            obs = step.observations if isinstance(step.observations, str) else str(step.observations)
-            # Extraction outputs are long and don't contain "overall" scoring lines
-            if "overall" not in obs.lower() and len(obs) > 50:
-                last = obs
-    return last
-
-
 @observe(name="eval-opt-loop")
 def refine_extraction(sample: dict) -> dict:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     expected_fields = sample["expected_fields"]
 
-    langfuse.update_current_span(input=ocr_text, metadata={
+    langfuse.update_current_span(input={"image": image_name}, metadata={
         "pattern": "evaluator-optimizer", "framework": FRAMEWORK,
         "use_case": "ocr", "source_type": sample["source_type"],
         "max_iterations": MAX_ITERATIONS,
     })
 
     response = str(agent.run(
-        AGENT_PROMPT.format(ocr_text=ocr_text, max_iter=MAX_ITERATIONS)
+        AGENT_PROMPT.format(image=image_name, max_iter=MAX_ITERATIONS)
     ))
 
     scores = _extract_eval_scores(agent)
@@ -170,12 +170,12 @@ def refine_extraction(sample: dict) -> dict:
 
 
 if __name__ == "__main__":
-    print_header(4, "Evaluator-Optimizer Loop — OCR", FRAMEWORK)
+    print_header(4, "Evaluator-Optimizer Loop — OCR (Multimodal)", FRAMEWORK)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-04", "evaluator-optimizer", FRAMEWORK, "ocr"],

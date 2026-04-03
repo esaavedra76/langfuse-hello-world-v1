@@ -16,6 +16,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -44,7 +57,7 @@ QUERIES = [
 FRAMEWORK = "langgraph"
 MAX_TOOL_ROUNDS = 8
 
-SYSTEM_PROMPT = """You are a research assistant. Use tools to answer accurately - never guess.
+SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", """You are a research assistant. Use tools to answer accurately - never guess.
 
 Available tools:
 - calculator(expression): Evaluate a Python math expression like '15/100 * 2500'.
@@ -52,7 +65,7 @@ Available tools:
 - text_analyzer(text, metric): Analyze text. metric: words, chars, sentences.
 
 To use a tool reply EXACTLY: TOOL: tool_name(arg1, arg2)
-When done reply: ANSWER: your complete final answer"""
+When done reply: ANSWER: your complete final answer""")
 
 # -- LLM helpers --------------------------------------------------------------
 

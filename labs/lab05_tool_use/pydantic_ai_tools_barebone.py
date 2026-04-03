@@ -15,6 +15,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -45,13 +58,15 @@ FRAMEWORK = "pydantic-ai"
 model = OpenAIChatModel(MODEL, provider=OllamaProvider())
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
+SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", (
+    "You are a research assistant. Use the available tools to answer "
+    "questions accurately. Always use tools when a calculation or lookup "
+    "is needed - never guess."
+))
+
 agent = Agent(
     model,
-    system_prompt=(
-        "You are a research assistant. Use the available tools to answer "
-        "questions accurately. Always use tools when a calculation or lookup "
-        "is needed - never guess."
-    ),
+    system_prompt=SYSTEM_PROMPT,
 )
 
 # -- Tools --------------------------------------------------------------------

@@ -1,11 +1,13 @@
-"""Lab 02 - Router Pattern (LangGraph) -- OCR Document Router
+"""Lab 02 - Router Pattern (LangGraph) -- OCR Document Router (Multimodal)
 
-Classify OCR text by document type using a StateGraph with conditional
+Classify document images by type using a StateGraph with conditional
 edges, then route to specialised extraction handler nodes
 (invoice, receipt, letter, form, report).
+
+Sends actual images to the multimodal LLM instead of pre-extracted OCR text.
 """
 
-import sys, os
+import sys, os, base64
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -15,7 +17,7 @@ from labs._lab_common import (
 )
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from prompt_loader import load_prompt, load_user_inputs
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 _lab02_data = load_user_inputs("lab02_ocr_router.json")
 SAMPLES = _lab02_data["samples"]
@@ -24,8 +26,13 @@ FRAMEWORK = "langgraph"
 CATEGORIES = ["invoice", "receipt", "letter", "form", "report"]
 
 
+def _load_image_b64(name: str) -> str:
+    return base64.b64encode(get_synthetic_image_path(name).read_bytes()).decode()
+
+
 class RouterState(TypedDict):
-    ocr_text: str
+    image_name: str
+    image_b64: str
     route: str
     response: str
 
@@ -34,7 +41,8 @@ class RouterState(TypedDict):
 def classify_node(state: RouterState) -> dict:
     content = traced_llm_call([
         {"role": "system", "content": load_prompt("lab02_ocr_router_classify.txt")},
-        {"role": "user", "content": state["ocr_text"]},
+        {"role": "user", "content": "Classify this document image.",
+         "images": [state["image_b64"]]},
     ])
     route = content.strip().lower()
     for cat in CATEGORIES:
@@ -61,7 +69,8 @@ def _make_handler(category: str):
     def _node(state: RouterState) -> dict:
         content = traced_llm_call([
             {"role": "system", "content": HANDLER_PROMPTS[category]},
-            {"role": "user", "content": state["ocr_text"]},
+            {"role": "user", "content": "Extract structured data from this document image.",
+             "images": [state["image_b64"]]},
         ])
         return {"response": content}
     _node.__name__ = f"{category}_node"
@@ -87,13 +96,19 @@ router = graph.compile()
 
 
 @observe(name="router")
-def route_and_handle(ocr_text: str, expected: str) -> dict:
+def route_and_handle(image_name: str, expected: str) -> dict:
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={"pattern": "router", "framework": FRAMEWORK, "expected": expected},
     )
 
-    result = router.invoke({"ocr_text": ocr_text, "route": "", "response": ""})
+    image_b64 = _load_image_b64(image_name)
+    result = router.invoke({
+        "image_name": image_name,
+        "image_b64": image_b64,
+        "route": "",
+        "response": "",
+    })
     route = result["route"]
     response = result["response"]
 
@@ -117,19 +132,19 @@ if __name__ == "__main__":
 
     correct = 0
     for i, sample in enumerate(SAMPLES, 1):
-        ocr_text = sample["ocr_text"]
+        image_name = sample["image"]
         expected = sample["expected_route"]
 
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(SAMPLES)}")
-        print(f"  Input: {ocr_text[:80]}...")
+        print(f"  Image: {image_name}  (expected: {expected})")
 
         with propagate_attributes(
             tags=["lab-02", "router", FRAMEWORK, "ocr"],
             metadata={"pattern": "router"},
         ):
             with Timer("route+handle"):
-                result = route_and_handle(ocr_text, expected)
+                result = route_and_handle(image_name, expected)
 
         correct += int(result["correct"])
         label = "CORRECT" if result["correct"] else "WRONG"

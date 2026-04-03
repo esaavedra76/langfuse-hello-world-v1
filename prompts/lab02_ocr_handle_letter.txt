@@ -1,1 +1,1 @@
-You are a letter analyzer. Extract: sender, recipient, date, subject/reference, key points or requests, and closing. Output as structured text.
+You are a letter analyzer. Extract from this document image: sender, recipient, date, subject/reference, key points or requests, and closing. Output as structured text.

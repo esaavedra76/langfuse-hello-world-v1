@@ -1,19 +1,35 @@
 """
-Lab 02 - Router Pattern (smolagents) [BAREBONE] -- OCR Document Router
+Lab 02 - Router Pattern (smolagents) [BAREBONE] -- OCR Document Router (Multimodal)
 
-Classify OCR text by document type using a ToolCallingAgent that picks
+Classify document images by type using a ToolCallingAgent that picks
 the correct handler tool (invoice, receipt, letter, form, report).
 
+Sends actual images to the multimodal LLM instead of pre-extracted OCR text.
+Each handler tool loads the image and sends it to the LLM for extraction.
 Self-contained script -- no imports from project shared modules.
 """
 
-import os, sys, time
+import os, sys, time, base64
 sys.stdout.reconfigure(encoding="utf-8")
+from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -21,39 +37,34 @@ import requests
 from smolagents import ToolCallingAgent, OpenAIServerModel, tool
 
 # ---------------------------------------------------------------------------
+# Image loading
+# ---------------------------------------------------------------------------
+IMAGES_DIR = Path(__file__).resolve().parent.parent.parent / "synthetic_data" / "images"
+
+
+def load_image_b64(name: str) -> str:
+    return base64.b64encode((IMAGES_DIR / name).read_bytes()).decode()
+
+
+# ---------------------------------------------------------------------------
 # Inline prompts
 # ---------------------------------------------------------------------------
-ROUTER_PROMPT = "You classify OCR document text into exactly one type: invoice, receipt, letter, form, or report. Reply with ONLY the document type, nothing else."
-INVOICE_PROMPT = "You are an invoice processor. Extract: invoice number, date, customer name, line items (name, quantity, unit price, line total), and grand total. Output as structured text."
-RECEIPT_PROMPT = "You are a receipt processor. Extract: store name, date, items with prices, total amount, and payment method. Output as structured text."
-LETTER_PROMPT = "You are a letter analyzer. Extract: sender, recipient, date, subject/reference, key points or requests, and closing. Output as structured text."
-FORM_PROMPT = "You are a form processor. Extract all field-value pairs from the form. Output each as: Field: Value. One per line."
-REPORT_PROMPT = "You are a report analyzer. Extract: title, date, key metrics with values, highlights, and action items. Output as structured text."
+ROUTER_PROMPT = _load_prompt("lab02_router_classify", "You classify document images into exactly one type: invoice, receipt, letter, form, or report. Look at the document image provided and determine its type. Reply with ONLY the document type, nothing else.")
+INVOICE_PROMPT = _load_prompt("lab02_ocr_handle_invoice", "You are an invoice processor. Extract from this document image: invoice number, date, customer name, line items (name, quantity, unit price, line total), and grand total. Output as structured text.")
+RECEIPT_PROMPT = _load_prompt("lab02_ocr_handle_receipt", "You are a receipt processor. Extract from this document image: store name, date, items with prices, total amount, and payment method. Output as structured text.")
+LETTER_PROMPT = _load_prompt("lab02_ocr_handle_letter", "You are a letter analyzer. Extract from this document image: sender, recipient, date, subject/reference, key points or requests, and closing. Output as structured text.")
+FORM_PROMPT = _load_prompt("lab02_ocr_handle_form", "You are a form processor. Extract all field-value pairs from this document image. Output each as: Field: Value. One per line.")
+REPORT_PROMPT = _load_prompt("lab02_ocr_handle_report", "You are a report analyzer. Extract from this document image: title, date, key metrics with values, highlights, and action items. Output as structured text.")
 
 # ---------------------------------------------------------------------------
 # Test data
 # ---------------------------------------------------------------------------
-SAMPLES = [
-    {
-        "expected_route": "invoice",
-        "ocr_text": "INVOICE INV-2026-0042\nDate: April 1, 2026\nCustomer: Acme Corp.\n\nItem              Qty    Unit Price    Total\nWidget A           3      $12.99       $38.97\nGadget B           1      $49.50       $49.50\nConnector C        5      $3.25        $16.25\n\nTOTAL: $104.72",
-    },
-    {
-        "expected_route": "receipt",
-        "ocr_text": "CORNER MARKET\n123 Main St, Springfield\nDate: 04/01/2026 14:32\n\nOrganic Milk 1L         $4.99\nWhole Wheat Bread       $3.49\nFree Range Eggs (12)    $6.99\nBananas (bunch)         $2.29\nCheddar Cheese 200g     $5.49\n\nTOTAL  $23.25\nPaid: VISA **** 4821\nThank you for your purchase!",
-    },
-    {
-        "expected_route": "letter",
-        "ocr_text": "DataFlow Analytics Ltd.\n789 Innovation Drive, San Jose, CA 95112\nApril 1, 2026\n\nMs. Sarah Chen, CTO\nTechForward Inc., 321 Enterprise Ave, Austin, TX 78701\n\nRe: Partnership Proposal - Data Integration Platform\n\nDear Ms. Chen,\n\nWe are writing to propose a strategic partnership between DataFlow Analytics and TechForward Inc. Our data integration platform would complement your existing analytics suite, enabling your clients to consolidate data sources seamlessly.\n\nWe believe this collaboration could increase processing efficiency by 40% while reducing integration costs.\n\nWe would welcome the opportunity to discuss this further.\n\nSincerely,\nJames Morrison, VP Business Development",
-    },
-    {
-        "expected_route": "form",
-        "ocr_text": "EMPLOYEE ONBOARDING FORM\n\nFull Name: Alexandra M. Rivera\nEmployee ID: EMP-2026-0384\nDepartment: Engineering - Backend Team\nStart Date: April 15, 2026\nManager: Kevin O'Brien\nOffice Location: Building C, Floor 3, Desk 42\nEmail: a.rivera@company.com\nEmergency Contact: Miguel Rivera - (555) 012-3456",
-    },
-    {
-        "expected_route": "report",
-        "ocr_text": "Q1 2026 - PERFORMANCE SUMMARY REPORT\nDataFlow Analytics - Internal\nApril 1, 2026\n\nKey Metrics\nRevenue: $1.24M (+12% QoQ)\nActive Users: 8,420 (+18% QoQ)\nUptime: 99.97%\nAvg Response Time: 142ms (-8% QoQ)\n\nHighlights\n- Launched v3.2 with real-time dashboards\n- Onboarded 3 enterprise clients\n- Reduced infrastructure costs by 15%\n\nAction Items\n1. Scale ingestion pipeline to 50K events/sec\n2. Complete SOC 2 Type II audit by June\n3. Hire 2 senior backend engineers",
-    },
+OCR_SAMPLES = [
+    {"image": "invoice_00_clean.jpg", "expected_route": "invoice"},
+    {"image": "receipt_00_scanned.jpg", "expected_route": "receipt"},
+    {"image": "letter_00_dirty.jpg", "expected_route": "letter"},
+    {"image": "form_00_clean.jpg", "expected_route": "form"},
+    {"image": "report_00_scanned.jpg", "expected_route": "report"},
 ]
 
 FRAMEWORK = "smolagents"
@@ -67,7 +78,7 @@ ROUTE_MAP = {
 
 
 # ---------------------------------------------------------------------------
-# Raw LLM call via Ollama REST API (used inside tools)
+# Raw LLM call via Ollama REST API (with image support)
 # ---------------------------------------------------------------------------
 def call_llm(messages, max_tokens=2048, temperature=0.7):
     resp = requests.post(
@@ -104,67 +115,77 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 # Handler tools (agent picks the right one = routing)
 # ---------------------------------------------------------------------------
 @tool
-def handle_invoice(ocr_text: str) -> str:
-    """Extract structured data from an invoice document: invoice numbers, dates, line items, totals.
+def handle_invoice(image_name: str) -> str:
+    """Extract structured data from an invoice document image: invoice numbers, dates, line items, totals.
 
     Args:
-        ocr_text: The OCR text from an invoice document.
+        image_name: The filename of the invoice document image.
     """
+    b64 = load_image_b64(image_name)
     return call_llm([
         {"role": "system", "content": INVOICE_PROMPT},
-        {"role": "user", "content": ocr_text},
+        {"role": "user", "content": "Extract structured data from this document image.",
+         "images": [b64]},
     ])
 
 
 @tool
-def handle_receipt(ocr_text: str) -> str:
-    """Extract structured data from a receipt: store name, items, prices, total, payment method.
+def handle_receipt(image_name: str) -> str:
+    """Extract structured data from a receipt document image: store name, items, prices, total, payment method.
 
     Args:
-        ocr_text: The OCR text from a receipt document.
+        image_name: The filename of the receipt document image.
     """
+    b64 = load_image_b64(image_name)
     return call_llm([
         {"role": "system", "content": RECEIPT_PROMPT},
-        {"role": "user", "content": ocr_text},
+        {"role": "user", "content": "Extract structured data from this document image.",
+         "images": [b64]},
     ])
 
 
 @tool
-def handle_letter(ocr_text: str) -> str:
-    """Extract structured data from a letter: sender, recipient, date, subject, key points.
+def handle_letter(image_name: str) -> str:
+    """Extract structured data from a letter document image: sender, recipient, date, subject, key points.
 
     Args:
-        ocr_text: The OCR text from a letter document.
+        image_name: The filename of the letter document image.
     """
+    b64 = load_image_b64(image_name)
     return call_llm([
         {"role": "system", "content": LETTER_PROMPT},
-        {"role": "user", "content": ocr_text},
+        {"role": "user", "content": "Extract structured data from this document image.",
+         "images": [b64]},
     ])
 
 
 @tool
-def handle_form(ocr_text: str) -> str:
-    """Extract all field-value pairs from a form document.
+def handle_form(image_name: str) -> str:
+    """Extract all field-value pairs from a form document image.
 
     Args:
-        ocr_text: The OCR text from a form document.
+        image_name: The filename of the form document image.
     """
+    b64 = load_image_b64(image_name)
     return call_llm([
         {"role": "system", "content": FORM_PROMPT},
-        {"role": "user", "content": ocr_text},
+        {"role": "user", "content": "Extract structured data from this document image.",
+         "images": [b64]},
     ])
 
 
 @tool
-def handle_report(ocr_text: str) -> str:
-    """Extract structured data from a report: title, metrics, highlights, action items.
+def handle_report(image_name: str) -> str:
+    """Extract structured data from a report document image: title, metrics, highlights, action items.
 
     Args:
-        ocr_text: The OCR text from a report document.
+        image_name: The filename of the report document image.
     """
+    b64 = load_image_b64(image_name)
     return call_llm([
         {"role": "system", "content": REPORT_PROMPT},
-        {"role": "user", "content": ocr_text},
+        {"role": "user", "content": "Extract structured data from this document image.",
+         "images": [b64]},
     ])
 
 
@@ -189,7 +210,7 @@ agent = ToolCallingAgent(
 # ---------------------------------------------------------------------------
 def _detect_route(agent_obj) -> str:
     """Inspect the agent's step log to find which tool was called."""
-    for step in reversed(agent_obj.step_log):
+    for step in reversed(agent_obj.memory.steps):
         if hasattr(step, "tool_calls") and step.tool_calls:
             tool_name = step.tool_calls[0].name
             if tool_name in ROUTE_MAP:
@@ -201,14 +222,16 @@ def _detect_route(agent_obj) -> str:
 # Core logic
 # ---------------------------------------------------------------------------
 @observe(name="router")
-def route_and_handle(ocr_text: str, expected: str) -> dict:
+def route_and_handle(image_name: str, expected: str) -> dict:
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={"pattern": "router", "framework": FRAMEWORK, "expected": expected},
     )
 
+    prompt = f"Classify and process this document: {image_name}"
+
     t0 = time.perf_counter()
-    response = agent.run(ocr_text)
+    response = agent.run(prompt)
     elapsed = time.perf_counter() - t0
 
     route = _detect_route(agent)
@@ -237,28 +260,28 @@ if __name__ == "__main__":
     print(f"{'=' * 60}")
 
     correct = 0
-    for i, sample in enumerate(SAMPLES, 1):
-        ocr_text = sample["ocr_text"]
+    for i, sample in enumerate(OCR_SAMPLES, 1):
+        image_name = sample["image"]
         expected = sample["expected_route"]
 
         print(f"\n{'─' * 60}")
-        print(f"  Sample {i}/{len(SAMPLES)}")
-        print(f"  Input: {ocr_text[:80]}...")
+        print(f"  Sample {i}/{len(OCR_SAMPLES)}")
+        print(f"  Image: {image_name}  (expected: {expected})")
 
         with propagate_attributes(
             tags=["lab-02", "router", FRAMEWORK, "ocr", "barebone"],
             metadata={"pattern": "router"},
         ):
-            result = route_and_handle(ocr_text, expected)
+            result = route_and_handle(image_name, expected)
 
         correct += int(result["correct"])
         label = "CORRECT" if result["correct"] else "WRONG"
         print(f"  Route: {result['route']} (expected {expected}) [{label}]")
         print(f"  Response: {result['response'][:120]}...")
 
-    accuracy = correct / len(SAMPLES) * 100
+    accuracy = correct / len(OCR_SAMPLES) * 100
     print(f"\n{'─' * 60}")
-    print(f"  Routing accuracy: {correct}/{len(SAMPLES)} ({accuracy:.0f}%)")
+    print(f"  Routing accuracy: {correct}/{len(OCR_SAMPLES)} ({accuracy:.0f}%)")
 
     langfuse.flush()
     print(f"\n{'=' * 60}")

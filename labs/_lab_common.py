@@ -72,6 +72,27 @@ def get_pydantic_model():
         return OpenAIChatModel(MODEL, provider=OpenAIProvider())
 
 
+def get_pydantic_model_multimodal():
+    """Return a pydantic-ai model that supports multimodal (image) input.
+
+    For Ollama, uses OpenAIProvider pointed at /v1 instead of OllamaProvider,
+    because OllamaProvider doesn't support the image_url content format.
+    All other providers already support multimodal through OpenAIProvider.
+    """
+    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.providers.openai import OpenAIProvider
+
+    provider = get_provider()
+    if provider == "ollama":
+        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        return OpenAIChatModel(
+            MODEL,
+            provider=OpenAIProvider(base_url=f"{base}/v1", api_key="ollama"),
+        )
+    # All other providers already use OpenAIProvider and support multimodal
+    return get_pydantic_model()
+
+
 def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: float = 0.7):
     """Return a dict suitable for Agent(..., model_settings=...) or run_sync(model_settings=...)."""
     from pydantic_ai import ModelSettings
@@ -125,6 +146,29 @@ def call_llm(
     return content, usage
 
 
+def _messages_for_langfuse(messages: list[dict]) -> list[dict]:
+    """Convert Ollama-native image messages to OpenAI vision format for Langfuse.
+
+    Ollama native API uses ``"images": [base64]`` on messages, but Langfuse only
+    renders media previews for the OpenAI ``image_url`` content-part format.
+    This converts messages for *logging only* — the actual API call still uses
+    the native format.
+    """
+    converted = []
+    for msg in messages:
+        if "images" in msg and msg["images"]:
+            parts = [{"type": "text", "text": msg.get("content", "")}]
+            for img_b64 in msg["images"]:
+                parts.append({
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"},
+                })
+            converted.append({"role": msg["role"], "content": parts})
+        else:
+            converted.append(msg)
+    return converted
+
+
 @observe(as_type="generation")
 def traced_llm_call(
     messages: list[dict],
@@ -134,7 +178,7 @@ def traced_llm_call(
 ) -> str:
     """Langfuse-traced LLM call — logs input, output, model, and token usage."""
     langfuse.update_current_generation(
-        input=messages,
+        input=_messages_for_langfuse(messages),
         model=MODEL,
         metadata={"provider": get_provider()},
     )

@@ -20,6 +20,18 @@ from langfuse import get_client, observe, propagate_attributes
 
 langfuse = get_client()
 
+# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
+
+def _load_prompt(name: str, default: str) -> str:
+    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
+    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
+        try:
+            prompt = langfuse.get_prompt(name)
+            return prompt.prompt
+        except Exception:
+            pass
+    return default
+
 MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -36,28 +48,28 @@ REVIEWS = [
 # ---------------------------------------------------------------------------
 # Inline prompts
 # ---------------------------------------------------------------------------
-SENTIMENT_PROMPT = (
+SENTIMENT_PROMPT = _load_prompt("lab03_analyze_sentiment", (
     "Analyze the sentiment of this product review. Output exactly:\n"
     "Sentiment: positive|negative|mixed\n"
     "Confidence: 0.0-1.0\n"
     "Explanation: one sentence"
-)
+))
 
-FEATURE_PROMPT = (
+FEATURE_PROMPT = _load_prompt("lab03_extract_features", (
     "Extract product features mentioned in this review. List each as:\n"
     "+ feature (positive)\n"
     "- feature (negative)"
-)
+))
 
-RECOMMEND_PROMPT = (
+RECOMMEND_PROMPT = _load_prompt("lab03_recommend_improvements", (
     "Based on this product review, suggest 2-3 specific improvements "
     "the company should make. Be concise."
-)
+))
 
-AGGREGATE_PROMPT = (
+AGGREGATE_PROMPT = _load_prompt("lab03_aggregate_summary", (
     "Combine the analysis results into a structured summary. Format:\n"
     "## Sentiment\n...\n## Features\n...\n## Recommendations\n..."
-)
+))
 
 # ---------------------------------------------------------------------------
 # Inline helpers

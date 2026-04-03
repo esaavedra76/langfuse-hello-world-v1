@@ -1,17 +1,19 @@
 """
 Lab 01 - Pipeline / Prompt Chain — OCR Document Processing (smolagents)
 
-Three-stage OCR document processing pipeline:
-  1. Extract key fields (dates, names, amounts, IDs) from OCR text
-  2. Classify document type (invoice/receipt/letter/form/report)
-  3. Generate a structured data record
+Three-stage multimodal OCR pipeline — sends actual document IMAGES to the LLM:
+  1. Extract key fields (dates, names, amounts, IDs) from document image
+  2. Classify document type (invoice/receipt/letter/form/report) from image
+  3. Generate a structured data record from extracted text
 
 Uses smolagents ToolCallingAgent with Langfuse tracing.
-Pipeline stages are implemented as tools called in sequence by the agent.
+Pipeline stages are implemented as tools; image processing uses traced_llm_call
+with base64-encoded images via the Ollama native API.
 """
 
 import sys
 import os
+import base64
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -21,7 +23,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from smolagents import ToolCallingAgent, tool
-from prompt_loader import load_prompt, load_user_inputs
+from prompt_loader import load_prompt, load_user_inputs, get_synthetic_image_path
 
 OCR_DATA = load_user_inputs("lab01_ocr_pipeline.json")
 OCR_SAMPLES = OCR_DATA["samples"]
@@ -30,35 +32,56 @@ FRAMEWORK = "smolagents"
 
 model = get_smolagents_model()
 
-
-@tool
-def extract_fields(ocr_text: str) -> str:
-    """Extract key fields (dates, names, amounts, IDs) from OCR document text. Call this tool first with the raw OCR text."""
-    content = traced_llm_call([
-        {"role": "system", "content": load_prompt("lab01_ocr_extract_fields.txt")},
-        {"role": "user", "content": ocr_text},
-    ])
-    return content
+EXTRACT_PROMPT = load_prompt("lab01_ocr_extract_fields.txt")
+CLASSIFY_PROMPT = load_prompt("lab01_ocr_classify_doctype.txt")
+GENERATE_PROMPT = load_prompt("lab01_ocr_generate_record.txt")
 
 
-@tool
-def classify_doctype(ocr_text: str) -> str:
-    """Classify the OCR document into one type: invoice, receipt, letter, form, or report. Call this after extract_fields."""
-    content = traced_llm_call([
-        {"role": "system", "content": load_prompt("lab01_ocr_classify_doctype.txt")},
-        {"role": "user", "content": ocr_text},
-    ])
-    return content
+def _load_image_b64(image_name):
+    """Load an image file and return its base64-encoded string."""
+    return base64.b64encode(get_synthetic_image_path(image_name).read_bytes()).decode()
 
 
 @tool
-def generate_record(ocr_text: str, fields: str, doc_type: str) -> str:
-    """Generate a structured data record from OCR text. Call this last after extract_fields and classify_doctype with all previous outputs."""
-    content = traced_llm_call([
-        {"role": "system", "content": load_prompt("lab01_ocr_generate_record.txt")},
-        {"role": "user", "content": f"Document type: {doc_type}\nExtracted fields:\n{fields}\n\nOriginal OCR text:\n{ocr_text}"},
+def extract_fields(image_name: str) -> str:
+    """Extract key fields from a document image.
+
+    Args:
+        image_name: The filename of the document image in synthetic_data/images/.
+    """
+    img_b64 = _load_image_b64(image_name)
+    return traced_llm_call([
+        {"role": "system", "content": EXTRACT_PROMPT},
+        {"role": "user", "content": "Extract key fields from this document.", "images": [img_b64]},
     ])
-    return content
+
+
+@tool
+def classify_doctype(image_name: str) -> str:
+    """Classify a document image into one type: invoice, receipt, letter, form, or report.
+
+    Args:
+        image_name: The filename of the document image in synthetic_data/images/.
+    """
+    img_b64 = _load_image_b64(image_name)
+    return traced_llm_call([
+        {"role": "system", "content": CLASSIFY_PROMPT},
+        {"role": "user", "content": "Classify this document image.", "images": [img_b64]},
+    ])
+
+
+@tool
+def generate_record(fields: str, doc_type: str) -> str:
+    """Generate a structured data record from extracted fields and document type.
+
+    Args:
+        fields: The extracted fields text from extract_fields.
+        doc_type: The document type from classify_doctype.
+    """
+    return traced_llm_call([
+        {"role": "system", "content": GENERATE_PROMPT},
+        {"role": "user", "content": f"Document type: {doc_type}\nExtracted fields:\n{fields}"},
+    ])
 
 
 agent = ToolCallingAgent(
@@ -70,18 +93,19 @@ agent = ToolCallingAgent(
 
 @observe(name="pipeline-chain")
 def run_pipeline(sample: dict) -> str:
-    ocr_text = sample["ocr_text"]
+    image_name = sample["image"]
     langfuse.update_current_span(
-        input=ocr_text,
+        input={"image": image_name},
         metadata={"pattern": "pipeline-chain", "framework": FRAMEWORK, "use_case": "ocr"},
     )
 
     with Timer("pipeline"):
         result = agent.run(
-            f"Process this OCR document through the pipeline: "
-            f"first call extract_fields, then classify_doctype, then generate_record. "
-            f"Pass the original OCR text and each previous output to the next tool. "
-            f"OCR text: {ocr_text}"
+            f"Process this document image through the pipeline: "
+            f"first call extract_fields with image_name='{image_name}', "
+            f"then classify_doctype with image_name='{image_name}', "
+            f"then generate_record with the extracted fields and classification. "
+            f"Return the final structured record."
         )
 
     result_str = str(result)
@@ -113,12 +137,12 @@ def run_pipeline(sample: dict) -> str:
 
 
 if __name__ == "__main__":
-    print_header(1, "Pipeline / Prompt Chain — OCR", FRAMEWORK)
+    print_header(1, "Pipeline / Prompt Chain — OCR (Multimodal)", FRAMEWORK)
 
     for i, sample in enumerate(OCR_SAMPLES, 1):
         print(f"\n{'─' * 60}")
         print(f"  Sample {i}/{len(OCR_SAMPLES)} ({sample['source_type']})")
-        print(f"  OCR text: {sample['ocr_text'][:80]}...")
+        print(f"  Image: {sample['image']}")
 
         with propagate_attributes(
             tags=["lab-01", "pipeline", FRAMEWORK, "ocr"],
