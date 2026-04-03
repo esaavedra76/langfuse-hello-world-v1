@@ -1,0 +1,153 @@
+"""
+Lab 04 - Evaluator-Optimizer Loop (Pydantic AI) [BAREBONE]
+
+Technical Q&A refinement: generate an answer, evaluate its quality,
+and iteratively refine until the quality threshold is met (max 3 iterations).
+  1. Generator  - produces an answer to a technical question
+  2. Evaluator  - scores accuracy, completeness, clarity (0-1 each)
+  3. Optimizer  - rewrites the answer incorporating evaluator feedback
+
+Self-contained script -- no imports from shared project modules.
+Uses Pydantic AI Agents with Langfuse tracing.
+"""
+
+import os, sys, time
+sys.stdout.reconfigure(encoding="utf-8")
+from dotenv import load_dotenv
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+
+from langfuse import get_client, observe, propagate_attributes
+langfuse = get_client()
+MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
+OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
+from pydantic_ai import Agent, ModelSettings
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.ollama import OllamaProvider
+
+# -- Test data -----------------------------------------------------------------
+
+QUESTIONS = [
+    "Explain the difference between REST and GraphQL APIs. When should you use each?",
+    "What is a database index and how does it improve query performance?",
+    "How does garbage collection work in Python?",
+]
+MAX_ITERATIONS = 3
+QUALITY_THRESHOLD = 0.7
+
+# -- Inline prompts ------------------------------------------------------------
+
+GENERATOR_PROMPT = "You are a technical expert. Provide clear, accurate, comprehensive answers to technical questions. Include examples where helpful."
+EVALUATOR_PROMPT = "You evaluate technical answers. Score each dimension 0.0-1.0. Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\nOverall: X.X\nFeedback: one line of specific improvement suggestions"
+OPTIMIZER_PROMPT = "You improve technical answers based on evaluator feedback. Rewrite the answer to address the specific feedback while keeping what was good."
+
+# -- Framework setup -----------------------------------------------------------
+
+FRAMEWORK = "pydantic-ai"
+
+model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+settings = ModelSettings(max_tokens=2048, temperature=0.7)
+
+generator_agent = Agent(model, system_prompt=GENERATOR_PROMPT)
+evaluator_agent = Agent(model, system_prompt=EVALUATOR_PROMPT)
+optimizer_agent = Agent(model, system_prompt=OPTIMIZER_PROMPT)
+
+# -- Helpers -------------------------------------------------------------------
+
+
+def score_trace(name, value, *, data_type="NUMERIC", comment=None):
+    kwargs = dict(trace_id=langfuse.get_current_trace_id(), name=name, value=value, data_type=data_type)
+    if comment:
+        kwargs["comment"] = comment
+    langfuse.create_score(**kwargs)
+
+
+def _parse_overall(eval_text):
+    for line in eval_text.split("\n"):
+        if "overall" in line.lower():
+            try: return float(line.split(":")[-1].strip())
+            except ValueError: pass
+    return 0.5
+
+
+# -- Evaluator-Optimizer Loop --------------------------------------------------
+
+
+@observe(name="eval-opt-loop")
+def refine_answer(question: str) -> dict:
+    langfuse.update_current_span(
+        input=question,
+        metadata={
+            "pattern": "evaluator-optimizer",
+            "framework": FRAMEWORK,
+            "max_iterations": MAX_ITERATIONS,
+        },
+    )
+
+    # Initial generation
+    answer = generator_agent.run_sync(question, model_settings=settings).output
+    overall = 0.0
+
+    for i in range(MAX_ITERATIONS):
+        # Evaluate
+        eval_prompt = f"Question: {question}\n\nAnswer: {answer}"
+        eval_result = evaluator_agent.run_sync(eval_prompt, model_settings=settings).output
+        overall = _parse_overall(eval_result)
+
+        score_trace(
+            f"iteration-{i}-quality", overall,
+            comment=f"Iteration {i} evaluation",
+        )
+        print(f"    Iteration {i}: score={overall:.2f}")
+
+        if overall >= QUALITY_THRESHOLD:
+            langfuse.update_current_span(
+                output=answer,
+                metadata={"iterations": i + 1, "final_score": overall, "converged": True},
+            )
+            return {"answer": answer, "score": overall, "iterations": i + 1, "converged": True}
+
+        # Optimize
+        opt_prompt = (
+            f"Question: {question}\n"
+            f"Current answer: {answer}\n"
+            f"Feedback: {eval_result}"
+        )
+        answer = optimizer_agent.run_sync(opt_prompt, model_settings=settings).output
+
+    score_trace("final-quality", overall)
+    langfuse.update_current_span(
+        output=answer,
+        metadata={"iterations": MAX_ITERATIONS, "final_score": overall, "converged": False},
+    )
+    return {"answer": answer, "score": overall, "iterations": MAX_ITERATIONS, "converged": False}
+
+
+# -- Main ----------------------------------------------------------------------
+
+if __name__ == "__main__":
+    print("=" * 70)
+    print(f"  Lab 04: Evaluator-Optimizer Loop (Barebone)")
+    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
+    print("=" * 70)
+
+    for i, question in enumerate(QUESTIONS, 1):
+        print(f"\n{'---' * 20}")
+        print(f"  Question {i}/{len(QUESTIONS)}")
+        print(f"  Input: {question[:80]}...")
+
+        with propagate_attributes(tags=["lab-04", "evaluator-optimizer", FRAMEWORK, "barebone"]):
+            t0 = time.perf_counter()
+            result = refine_answer(question)
+            elapsed = time.perf_counter() - t0
+
+        status = "CONVERGED" if result["converged"] else "MAX ITERATIONS"
+        print(f"  Result: score={result['score']:.2f}, "
+              f"iterations={result['iterations']}, [{status}] ({elapsed:.2f}s)")
+        display = result["answer"][:300] + ("..." if len(result["answer"]) > 300 else "")
+        print(f"\n  [Answer] {display}")
+
+    langfuse.flush()
+    print("\n" + "=" * 70)
+    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print("=" * 70)

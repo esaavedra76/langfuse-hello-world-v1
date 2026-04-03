@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh2" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2p" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+    <linearGradient id="gLG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#9333EA"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="430" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">LangGraph — Architecture Overview</text>
+  <text x="430" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Graph-based orchestration with stateful nodes, conditional edges, and cyclic flows</text>
+
+  <!-- ── State Definition ── -->
+  <rect x="30" y="75" width="180" height="130" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="120" y="97" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">TypedDict State</text>
+  <line x1="50" y1="106" x2="190" y2="106" stroke="#DDD6FE" stroke-width="1"/>
+  <text x="60" y="125" font-size="10" fill="#374151" font-family="monospace">query: str</text>
+  <text x="60" y="143" font-size="10" fill="#374151" font-family="monospace">answer: str</text>
+  <text x="60" y="161" font-size="10" fill="#374151" font-family="monospace">score: float</text>
+  <text x="60" y="179" font-size="10" fill="#374151" font-family="monospace">iteration: int</text>
+
+  <!-- Arrow: State → Graph -->
+  <path d="M210,140 L260,140" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+
+  <!-- ── StateGraph (main area) ── -->
+  <rect x="270" y="68" width="400" height="280" rx="16" fill="#FAFAFE" stroke="#7C3AED" stroke-width="2" filter="url(#sh2)"/>
+  <text x="470" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">StateGraph</text>
+
+  <!-- START node -->
+  <circle cx="340" cy="130" r="18" fill="#16A34A" filter="url(#sh2)"/>
+  <text x="340" y="135" text-anchor="middle" font-size="10" font-weight="700" fill="white">START</text>
+
+  <!-- Node A -->
+  <rect x="400" y="112" width="110" height="36" rx="8" fill="url(#gLG)" filter="url(#sh2)"/>
+  <text x="455" y="135" text-anchor="middle" font-size="11" font-weight="600" fill="white">node_a(state)</text>
+
+  <!-- Node B -->
+  <rect x="310" y="190" width="110" height="36" rx="8" fill="url(#gLG)" filter="url(#sh2)"/>
+  <text x="365" y="213" text-anchor="middle" font-size="11" font-weight="600" fill="white">node_b(state)</text>
+
+  <!-- Node C -->
+  <rect x="490" y="190" width="110" height="36" rx="8" fill="url(#gLG)" filter="url(#sh2)"/>
+  <text x="545" y="213" text-anchor="middle" font-size="11" font-weight="600" fill="white">node_c(state)</text>
+
+  <!-- Conditional diamond -->
+  <polygon points="455,260 485,280 455,300 425,280" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="455" y="284" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">cond?</text>
+
+  <!-- END node -->
+  <circle cx="560" cy="320" r="18" fill="#DC2626" filter="url(#sh2)"/>
+  <text x="560" y="325" text-anchor="middle" font-size="10" font-weight="700" fill="white">END</text>
+
+  <!-- Edges: START → A -->
+  <path d="M358,130 L398,130" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+
+  <!-- Edges: A → B (conditional) -->
+  <path d="M430,148 L365,188" stroke="#D97706" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)" fill="none"/>
+  <text x="380" y="165" font-size="8" fill="#D97706">"path_b"</text>
+
+  <!-- Edges: A → C (conditional) -->
+  <path d="M480,148 L545,188" stroke="#D97706" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)" fill="none"/>
+  <text x="520" y="165" font-size="8" fill="#D97706">"path_c"</text>
+
+  <!-- Edges: B → cond -->
+  <path d="M365,226 L440,265" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+
+  <!-- Edges: C → cond -->
+  <path d="M545,226 L470,265" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+
+  <!-- Cyclic edge: cond → A (loop back) -->
+  <path d="M425,280 L290,280 L290,130 L310,130 L340,130 L398,130" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="6,3" fill="none" marker-end="url(#arr2p)"/>
+  <text x="285" y="210" font-size="8" fill="#7C3AED" transform="rotate(-90,285,210)">cyclic edge</text>
+
+  <!-- Edges: cond → END -->
+  <path d="M485,280 L542,315" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+  <text x="525" y="295" font-size="8" fill="#16A34A">"done"</text>
+
+  <!-- ── Compile & Invoke ── -->
+  <rect x="700" y="75" width="140" height="120" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="770" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Compile & Run</text>
+  <line x1="715" y1="108" x2="825" y2="108" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="770" y="130" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">graph.compile()</text>
+  <text x="770" y="150" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">app.invoke(</text>
+  <text x="770" y="166" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">  {state}</text>
+  <text x="770" y="182" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">)</text>
+
+  <!-- Arrow: Graph → Compile -->
+  <path d="M670,140 L698,140" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)" fill="none"/>
+
+  <!-- ── Observability note ── -->
+  <rect x="700" y="220" width="140" height="90" rx="12" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#sh2)"/>
+  <text x="770" y="245" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Langfuse</text>
+  <text x="770" y="263" text-anchor="middle" font-size="9" fill="#374151">Manual tracing via</text>
+  <text x="770" y="278" text-anchor="middle" font-size="9" fill="#374151">traced_llm_call()</text>
+  <text x="770" y="293" text-anchor="middle" font-size="9" fill="#374151">@observe decorator</text>
+
+  <!-- Legend -->
+  <rect x="30" y="380" width="800" height="85" rx="10" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="430" y="402" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">Key Concepts</text>
+
+  <rect x="50" y="415" width="14" height="14" rx="3" fill="url(#gLG)"/>
+  <text x="72" y="427" font-size="9" fill="#374151">Node = Python function(state) → partial state update</text>
+
+  <line x1="230" y1="422" x2="270" y2="422" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr2)"/>
+  <text x="278" y="427" font-size="9" fill="#374151">Edge = always-taken transition</text>
+
+  <line x1="440" y1="422" x2="480" y2="422" stroke="#D97706" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+  <text x="488" y="427" font-size="9" fill="#374151">Conditional edge = function picks next node</text>
+
+  <line x1="690" y1="422" x2="730" y2="422" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="6,3" marker-end="url(#arr2p)"/>
+  <text x="738" y="427" font-size="9" fill="#374151">Cyclic edge (loops)</text>
+
+  <polygon points="65,450 78,458 65,466 52,458" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="88" y="462" font-size="9" fill="#374151">Conditional router</text>
+
+  <circle cx="230" cy="458" r="8" fill="#16A34A"/>
+  <text x="245" y="462" font-size="9" fill="#374151">START</text>
+
+  <circle cx="310" cy="458" r="8" fill="#DC2626"/>
+  <text x="325" y="462" font-size="9" fill="#374151">END</text>
+
+  <text x="430" y="462" font-size="9" font-weight="600" fill="#5B21B6">Supports cyclic graphs → evaluate-optimize, ReAct, plan-execute patterns</text>
+</svg>

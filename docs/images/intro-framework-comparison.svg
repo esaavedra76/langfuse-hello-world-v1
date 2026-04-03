@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh4" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Framework Comparison — Pydantic AI vs LangGraph vs smolagents</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Side-by-side evaluation across key dimensions</text>
+
+  <!-- Column Headers -->
+  <rect x="30" y="65" width="170" height="36" rx="6" fill="#F3F4F6"/>
+  <text x="115" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">Dimension</text>
+
+  <rect x="210" y="65" width="230" height="36" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="325" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Pydantic AI</text>
+
+  <rect x="450" y="65" width="230" height="36" rx="6" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="565" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">LangGraph</text>
+
+  <rect x="690" y="65" width="240" height="36" rx="6" fill="#DCFCE7" stroke="#059669" stroke-width="1"/>
+  <text x="810" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">smolagents</text>
+
+  <!-- Row data -->
+  <!-- Row 1: Creator -->
+  <rect x="30" y="108" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="131" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Creator</text>
+  <rect x="210" y="108" width="230" height="36" rx="0" fill="white"/>
+  <text x="325" y="131" text-anchor="middle" font-size="10" fill="#374151">Pydantic (Samuel Colvin)</text>
+  <rect x="450" y="108" width="230" height="36" rx="0" fill="white"/>
+  <text x="565" y="131" text-anchor="middle" font-size="10" fill="#374151">LangChain</text>
+  <rect x="690" y="108" width="240" height="36" rx="0" fill="white"/>
+  <text x="810" y="131" text-anchor="middle" font-size="10" fill="#374151">Hugging Face</text>
+
+  <!-- Row 2: Philosophy -->
+  <rect x="30" y="148" width="170" height="44" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="175" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Philosophy</text>
+  <rect x="210" y="148" width="230" height="44" rx="0" fill="#F9FAFB"/>
+  <text x="325" y="168" text-anchor="middle" font-size="9" fill="#374151">Type-safe, validated,</text>
+  <text x="325" y="182" text-anchor="middle" font-size="9" fill="#374151">transparent agent loop</text>
+  <rect x="450" y="148" width="230" height="44" rx="0" fill="#F9FAFB"/>
+  <text x="565" y="168" text-anchor="middle" font-size="9" fill="#374151">Graph-based, stateful,</text>
+  <text x="565" y="182" text-anchor="middle" font-size="9" fill="#374151">explicit flow control</text>
+  <rect x="690" y="148" width="240" height="44" rx="0" fill="#F9FAFB"/>
+  <text x="810" y="168" text-anchor="middle" font-size="9" fill="#374151">Minimal, educational,</text>
+  <text x="810" y="182" text-anchor="middle" font-size="9" fill="#374151">agent-native ReAct</text>
+
+  <!-- Row 3: Core Abstraction -->
+  <rect x="30" y="196" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="219" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Core Abstraction</text>
+  <rect x="210" y="196" width="230" height="36" rx="0" fill="white"/>
+  <text x="325" y="219" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">Agent + result_type</text>
+  <rect x="450" y="196" width="230" height="36" rx="0" fill="white"/>
+  <text x="565" y="219" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">StateGraph + nodes</text>
+  <rect x="690" y="196" width="240" height="36" rx="0" fill="white"/>
+  <text x="810" y="219" text-anchor="middle" font-size="10" fill="#374151" font-family="monospace">ToolCallingAgent</text>
+
+  <!-- Row 4: Learning Curve -->
+  <rect x="30" y="236" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="259" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Learning Curve</text>
+  <rect x="210" y="236" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="250" y="248" width="80" height="14" rx="4" fill="#D1FAE5"/>
+  <text x="290" y="259" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">Low</text>
+  <rect x="450" y="236" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="490" y="248" width="80" height="14" rx="4" fill="#FEF3C7"/>
+  <text x="530" y="259" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">Medium-High</text>
+  <rect x="690" y="236" width="240" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="730" y="248" width="80" height="14" rx="4" fill="#D1FAE5"/>
+  <text x="770" y="259" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">Very Low</text>
+
+  <!-- Row 5: Cyclic Flows -->
+  <rect x="30" y="276" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="299" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Cyclic Flows</text>
+  <rect x="210" y="276" width="230" height="36" rx="0" fill="white"/>
+  <text x="325" y="299" text-anchor="middle" font-size="10" fill="#374151">Manual (while loops)</text>
+  <rect x="450" y="276" width="230" height="36" rx="0" fill="white"/>
+  <rect x="490" y="286" width="100" height="16" rx="4" fill="#7C3AED"/>
+  <text x="540" y="298" text-anchor="middle" font-size="9" font-weight="600" fill="white">Native support</text>
+  <rect x="690" y="276" width="240" height="36" rx="0" fill="white"/>
+  <text x="810" y="299" text-anchor="middle" font-size="10" fill="#374151">Built-in (ReAct loop)</text>
+
+  <!-- Row 6: Langfuse Integration -->
+  <rect x="30" y="316" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="339" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Langfuse Tracing</text>
+  <rect x="210" y="316" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="250" y="326" width="80" height="16" rx="4" fill="#059669"/>
+  <text x="290" y="338" text-anchor="middle" font-size="9" font-weight="600" fill="white">Auto (OTEL)</text>
+  <rect x="450" y="316" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="490" y="326" width="100" height="16" rx="4" fill="#D97706"/>
+  <text x="540" y="338" text-anchor="middle" font-size="9" font-weight="600" fill="white">Manual (@observe)</text>
+  <rect x="690" y="316" width="240" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="730" y="326" width="80" height="16" rx="4" fill="#059669"/>
+  <text x="770" y="338" text-anchor="middle" font-size="9" font-weight="600" fill="white">Auto (OTEL)</text>
+
+  <!-- Row 7: Best Patterns -->
+  <rect x="30" y="356" width="170" height="50" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="386" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Best Patterns</text>
+  <rect x="210" y="356" width="230" height="50" rx="0" fill="white"/>
+  <text x="325" y="376" text-anchor="middle" font-size="9" fill="#374151">Pipeline, Router, Tool-Use,</text>
+  <text x="325" y="392" text-anchor="middle" font-size="9" fill="#374151">Parallelization, Eval-Opt</text>
+  <rect x="450" y="356" width="230" height="50" rx="0" fill="white"/>
+  <text x="565" y="376" text-anchor="middle" font-size="9" fill="#374151">ReAct, Planning, Multi-Agent,</text>
+  <text x="565" y="392" text-anchor="middle" font-size="9" fill="#374151">Eval-Opt, any cyclic pattern</text>
+  <rect x="690" y="356" width="240" height="50" rx="0" fill="white"/>
+  <text x="810" y="376" text-anchor="middle" font-size="9" fill="#374151">ReAct (native), Tool-Use,</text>
+  <text x="810" y="392" text-anchor="middle" font-size="9" fill="#374151">Planning, educational demos</text>
+
+  <!-- Row 8: Code Size -->
+  <rect x="30" y="410" width="170" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="115" y="433" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Codebase Size</text>
+  <rect x="210" y="410" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="325" y="433" text-anchor="middle" font-size="10" fill="#374151">Medium</text>
+  <rect x="450" y="410" width="230" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="565" y="433" text-anchor="middle" font-size="10" fill="#374151">Large (langchain-core dep)</text>
+  <rect x="690" y="410" width="240" height="36" rx="0" fill="#F9FAFB"/>
+  <rect x="730" y="422" width="100" height="16" rx="4" fill="#059669"/>
+  <text x="780" y="434" text-anchor="middle" font-size="9" font-weight="600" fill="white">~1,000 lines</text>
+
+  <!-- Summary badges -->
+  <rect x="210" y="460" width="230" height="30" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="325" y="480" text-anchor="middle" font-size="10" font-weight="700" fill="#1E40AF">PRIMARY — Production-ready</text>
+
+  <rect x="450" y="460" width="230" height="30" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="565" y="480" text-anchor="middle" font-size="10" font-weight="700" fill="#5B21B6">SECONDARY — Complex flows</text>
+
+  <rect x="690" y="460" width="240" height="30" rx="8" fill="#F0FDF4" stroke="#059669" stroke-width="1.5"/>
+  <text x="810" y="480" text-anchor="middle" font-size="10" font-weight="700" fill="#065F46">SUPPLEMENTARY — Learning</text>
+
+  <!-- Footer -->
+  <text x="480" y="520" text-anchor="middle" font-size="9" fill="#9CA3AF">All three frameworks integrate with Langfuse for observability — 7 labs × 3 implementations = 21 runnable examples</text>
+</svg>
