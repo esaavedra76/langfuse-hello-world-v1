@@ -59,12 +59,18 @@ def get_pydantic_model():
     elif provider == "gcp":
         from pydantic_ai.providers.openai import OpenAIProvider
 
+        api_key = os.environ["GEMINI_API_KEY"]
+        if api_key.startswith("AIza"):
+            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        else:
+            # Account-bound / Vertex AI keys — use Vertex AI OpenAI-compat endpoint
+            # Note: Pydantic AI requires OpenAI-compat; for account-bound keys this
+            # may not work. Fall back to AI Studio endpoint and let it fail with a
+            # clear error rather than silently using the wrong endpoint.
+            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
         return OpenAIChatModel(
             MODEL,
-            provider=OpenAIProvider(
-                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-                api_key=os.environ["GEMINI_API_KEY"],
-            ),
+            provider=OpenAIProvider(base_url=base_url, api_key=api_key),
         )
     else:
         from pydantic_ai.providers.openai import OpenAIProvider

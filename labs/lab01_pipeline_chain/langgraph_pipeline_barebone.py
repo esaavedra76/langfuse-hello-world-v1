@@ -30,7 +30,9 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-MODEL = os.getenv("LLM_MODEL", "gemma4:e2b")
+_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
+_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
+MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 import requests
@@ -57,6 +59,32 @@ FRAMEWORK = "langgraph"
 
 
 def call_llm(messages, max_tokens=2048, temperature=0.7):
+    """Call the LLM — auto-detects provider from LLM_PROVIDER."""
+    if _PROVIDER == "gcp":
+        api_key = os.environ["GEMINI_API_KEY"]
+        contents, sys_parts = [], []
+        for msg in messages:
+            if msg["role"] == "system":
+                sys_parts.append({"text": msg["content"] if isinstance(msg["content"], str) else str(msg["content"])})
+                continue
+            parts = []
+            c = msg.get("content", "")
+            if isinstance(c, str):
+                parts.append({"text": c})
+            for img in msg.get("images", []):
+                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img}})
+            if parts:
+                contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
+        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
+        if sys_parts:
+            body["systemInstruction"] = {"parts": sys_parts}
+        resp = requests.post(
+            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{MODEL}:generateContent?key={api_key}",
+            json=body, headers={"Content-Type": "application/json"}, timeout=300,
+        )
+        resp.raise_for_status()
+        return "".join(p.get("text", "") for p in resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", []))
+    # Default: Ollama native API
     resp = requests.post(f"{OLLAMA_BASE}/api/chat", json={
         "model": MODEL, "messages": messages, "think": False, "stream": False,
         "options": {"num_predict": max_tokens, "temperature": temperature},

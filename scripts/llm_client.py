@@ -74,23 +74,140 @@ def _create_azure_client():
 
 
 # ---------------------------------------------------------------------------
-# Provider: Google Gemini (OpenAI-compatible endpoint)
+# Provider: Google Gemini (Vertex AI)
 # ---------------------------------------------------------------------------
 
 def _create_gcp_client():
-    """Return an OpenAI client pointing at the Gemini OpenAI-compatible API.
+    """Return a Gemini client using the Vertex AI REST API.
+
+    Supports two authentication methods:
+
+      1. **API key** (``GEMINI_API_KEY``) — works with account-bound keys and
+         AI Studio keys via ``aiplatform.googleapis.com``.
+      2. **OpenAI-compatible** — if the key starts with ``AIza`` (AI Studio),
+         uses ``generativelanguage.googleapis.com/v1beta/openai/`` which is
+         simpler and supports the OpenAI SDK natively.
 
     Required env vars:
       GEMINI_API_KEY — API key from Google AI Studio or GCP console
     """
-    from openai import OpenAI
-
     api_key = os.environ["GEMINI_API_KEY"]
 
-    return OpenAI(
-        api_key=api_key,
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-    )
+    # AI Studio keys (AIza...) work with the OpenAI-compatible endpoint
+    if api_key.startswith("AIza"):
+        from openai import OpenAI
+        return OpenAI(
+            api_key=api_key,
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        )
+
+    # Account-bound / GCP keys: use Vertex AI native REST API with a wrapper
+    return VertexGeminiClient(api_key)
+
+
+class VertexGeminiClient:
+    """OpenAI-SDK-compatible wrapper around the Vertex AI Gemini REST API.
+
+    Uses ``aiplatform.googleapis.com`` with ``?key=`` authentication, which
+    works with account-bound API keys restricted to the Vertex AI API.
+    """
+
+    VERTEX_URL = "https://aiplatform.googleapis.com/v1/publishers/google/models"
+
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+        self.chat = self
+        self.completions = self
+
+    def create(
+        self,
+        *,
+        model: str,
+        messages: list[dict],
+        max_tokens: int = 1024,
+        temperature: float = 0.7,
+        **kwargs,
+    ):
+        """Call Vertex AI Gemini and return an OpenAI-shaped response."""
+        import requests as _requests
+        from ollama_client import Usage, Message, Choice, ChatCompletion
+
+        # Convert OpenAI messages to Gemini contents format
+        system_parts = []
+        contents = []
+        for msg in messages:
+            role = msg["role"]
+            if role == "system":
+                text = msg["content"] if isinstance(msg["content"], str) else str(msg["content"])
+                system_parts.append({"text": text})
+                continue
+
+            gemini_role = "model" if role == "assistant" else "user"
+            parts = []
+
+            content = msg.get("content", "")
+            if isinstance(content, str):
+                parts.append({"text": content})
+            elif isinstance(content, list):
+                # OpenAI multimodal content parts
+                for part in content:
+                    if part.get("type") == "text":
+                        parts.append({"text": part["text"]})
+                    elif part.get("type") == "image_url":
+                        url = part["image_url"]["url"]
+                        if url.startswith("data:"):
+                            # data:image/jpeg;base64,... → inline_data
+                            meta, b64 = url.split(",", 1)
+                            mime = meta.split(":")[1].split(";")[0]
+                            parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+
+            # Ollama-native images field
+            if "images" in msg:
+                for img_b64 in msg["images"]:
+                    parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img_b64}})
+
+            if parts:
+                contents.append({"role": gemini_role, "parts": parts})
+
+        body: dict = {
+            "contents": contents,
+            "generationConfig": {
+                "maxOutputTokens": max_tokens,
+                "temperature": temperature,
+            },
+        }
+        if system_parts:
+            body["systemInstruction"] = {"parts": system_parts}
+
+        url = f"{self.VERTEX_URL}/{model}:generateContent?key={self.api_key}"
+        resp = _requests.post(url, json=body, headers={"Content-Type": "application/json"}, timeout=300)
+        resp.raise_for_status()
+        data = resp.json()
+
+        # Extract response
+        candidate = data.get("candidates", [{}])[0]
+        text = ""
+        for part in candidate.get("content", {}).get("parts", []):
+            text += part.get("text", "")
+
+        usage_meta = data.get("usageMetadata", {})
+        prompt_tokens = usage_meta.get("promptTokenCount", 0)
+        completion_tokens = usage_meta.get("candidatesTokenCount", 0)
+
+        return ChatCompletion(
+            model=model,
+            choices=[
+                Choice(
+                    message=Message(role="assistant", content=text),
+                    finish_reason="stop" if candidate.get("finishReason") == "STOP" else "length",
+                )
+            ],
+            usage=Usage(
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=prompt_tokens + completion_tokens,
+            ),
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -219,21 +336,36 @@ def get_provider() -> str:
     return os.getenv("LLM_PROVIDER", "ollama").lower()
 
 
+_PROVIDER_MODEL_VARS = {
+    "ollama": "OLLAMA_MODEL",
+    "azure":  "AZURE_MODEL",
+    "gcp":    "GEMINI_MODEL",
+    "aws":    "BEDROCK_MODEL",
+}
+
+
 def get_model() -> str:
-    """Return the model name to use.
+    """Return the model name to use for the active provider.
 
     Resolution order:
-      1. LLM_MODEL env var (single source of truth for all providers)
-      2. OLLAMA_MODEL env var (legacy fallback for ollama provider only)
+      1. Provider-specific env var (OLLAMA_MODEL, GEMINI_MODEL, AZURE_MODEL,
+         BEDROCK_MODEL) — avoids collisions when multiple providers are
+         configured in the same .env
+      2. LLM_MODEL env var — global override, useful for quick switching
       3. Built-in default for the active provider
     """
+    provider = get_provider()
+    # 1. Provider-specific var (highest priority — no collisions)
+    pvar = _PROVIDER_MODEL_VARS.get(provider)
+    if pvar:
+        val = os.getenv(pvar)
+        if val:
+            return val
+    # 2. Global override
     env_model = os.getenv("LLM_MODEL")
     if env_model:
         return env_model
-    # Legacy fallback: OLLAMA_MODEL still works for ollama provider
-    provider = get_provider()
-    if provider == "ollama":
-        return os.getenv("OLLAMA_MODEL", _DEFAULT_MODELS["ollama"])
+    # 3. Built-in default
     return _DEFAULT_MODELS.get(provider, "gpt-4o")
 
 

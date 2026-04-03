@@ -172,7 +172,13 @@
       "Bash(sed:*)",
       "Bash(.venv/Scripts/python scripts/add_langfuse_prompts_to_barebone.py)",
       "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py)",
-      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py)"
+      "Bash(.venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py)",
+      "Bash(gcloud auth:*)",
+      "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py)",
+      "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab02_router/langgraph_router_ocr.py)",
+      "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py)",
+      "Bash(timeout 300 bash -c 'LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py 2>&1')",
+      "Bash(.venv/Scripts/python)"
     ]
   }
 }
