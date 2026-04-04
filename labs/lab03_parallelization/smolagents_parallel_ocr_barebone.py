@@ -138,6 +138,19 @@ def call_llm(messages: list[dict], *, images: list[str] | None = None,
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, images=None, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages, images=images)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
@@ -165,7 +178,7 @@ def extract_entities(image_name: str) -> str:
         image_name: The filename of the document image.
     """
     image_b64 = _load_image_b64(image_name)
-    return call_llm(
+    return traced_llm_call(
         [
             {"role": "system", "content": ENTITIES_PROMPT},
             {"role": "user", "content": "Extract all named entities from this document image."},
@@ -182,7 +195,7 @@ def extract_key_value_pairs(image_name: str) -> str:
         image_name: The filename of the document image.
     """
     image_b64 = _load_image_b64(image_name)
-    return call_llm(
+    return traced_llm_call(
         [
             {"role": "system", "content": KVPAIRS_PROMPT},
             {"role": "user", "content": "Extract all key-value pairs from this document image."},
@@ -199,7 +212,7 @@ def detect_anomalies(image_name: str) -> str:
         image_name: The filename of the document image.
     """
     image_b64 = _load_image_b64(image_name)
-    return call_llm(
+    return traced_llm_call(
         [
             {"role": "system", "content": ANOMALIES_PROMPT},
             {"role": "user", "content": "Analyze this document image for anomalies."},

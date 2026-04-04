@@ -109,11 +109,11 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
 
 @observe(as_type="generation")
 def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
-    """Langfuse-traced LLM call."""
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
     langfuse.update_current_generation(
         input=messages,
         model=MODEL,
-        metadata={"provider": "ollama"},
+        metadata={"provider": _PROVIDER},
     )
     content = call_llm(messages, max_tokens, temperature)
     langfuse.update_current_generation(output=content)
@@ -141,7 +141,7 @@ def research_topic(topic: str) -> str:
 
 def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
     """Compare two items on a specific dimension using LLM."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": _load_prompt("lab07_compare", "Compare these two technologies on '{dimension}'. Be concise (2-3 sentences).").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
@@ -152,7 +152,7 @@ WRITE_SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, struc
 
 def write_summary(topic: str, research_notes: str) -> str:
     """Write a structured summary from research notes using LLM."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": WRITE_SUMMARY_PROMPT},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])

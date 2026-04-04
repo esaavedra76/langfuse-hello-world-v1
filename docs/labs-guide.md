@@ -942,7 +942,7 @@ For comprehensive coverage of each framework's API, Langfuse configuration, and 
 
 ### Presentations
 
-Visual slide decks covering architecture patterns, framework deep dives, and Langfuse evaluation (generated via `create_*_pptx.py` scripts):
+Visual slide decks covering architecture patterns, framework deep dives, and Langfuse evaluation (generated via scripts in `pptx_scripts/`):
 
 - **`langfuse-frameworks-intro.pptx`** (45 slides) — Deep dive into Pydantic AI, LangGraph, and smolagents: classes, decorators, types, providers, architecture patterns, plus Langfuse as an evaluation framework (scores, datasets, LLM-as-Judge, prompt management, cost tracking)
 - **`langfuse-architectures-theory.pptx`** (37 slides) — 15 agentic architecture patterns with full-slide diagrams, strengths/weaknesses, and a decision guide

@@ -144,6 +144,19 @@ def call_llm_with_image(messages: list[dict], *, images: list[str] | None = None
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call_with_image(messages, *, images=None, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call (with image) -- logs input, output, model."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm_with_image(messages, images=images)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def call_llm_text(messages: list[dict], *, model: str = MODEL) -> str:
     """Raw Ollama /api/chat call — text only."""
     if _PROVIDER == "gcp":
@@ -190,6 +203,19 @@ def call_llm_text(messages: list[dict], *, model: str = MODEL) -> str:
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call_text(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call (text only) -- logs input, output, model."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm_text(messages)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
@@ -214,7 +240,7 @@ class AnalysisState(TypedDict):
 
 @observe(name="extract-entities")
 def entities_node(state: AnalysisState) -> dict:
-    content = call_llm_with_image(
+    content = traced_llm_call_with_image(
         [
             {"role": "system", "content": ENTITIES_PROMPT},
             {"role": "user", "content": "Extract all named entities from this document image."},
@@ -227,7 +253,7 @@ def entities_node(state: AnalysisState) -> dict:
 
 @observe(name="extract-kvpairs")
 def fields_node(state: AnalysisState) -> dict:
-    content = call_llm_with_image(
+    content = traced_llm_call_with_image(
         [
             {"role": "system", "content": KVPAIRS_PROMPT},
             {"role": "user", "content": "Extract all key-value pairs from this document image."},
@@ -240,7 +266,7 @@ def fields_node(state: AnalysisState) -> dict:
 
 @observe(name="detect-anomalies")
 def anomalies_node(state: AnalysisState) -> dict:
-    content = call_llm_with_image(
+    content = traced_llm_call_with_image(
         [
             {"role": "system", "content": ANOMALIES_PROMPT},
             {"role": "user", "content": "Analyze this document image for anomalies."},
@@ -258,7 +284,7 @@ def aggregate_node(state: AnalysisState) -> dict:
         f"Key-Value Extraction:\n{state['fields']}\n\n"
         f"Anomaly Detection:\n{state['anomalies']}"
     )
-    content = call_llm_text([
+    content = traced_llm_call_text([
         {"role": "system", "content": AGGREGATE_PROMPT},
         {"role": "user", "content": f"Analysis results:\n{combined}"},
     ])

@@ -111,6 +111,19 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 # ---------------------------------------------------------------------------
 # Scoring helper
 # ---------------------------------------------------------------------------
@@ -136,7 +149,7 @@ def handle_technical_issue(query: str) -> str:
     Args:
         query: The customer's technical support query.
     """
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": TECHNICAL_PROMPT},
         {"role": "user", "content": query},
     ])
@@ -149,7 +162,7 @@ def handle_billing_issue(query: str) -> str:
     Args:
         query: The customer's billing support query.
     """
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": BILLING_PROMPT},
         {"role": "user", "content": query},
     ])
@@ -162,7 +175,7 @@ def handle_general_inquiry(query: str) -> str:
     Args:
         query: The customer's general inquiry.
     """
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": GENERAL_PROMPT},
         {"role": "user", "content": query},
     ])

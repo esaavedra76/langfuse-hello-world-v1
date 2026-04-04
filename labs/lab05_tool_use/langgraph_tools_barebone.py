@@ -113,7 +113,7 @@ def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
     langfuse.update_current_generation(
         input=messages,
         model=MODEL,
-        metadata={"provider": "ollama"},
+        metadata={"provider": _PROVIDER},
     )
     content = call_llm(messages, max_tokens, temperature)
     langfuse.update_current_generation(output=content)

@@ -276,7 +276,7 @@ langfuse.score_current_trace(
 
 ### No auto-tracing — manual instrumentation required
 
-Unlike Pydantic AI and smolagents, LangGraph does not emit OTEL spans. Every node needs `@observe`, and every LLM call needs explicit generation tracking. Missing a decorator means missing data in Langfuse.
+Unlike Pydantic AI and smolagents, LangGraph does not emit OTEL spans. Every node needs `@observe`, and every LLM call needs explicit generation tracking via `traced_llm_call()` (with `@observe(as_type="generation")` + `update_current_generation()`). Missing a decorator means missing data in Langfuse — you'll see spans but no generations (no system prompts, no input/output, no model name). This applies to both standard and barebone scripts.
 
 ### update_current_generation() silently fails on spans
 

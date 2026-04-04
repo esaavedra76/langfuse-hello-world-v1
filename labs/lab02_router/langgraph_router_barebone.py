@@ -109,6 +109,19 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 # ---------------------------------------------------------------------------
 # Scoring helper
 # ---------------------------------------------------------------------------
@@ -138,7 +151,7 @@ class RouterState(TypedDict):
 # ---------------------------------------------------------------------------
 @observe(name="classify-route")
 def classify_node(state: RouterState) -> dict:
-    content = call_llm([
+    content = traced_llm_call([
         {"role": "system", "content": ROUTER_PROMPT},
         {"role": "user", "content": state["query"]},
     ])
@@ -163,7 +176,7 @@ HANDLER_PROMPTS = {
 def _make_handler(category: str):
     @observe(name=f"handle-{category}")
     def _node(state: RouterState) -> dict:
-        content = call_llm([
+        content = traced_llm_call([
             {"role": "system", "content": HANDLER_PROMPTS[category]},
             {"role": "user", "content": state["query"]},
         ])

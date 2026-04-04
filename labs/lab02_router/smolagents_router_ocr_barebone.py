@@ -127,6 +127,19 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 # ---------------------------------------------------------------------------
 # Scoring helper
 # ---------------------------------------------------------------------------
@@ -153,7 +166,7 @@ def handle_invoice(image_name: str) -> str:
         image_name: The filename of the invoice document image.
     """
     b64 = load_image_b64(image_name)
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": INVOICE_PROMPT},
         {"role": "user", "content": "Extract structured data from this document image.",
          "images": [b64]},
@@ -168,7 +181,7 @@ def handle_receipt(image_name: str) -> str:
         image_name: The filename of the receipt document image.
     """
     b64 = load_image_b64(image_name)
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": RECEIPT_PROMPT},
         {"role": "user", "content": "Extract structured data from this document image.",
          "images": [b64]},
@@ -183,7 +196,7 @@ def handle_letter(image_name: str) -> str:
         image_name: The filename of the letter document image.
     """
     b64 = load_image_b64(image_name)
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": LETTER_PROMPT},
         {"role": "user", "content": "Extract structured data from this document image.",
          "images": [b64]},
@@ -198,7 +211,7 @@ def handle_form(image_name: str) -> str:
         image_name: The filename of the form document image.
     """
     b64 = load_image_b64(image_name)
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": FORM_PROMPT},
         {"role": "user", "content": "Extract structured data from this document image.",
          "images": [b64]},
@@ -213,7 +226,7 @@ def handle_report(image_name: str) -> str:
         image_name: The filename of the report document image.
     """
     b64 = load_image_b64(image_name)
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": REPORT_PROMPT},
         {"role": "user", "content": "Extract structured data from this document image.",
          "images": [b64]},

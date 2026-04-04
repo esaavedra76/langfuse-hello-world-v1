@@ -112,6 +112,19 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
     return resp.json().get("message", {}).get("content", "")
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     kwargs = dict(trace_id=langfuse.get_current_trace_id(), name=name, value=value, data_type=data_type)
     if comment:
@@ -135,7 +148,7 @@ def research_topic(topic: str) -> str:
 @executor.tool_plain
 def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
     """Compare two technologies on a specific dimension using an LLM."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": _load_prompt("lab07_compare", "Compare these two technologies on '{dimension}'. Be concise (2-3 sentences).").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
@@ -144,7 +157,7 @@ def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
 @executor.tool_plain
 def write_summary(topic: str, research_notes: str) -> str:
     """Write a structured summary from research notes using an LLM."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": SUMMARY_PROMPT},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])

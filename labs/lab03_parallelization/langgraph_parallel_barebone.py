@@ -116,6 +116,19 @@ def call_llm(messages: list[dict], *, model: str = MODEL) -> str:
     return resp.json()["choices"][0]["message"]["content"]
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
@@ -139,7 +152,7 @@ class AnalysisState(TypedDict):
 
 
 def _llm_node(system_prompt: str, user_content: str) -> str:
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_content},
     ])

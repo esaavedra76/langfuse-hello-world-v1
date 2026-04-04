@@ -117,6 +117,19 @@ def call_llm(messages: list[dict], *, model: str = MODEL) -> str:
     return resp.json()["choices"][0]["message"]["content"]
 
 
+@observe(as_type="generation")
+def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
+    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=MODEL,
+        metadata={"provider": _PROVIDER},
+    )
+    content = call_llm(messages)
+    langfuse.update_current_generation(output=content)
+    return content
+
+
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
@@ -133,7 +146,7 @@ from smolagents import ToolCallingAgent, OpenAIServerModel, tool
 @tool
 def analyze_sentiment(review: str) -> str:
     """Analyze the sentiment of a product review. Returns sentiment (positive/negative/mixed), confidence score, and a brief explanation."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": SENTIMENT_PROMPT},
         {"role": "user", "content": review},
     ])
@@ -142,7 +155,7 @@ def analyze_sentiment(review: str) -> str:
 @tool
 def extract_features(review: str) -> str:
     """Extract product features mentioned in a review with positive/negative labels. Returns a list of features prefixed with + or -."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": FEATURE_PROMPT},
         {"role": "user", "content": review},
     ])
@@ -151,7 +164,7 @@ def extract_features(review: str) -> str:
 @tool
 def generate_recommendations(review: str) -> str:
     """Generate 2-3 specific improvement recommendations based on a product review."""
-    return call_llm([
+    return traced_llm_call([
         {"role": "system", "content": RECOMMEND_PROMPT},
         {"role": "user", "content": review},
     ])

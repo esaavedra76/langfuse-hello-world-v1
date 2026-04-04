@@ -117,8 +117,8 @@ for chunk_idx in range(0, len(items), items_per_slide):
 
 ## Validation Workflow
 
-1. **Read** the create_*.py script to understand the slide structure
-2. **Run** the script to generate the .pptx: `python create_*.py`
+1. **Read** the create_*.py script to understand the slide structure (scripts are in `pptx_scripts/`)
+2. **Run** the script to generate the .pptx: `python pptx_scripts/create_*.py`
 3. **Validate** the output: `python "${CLAUDE_SKILL_DIR}/scripts/validate_slides.py" output.pptx`
 4. **Fix** any issues in the create_*.py script (not the .pptx)
 5. **Regenerate** and **re-validate** until clean
