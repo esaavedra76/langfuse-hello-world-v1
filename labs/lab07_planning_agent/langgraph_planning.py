@@ -36,7 +36,7 @@ def research_topic(topic: str) -> str:
 def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
     """Compare two items on a specific dimension using LLM."""
     return traced_llm_call([
-        {"role": "system", "content": f"Compare these two technologies on '{dimension}'. Be concise (2-3 sentences)."},
+        {"role": "system", "content": load_prompt("lab07_compare.txt").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
 
@@ -99,7 +99,7 @@ def _dispatch_step(step: str, state: PlanState) -> str:
     # Fallback: let LLM execute the step
     context = "\n".join(state["step_results"][-3:]) if state["step_results"] else "(none)"
     return traced_llm_call([
-        {"role": "system", "content": "Execute this research step. Be concise."},
+        {"role": "system", "content": load_prompt("lab07_execute_step_fallback.txt")},
         {"role": "user", "content": f"Goal: {state['goal']}\nStep: {step}\nPrevious results:\n{context}"},
     ])
 

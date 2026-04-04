@@ -136,7 +136,7 @@ def research_topic(topic: str) -> str:
 def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
     """Compare two technologies on a specific dimension using an LLM."""
     return call_llm([
-        {"role": "system", "content": f"Compare these two technologies on '{dimension}'. Be concise (2-3 sentences)."},
+        {"role": "system", "content": _load_prompt("lab07_compare", "Compare these two technologies on '{dimension}'. Be concise (2-3 sentences).").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
 

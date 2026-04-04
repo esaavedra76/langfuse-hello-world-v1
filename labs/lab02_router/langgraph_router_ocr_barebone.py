@@ -52,7 +52,7 @@ def load_image_b64(name: str) -> str:
 # ---------------------------------------------------------------------------
 # Inline prompts
 # ---------------------------------------------------------------------------
-ROUTER_PROMPT = _load_prompt("lab02_router_classify", "You classify document images into exactly one type: invoice, receipt, letter, form, or report. Look at the document image provided and determine its type. Reply with ONLY the document type, nothing else.")
+ROUTER_PROMPT = _load_prompt("lab02_ocr_router_classify", "You classify document images into exactly one type: invoice, receipt, letter, form, or report. Look at the document image provided and determine its type. Reply with ONLY the document type, nothing else.")
 INVOICE_PROMPT = _load_prompt("lab02_ocr_handle_invoice", "You are an invoice processor. Extract from this document image: invoice number, date, customer name, line items (name, quantity, unit price, line total), and grand total. Output as structured text.")
 RECEIPT_PROMPT = _load_prompt("lab02_ocr_handle_receipt", "You are a receipt processor. Extract from this document image: store name, date, items with prices, total amount, and payment method. Output as structured text.")
 LETTER_PROMPT = _load_prompt("lab02_ocr_handle_letter", "You are a letter analyzer. Extract from this document image: sender, recipient, date, subject/reference, key points or requests, and closing. Output as structured text.")

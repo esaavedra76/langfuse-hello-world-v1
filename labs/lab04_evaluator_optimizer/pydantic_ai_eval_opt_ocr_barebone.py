@@ -59,8 +59,8 @@ QUALITY_THRESHOLD = 0.7
 # -- Inline prompts ------------------------------------------------------------
 
 EXTRACTOR_PROMPT = _load_prompt("lab04_ocr_extractor", "You extract ALL structured data from document images. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels.")
-EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", "You evaluate OCR data extraction quality. Given the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields that appear to be missing from extraction")
-OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve OCR data extraction based on evaluator feedback. Re-extract data from the document image, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong.")
+EVALUATOR_PROMPT = _load_prompt("lab04_ocr_evaluator", "You evaluate OCR data extraction quality. Given the extraction output, score:\nCompleteness: X.X (0-1, were all fields found?)\nAccuracy: X.X (0-1, are extracted values correct?)\nStructure: X.X (0-1, is the output well-organized?)\nOverall: X.X (0-1, average)\nMissing: list any fields that appear to be missing from extraction")
+OPTIMIZER_PROMPT = _load_prompt("lab04_ocr_optimizer", "You improve OCR data extraction based on evaluator feedback. Re-extract data from the document image, specifically addressing the missing fields and accuracy issues noted in the feedback. Keep what was correct, fix what was wrong.")
 
 # -- Framework setup -----------------------------------------------------------
 

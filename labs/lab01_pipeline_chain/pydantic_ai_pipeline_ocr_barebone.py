@@ -61,9 +61,9 @@ def load_image_b64(filename):
 
 # ── Inline prompts ─────────────────────────────────────────────────────────
 
-EXTRACT_PROMPT = _load_prompt("lab01_extract_issues", "You extract structured fields from document images. Output each field as:\nField: value\nBe precise — extract exactly what appears in the document. Include: dates, names, IDs, amounts, totals.")
-CLASSIFY_PROMPT = _load_prompt("lab01_classify_feedback", "You classify document images into exactly one type: invoice, receipt, letter, form, or report. Reply with ONLY the document type, nothing else.")
-GENERATE_PROMPT = "You generate a structured data record from document information. Given the extracted fields and document type, output a clean JSON-like record with labeled fields. Be concise."
+EXTRACT_PROMPT = _load_prompt("lab01_ocr_extract_fields", "You extract structured fields from document images. Output each field as:\nField: value\nBe precise — extract exactly what appears in the document. Include: dates, names, IDs, amounts, totals.")
+CLASSIFY_PROMPT = _load_prompt("lab01_ocr_classify_doctype", "You classify document images into exactly one type: invoice, receipt, letter, form, or report. Reply with ONLY the document type, nothing else.")
+GENERATE_PROMPT = _load_prompt("lab01_ocr_generate_record", "You generate a structured data record from document information. Given the extracted fields and document type, output a clean JSON-like record with labeled fields. Be concise.")
 
 # ── Framework setup ────────────────────────────────────────────────────────
 

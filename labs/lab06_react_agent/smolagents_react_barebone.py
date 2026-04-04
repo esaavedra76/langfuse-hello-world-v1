@@ -57,7 +57,7 @@ EXPECTED = [True, True, False]
 
 # -- Inline prompts -----------------------------------------------------------
 
-SMOLAGENTS_FACTCHECK_PROMPT = "You are a fact-checking agent. Given a claim, you must verify it step by step.\n1. Use search_facts to find relevant information for each part of the claim.\n2. Use verify_claim to check the claim against the gathered evidence.\n3. Provide your final answer clearly stating VERIFIED: true or VERIFIED: false."
+SMOLAGENTS_FACTCHECK_PROMPT = _load_prompt("lab06_react_factcheck_smolagents", "You are a fact-checking agent. Given a claim, you must verify it step by step.\n1. Use search_facts to find relevant information for each part of the claim.\n2. Use verify_claim to check the claim against the gathered evidence.\n3. Provide your final answer clearly stating VERIFIED: true or VERIFIED: false.")
 
 VERIFY_PROMPT = _load_prompt("lab06_verify_claim", "You verify claims against evidence. Output exactly:\nVERIFIED: true|false\nConfidence: 0.0-1.0\nReason: one sentence")
 

@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Generate the Framework Introduction presentation (Pydantic AI, LangGraph, smolagents)."""
+"""Generate the Framework Introduction presentation (Pydantic AI, LangGraph, smolagents).
+
+Expanded deep-dive version with 34 slides covering:
+- Table of contents
+- Langfuse as an evaluation framework (scores, datasets, LLM-as-Judge, prompts)
+- Pydantic AI deep dive (classes, decorators, types, providers, DI, structured output)
+- LangGraph deep dive (state, nodes, edges, graph patterns, compilation)
+- smolagents deep dive (agent types, @tool, ReAct loop, memory, inspection)
+- Side-by-side comparison, architecture patterns matrix, labs overview
+"""
 
 from pathlib import Path
 from pptx import Presentation
@@ -95,27 +104,59 @@ def code_block(s, l, t, w, h, lines, sz=11):
     return tf
 
 
+def section_divider(title, subtitle, color):
+    """Create a section divider slide."""
+    s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+    cd(s, 0, 3.0, 13.333, 0.06, color)
+    tb(s, 1, 2.0, 11.3, 0.8, title, 40, color, True, PP_ALIGN.CENTER)
+    tb(s, 1, 3.3, 11.3, 0.5, subtitle, 18, G, False, PP_ALIGN.CENTER)
+    return s
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 1 — Title
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 1, 1.0, 11.3, 1, "Introduction to Three Agentic Frameworks", 44, W, True, PP_ALIGN.CENTER)
-tb(s, 1, 2.3, 11.3, 0.8, "Pydantic AI  |  LangGraph  |  smolagents", 30, ALIGHT, False, PP_ALIGN.CENTER)
-tb(s, 1, 3.5, 11.3, 0.5, "From type-safe agents to graph-based orchestration to minimal ReAct loops", 18, G, False, PP_ALIGN.CENTER)
+tb(s, 1, 0.8, 11.3, 1, "Introduction to Three Agentic Frameworks", 44, W, True, PP_ALIGN.CENTER)
+tb(s, 1, 2.1, 11.3, 0.8, "Pydantic AI  |  LangGraph  |  smolagents", 30, ALIGHT, False, PP_ALIGN.CENTER)
+tb(s, 1, 3.2, 11.3, 0.5, "Deep dive: concepts, decorators, classes, types, architecture patterns, and Langfuse evaluation", 18, G, False, PP_ALIGN.CENTER)
 
 # Three colored badges
-cd(s, 2.5, 4.8, 2.5, 0.6, RGBColor(0x1E, 0x30, 0x50))
-tb(s, 2.5, 4.83, 2.5, 0.5, "Pydantic AI", 18, BL, True, PP_ALIGN.CENTER)
-cd(s, 5.4, 4.8, 2.5, 0.6, RGBColor(0x25, 0x1A, 0x40))
-tb(s, 5.4, 4.83, 2.5, 0.5, "LangGraph", 18, PU, True, PP_ALIGN.CENTER)
-cd(s, 8.3, 4.8, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
-tb(s, 8.3, 4.83, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
+cd(s, 2.5, 4.5, 2.5, 0.6, RGBColor(0x1E, 0x30, 0x50))
+tb(s, 2.5, 4.53, 2.5, 0.5, "Pydantic AI", 18, BL, True, PP_ALIGN.CENTER)
+cd(s, 5.4, 4.5, 2.5, 0.6, RGBColor(0x25, 0x1A, 0x40))
+tb(s, 5.4, 4.53, 2.5, 0.5, "LangGraph", 18, PU, True, PP_ALIGN.CENTER)
+cd(s, 8.3, 4.5, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
+tb(s, 8.3, 4.53, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
-tb(s, 1, 5.8, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 6.15, 11.3, 0.4, "7 labs  |  66 implementations (21 standard + 21 barebone + 24 OCR)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.5, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.85, 11.3, 0.4, "7 labs  |  66 implementations (21 standard + 21 barebone + 24 OCR)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 2 — Why Three Frameworks?
+# SLIDE 2 — Table of Contents
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Table of Contents", 36, W, True)
+
+sections = [
+    ("1", "Introduction", "Why three frameworks, design trade-offs", W, 1.1),
+    ("2", "Langfuse as an Evaluation Framework", "Scores, LLM-as-Judge, datasets, prompts, cost tracking", OR, 1.75),
+    ("3", "Pydantic AI — Deep Dive", "Agent, providers, decorators, DI, structured output, OTEL tracing", BL, 2.4),
+    ("4", "LangGraph — Deep Dive", "StateGraph, nodes, edge types, graph patterns, compilation", PU, 3.05),
+    ("5", "smolagents — Deep Dive", "Agent types, @tool decorator, ReAct loop, memory inspection", TL, 3.7),
+    ("6", "Comparison & Architecture Patterns", "Side-by-side, decision guide, patterns × frameworks matrix", YE, 4.35),
+    ("7", "Labs & Wrap-Up", "7 labs overview, key takeaways, references", GR, 5.0),
+]
+for num, title, desc, color, y in sections:
+    cd(s, 0.8, y, 11.7, 0.55)
+    tb(s, 1.0, y + 0.03, 0.5, 0.4, num, 20, color, True, PP_ALIGN.CENTER)
+    tb(s, 1.6, y + 0.03, 3.5, 0.4, title, 16, color, True)
+    tb(s, 5.3, y + 0.03, 7.0, 0.4, desc, 13, G)
+
+tb(s, 0.8, 5.8, 11.7, 0.3, "34 slides — from fundamentals to production patterns", 14, ALIGHT, False, PP_ALIGN.CENTER)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 3 — Why Three Frameworks?
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Why Three Frameworks?", 36, W, True)
@@ -167,13 +208,295 @@ tb(s, 0.7, 4.75, 12, 0.5,
 add_svg(s, "intro-framework-comparison.svg", 0.8, 5.6, 11.5)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 3 — Pydantic AI: Overview
+# SECTION 2 — LANGFUSE AS AN EVALUATION FRAMEWORK
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("Langfuse as an Evaluation Framework",
+                "Scores, LLM-as-a-Judge, datasets, prompt management, cost tracking", OR)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 5 — Langfuse Eval Overview
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Langfuse — Evaluation Overview", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "End-to-end evaluation pipeline from traces to actionable insights", 18, ALIGHT)
+
+# Eval architecture diagram
+add_svg(s, "intro-langfuse-eval-architecture.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 6 — Score Types
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Score Types & Evaluation Strategies", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Three data types for quantifying evaluation results", 18, ALIGHT)
+
+# Score types diagram
+add_svg(s, "intro-langfuse-score-types.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 7 — LLM-as-a-Judge
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LLM-as-a-Judge Evaluation", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Use an LLM to evaluate other LLM outputs — client-side and server-side approaches", 18, ALIGHT)
+
+# Server-side approach
+cd(s, 0.5, 1.3, 5.8, 2.5, CARD)
+tb(s, 0.7, 1.35, 5.4, 0.35, "Server-Side (Langfuse Worker)", 18, YE, True)
+bl(s, 0.7, 1.8, 5.4, 2.0, [
+    "  Configured via UI: LLM-as-a-Judge sidebar",
+    "  Runs asynchronously via Langfuse Worker",
+    "  Managed templates: hallucination, toxicity, helpfulness",
+    "  Custom evaluators with {{variable}} syntax",
+    "  Targets: observations (recommended) or traces",
+    "  Set output token limit to 4096+ for thinking models",
+], 13, G)
+
+# Client-side approach
+cd(s, 6.5, 1.3, 6.0, 2.5, RGBColor(0x1A, 0x30, 0x20))
+tb(s, 6.7, 1.35, 5.6, 0.35, "Client-Side (SDK)", 18, GR, True)
+bl(s, 6.7, 1.8, 5.6, 2.0, [
+    "  Runs in your Python code during trace execution",
+    "  Full control over evaluation logic and models",
+    "  Results visible in Tracing > Scores tab",
+    "  Rubrics stored as versioned prompts in Langfuse",
+    "  Linked Generations shows rubric → trace mapping",
+    "  Can access local context, custom functions, APIs",
+], 13, G)
+
+# Code example
+cd(s, 0.5, 4.0, 6.0, 3.1, CARD)
+tb(s, 0.7, 4.05, 5.6, 0.35, "Judge Rubric Pattern", 16, YE, True)
+code_block(s, 0.7, 4.45, 5.6, 2.5, [
+    "# 1. Store rubric as versioned prompt",
+    "langfuse.create_prompt(",
+    "    name='judge-relevance',",
+    "    prompt='Rate 0-10: {{question}} → {{answer}}',",
+    "    labels=['production'],",
+    "    config={'model': MODEL, 'temperature': 0.1},",
+    ")",
+    "",
+    "# 2. Fetch, compile, evaluate",
+    "prompt = langfuse.get_prompt('judge-relevance')",
+    "compiled = prompt.compile(question=q, answer=a)",
+    "score = parse_judge_response(llm_call(compiled))",
+], 10)
+
+# Evaluation progression
+cd(s, 6.5, 4.0, 6.0, 3.1, CARD)
+tb(s, 6.7, 4.05, 5.6, 0.35, "Evaluation Progression Phases", 16, BL, True)
+
+cd(s, 6.7, 4.5, 5.6, 0.7, RGBColor(0x20, 0x20, 0x35))
+tb(s, 6.9, 4.52, 0.8, 0.3, "Phase 1", 12, BL, True)
+tb(s, 7.7, 4.52, 4.4, 0.3, "Manual trace inspection in Langfuse UI", 12, G)
+tb(s, 7.7, 4.82, 4.4, 0.3, "Early development — visual debugging", 11, RGBColor(0x80, 0x80, 0x95))
+
+cd(s, 6.7, 5.3, 5.6, 0.7, RGBColor(0x20, 0x20, 0x35))
+tb(s, 6.9, 5.32, 0.8, 0.3, "Phase 2", 12, PU, True)
+tb(s, 7.7, 5.32, 4.4, 0.3, "User feedback + LLM-as-a-Judge online", 12, G)
+tb(s, 7.7, 5.62, 4.4, 0.3, "First users — automated quality gates", 11, RGBColor(0x80, 0x80, 0x95))
+
+cd(s, 6.7, 6.1, 5.6, 0.7, RGBColor(0x20, 0x20, 0x35))
+tb(s, 6.9, 6.12, 0.8, 0.3, "Phase 3", 12, GR, True)
+tb(s, 7.7, 6.12, 4.4, 0.3, "Offline benchmark datasets + CI/CD", 12, G)
+tb(s, 7.7, 6.42, 4.4, 0.3, "At scale — regression testing & experiments", 11, RGBColor(0x80, 0x80, 0x95))
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 8 — Datasets & Experiments
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Datasets & Experiments", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Golden test sets, experiment runs, and side-by-side comparison", 18, ALIGHT)
+
+# Create dataset
+cd(s, 0.5, 1.3, 6.0, 2.5, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Creating a Dataset", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 1.8, [
+    "langfuse.create_dataset(",
+    "    name='qa-golden-set',",
+    "    description='Golden QA test set'",
+    ")",
+    "",
+    "langfuse.create_dataset_item(",
+    "    dataset_name='qa-golden-set',",
+    "    input={'question': 'What is Python?'},",
+    "    expected_output='A high-level language...',",
+    ")",
+])
+
+# Run experiments
+cd(s, 6.7, 1.3, 6.0, 2.5, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Running Experiments (A/B)", 18, GR, True)
+code_block(s, 6.9, 1.8, 5.6, 1.8, [
+    "dataset = langfuse.get_dataset('qa-golden-set')",
+    "for item in dataset.items:",
+    "    output, trace_id = answer(item.input)",
+    "    # Link trace to dataset item",
+    "    rest_api.dataset_run_items.create(",
+    "        run_name='low-temp-v1',",
+    "        dataset_item_id=item.id,",
+    "        trace_id=trace_id,",
+    "    )",
+])
+
+# Features
+cd(s, 0.5, 4.0, 12.3, 0.5, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.7, 4.05, 12, 0.4, "Datasets UI: side-by-side comparison of runs to see if changes improve or degrade quality", 15, W)
+
+# Four feature cards
+features = [
+    ("Golden Test Sets", "Curated inputs with expected\noutputs for regression testing", YE),
+    ("Linked Runs", "Each run captures pipeline\noutput for every test input", BL),
+    ("A/B Comparison", "Compare runs side-by-side\n(e.g., temp=0.1 vs temp=0.9)", PU),
+    ("Run-Level Metrics", "Aggregate scores across all\nitems for summary statistics", GR),
+]
+for i, (title, desc, color) in enumerate(features):
+    x = 0.5 + i * 3.1
+    cd(s, x, 4.7, 2.9, 1.5, CARD)
+    tb(s, x + 0.15, 4.75, 2.6, 0.35, title, 15, color, True)
+    bl(s, x + 0.15, 5.15, 2.6, 0.9, desc.split("\n"), 12, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 9 — Prompt Management
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Prompt Management", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Versioned prompts, labels, config — edit without redeploying code", 18, ALIGHT)
+
+# Create prompt
+cd(s, 0.5, 1.3, 6.0, 3.0, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Creating & Fetching Prompts", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 2.3, [
+    "# Create a versioned prompt",
+    "langfuse.create_prompt(",
+    "    name='agent-system-prompt',",
+    "    type='text',",
+    "    prompt='You are a {{role}} agent. Task: {{task}}.',",
+    "    labels=['production'],  # or 'staging'",
+    "    config={'model': 'gpt-4o', 'temperature': 0.7},",
+    ")",
+    "",
+    "# Fetch and compile",
+    "prompt = langfuse.get_prompt('agent-system-prompt')",
+    "compiled = prompt.compile(role='research', task='...')",
+    "config = prompt.config  # model, temperature, tools",
+])
+
+# Strategies table
+cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Prompt Strategies", 18, GR, True)
+
+# Header
+cd(s, 6.9, 1.8, 5.4, 0.35, ACCENT)
+tb(s, 7.0, 1.82, 1.4, 0.3, "Strategy", 11, W, True)
+tb(s, 8.5, 1.82, 1.6, 0.3, "Best For", 11, W, True)
+tb(s, 10.2, 1.82, 2.0, 0.3, "Trade-off", 11, W, True)
+
+strategies = [
+    ("Files in git", "Development, small teams", "Versioned but needs redeploy"),
+    ("Langfuse", "Production, rapid iteration", "Edit without deploy; may drift"),
+    ("Database", "Multi-tenant apps", "Full control; build your own UI"),
+    ("Hybrid", "Best of both worlds", "PR review + Langfuse serving"),
+]
+for i, (strat, best, trade) in enumerate(strategies):
+    y = 2.2 + i * 0.45
+    bgc = RGBColor(0x20, 0x20, 0x35) if i % 2 == 0 else CARD
+    cd(s, 6.9, y, 5.4, 0.4, bgc)
+    tb(s, 7.0, y + 0.02, 1.4, 0.3, strat, 11, YE, True)
+    tb(s, 8.5, y + 0.02, 1.6, 0.3, best, 10, G)
+    tb(s, 10.2, y + 0.02, 2.0, 0.3, trade, 10, G)
+
+# Version + labels diagram
+cd(s, 0.5, 4.5, 12.3, 2.5, CARD)
+tb(s, 0.7, 4.55, 12, 0.35, "Version Control & Labels", 18, BL, True)
+
+bl(s, 0.7, 5.0, 5.5, 2.0, [
+    "  Versions: immutable history (v1, v2, v3...)",
+    "  Labels: pointers to specific versions",
+    "     'production' → v3 (stable release)",
+    "     'staging' → v5 (testing new rubric)",
+    "     'variant-a' / 'variant-b' → A/B testing",
+    "  Config: model, temperature, tools per version",
+    "  Linked Generations: performance by prompt version",
+], 13, G)
+
+code_block(s, 6.7, 5.0, 5.6, 1.8, [
+    "# Fetch by label (recommended)",
+    "prompt = langfuse.get_prompt(",
+    "    'agent-system-prompt', label='production'",
+    ")",
+    "",
+    "# Fetch by version (pinned)",
+    "prompt = langfuse.get_prompt(",
+    "    'agent-system-prompt', version=3",
+    ")",
+    "",
+    "# Traces auto-link to prompt version →",
+    "# enables Linked Generations analytics",
+])
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 10 — Sessions & Cost Tracking
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Sessions & Cost Tracking", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Group traces by session, track per-user costs and token usage", 18, ALIGHT)
+
+# Sessions
+cd(s, 0.5, 1.3, 6.0, 2.6, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Session Tracking", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 1.2, [
+    "from langfuse import propagate_attributes",
+    "",
+    "with propagate_attributes(",
+    "    session_id='chat-thread-001',",
+    "    user_id='alice',",
+    "    tags=['feature-search'],",
+    "):",
+    "    result = agent.run(query)",
+])
+bl(s, 0.7, 3.1, 5.6, 0.7, [
+    "  Session replay: full conversation in UI",
+    "  Per-user analytics: cost, error rates",
+], 13, G)
+
+# Cost tracking
+cd(s, 6.7, 1.3, 6.0, 2.6, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Cost Tracking", 18, GR, True)
+code_block(s, 6.9, 1.8, 5.6, 1.2, [
+    "# Usage-based (tokens)",
+    "gen.update(usage_details={",
+    "    'input': resp.usage.prompt_tokens,",
+    "    'output': resp.usage.completion_tokens,",
+    "})",
+    "",
+    "# Explicit cost (USD)",
+    "gen.update(cost_details={...})",
+])
+bl(s, 6.9, 3.15, 5.6, 0.7, [
+    "  Model pricing definitions: UI or API",
+    "  Dashboard: by model, user, tag, feature",
+], 13, G)
+
+# Summary row
+cd(s, 0.5, 4.3, 12.3, 0.5, RGBColor(0x20, 0x30, 0x20))
+tb(s, 0.7, 4.33, 12, 0.4,
+   "Together: scores + datasets + prompts + sessions + costs = comprehensive evaluation framework",
+   15, GR)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SECTION 3 — PYDANTIC AI DEEP DIVE
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("Pydantic AI — Deep Dive",
+                "Type-safe agents with transparent loops and multi-provider support", BL)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 12 — Pydantic AI: Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Overview", 36, BL, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Type-safe agents with transparent loops and multi-provider support", 18, ALIGHT)
 
-# What is it?
 cd(s, 0.5, 1.3, 5.8, 2.2, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "What is Pydantic AI?", 20, YE, True)
 bl(s, 0.7, 1.75, 5.4, 1.7, [
@@ -184,7 +507,6 @@ bl(s, 0.7, 1.75, 5.4, 1.7, [
     "  Every step inspectable via result.all_messages()",
 ], 14, G)
 
-# Key strengths
 cd(s, 6.5, 1.3, 6.0, 2.2, RGBColor(0x1A, 0x30, 0x20))
 tb(s, 6.7, 1.35, 5.6, 0.35, "Key Strengths", 20, GR, True)
 bl(s, 6.7, 1.75, 5.6, 1.7, [
@@ -195,92 +517,258 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Dependency injection: clean context passing to tools",
 ], 14, G)
 
-# Architecture diagram
 add_svg(s, "intro-pydantic-ai-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 4 — Pydantic AI: Core Concepts
+# SLIDE 13 — Pydantic AI: Class Hierarchy & Types
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Core Concepts", 36, BL, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Agent, tools, result types, and the transparent agent loop", 18, ALIGHT)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Class Hierarchy & Types", 36, BL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Agent, OpenAIChatModel, Result, RunContext, ModelSettings — the core type system", 18, ALIGHT)
 
-# Agent creation
-cd(s, 0.5, 1.3, 6.0, 2.8, CARD)
-tb(s, 0.7, 1.35, 5.6, 0.35, "Creating an Agent", 18, YE, True)
-code_block(s, 0.7, 1.8, 5.6, 2.1, [
-    "from pydantic_ai import Agent",
-    "from pydantic import BaseModel",
-    "",
-    "class Summary(BaseModel):",
-    "    sentiment: str",
-    "    key_points: list[str]",
+add_svg(s, "intro-pydantic-ai-class-hierarchy.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 14 — Pydantic AI: Decorators & Dependency Injection
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Decorators & Dependency Injection", 36, BL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "@tool_plain (stateless), @tool (context-aware), and RunContext[DepsType]", 18, ALIGHT)
+
+# @tool_plain
+cd(s, 0.5, 1.3, 4.0, 3.0, CARD)
+tb(s, 0.7, 1.35, 3.6, 0.35, "@agent.tool_plain", 16, YE, True)
+tb(s, 0.7, 1.72, 3.6, 0.2, "Stateless — no context access", 12, G)
+code_block(s, 0.7, 2.0, 3.6, 2.0, [
+    "@agent.tool_plain",
+    "def calculate(expr: str) -> str:",
+    '    """Evaluate a math expression.',
+    "    ",
+    "    Docstring → tool description",
+    "    Type hints → JSON schema",
+    '    """',
+    "    return str(eval(expr))",
+], 10)
+
+# @tool
+cd(s, 4.7, 1.3, 4.0, 3.0, CARD)
+tb(s, 4.9, 1.35, 3.6, 0.35, "@agent.tool", 16, GR, True)
+tb(s, 4.9, 1.72, 3.6, 0.2, "Context-aware — injected dependencies", 12, G)
+code_block(s, 4.9, 2.0, 3.6, 2.0, [
+    "@agent.tool",
+    "def lookup(",
+    "    ctx: RunContext[MyDeps],",
+    "    query: str",
+    ") -> str:",
+    '    """Search with injected deps."""',
+    "    return ctx.deps.db.search(query)",
+    "    # ctx.deps → MyDeps instance",
+], 10)
+
+# Dependency injection
+cd(s, 8.9, 1.3, 3.9, 3.0, CARD)
+tb(s, 9.1, 1.35, 3.5, 0.35, "Dependency Injection", 16, BL, True)
+tb(s, 9.1, 1.72, 3.5, 0.2, "Type-safe context passing to tools", 12, G)
+code_block(s, 9.1, 2.0, 3.5, 2.0, [
+    "class MyDeps:",
+    "    database: Database",
+    "    cache: Cache",
     "",
     "agent = Agent(",
     "    model,",
-    "    system_prompt='Summarize feedback.',",
-    "    result_type=Summary,  # validated!",
+    "    deps_type=MyDeps,",
     ")",
-])
-
-# Tool registration
-cd(s, 6.7, 1.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 1.35, 5.6, 0.35, "Registering Tools", 18, GR, True)
-code_block(s, 6.9, 1.8, 5.6, 2.1, [
-    "@agent.tool_plain",
-    "def calculate(expr: str) -> str:",
-    '    """Evaluate a math expression."""',
-    "    return str(eval(expr))",
     "",
-    "@agent.tool",
-    "def lookup(ctx: RunContext[Deps],",
-    "           query: str) -> str:",
-    '    """Search with injected deps."""',
-    "    return ctx.deps.db.search(query)",
-])
-
-# Running + result
-cd(s, 0.5, 4.3, 6.0, 2.8, CARD)
-tb(s, 0.7, 4.35, 5.6, 0.35, "Running and Inspecting", 18, BL, True)
-code_block(s, 0.7, 4.8, 5.6, 2.1, [
+    "# Inject at runtime",
     "result = agent.run_sync(",
-    '    "Analyze this customer feedback..."',
-    ")",
-    "",
-    "# Validated Pydantic model",
-    "print(result.output.sentiment)",
-    "print(result.output.key_points)",
-    "",
-    "# Full conversation history",
-    "for msg in result.all_messages():",
-    "    print(msg.kind, msg.parts)",
-])
+    "    query, deps=my_deps)",
+], 10)
 
-# Provider examples
-cd(s, 6.7, 4.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 4.35, 5.6, 0.35, "Multi-Provider Configuration", 18, PU, True)
-code_block(s, 6.9, 4.8, 5.6, 2.1, [
-    "# Ollama (local)",
-    "from pydantic_ai.providers.ollama import OllamaProvider",
-    "model = OpenAIChatModel('gemma4:e2b',",
-    "    provider=OllamaProvider())",
-    "",
-    "# Azure OpenAI",
-    "from pydantic_ai.providers.openai import OpenAIProvider",
-    "model = OpenAIChatModel('gpt-4o',",
-    "    provider=OpenAIProvider(",
-    "        base_url=os.environ['AZURE_ENDPOINT'],",
-    "        api_key=os.environ['AZURE_KEY']))",
-])
+# Key differences row
+cd(s, 0.5, 4.5, 12.3, 2.7, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.7, 4.55, 12, 0.35, "Key Differences & Best Practices", 16, W, True)
+
+# Table header
+cd(s, 0.7, 4.95, 12, 0.35, ACCENT)
+tb(s, 0.9, 4.97, 2.0, 0.3, "Aspect", 11, W, True)
+tb(s, 3.0, 4.97, 3.5, 0.3, "@agent.tool_plain", 11, W, True)
+tb(s, 6.6, 4.97, 3.5, 0.3, "@agent.tool", 11, W, True)
+tb(s, 10.2, 4.97, 2.5, 0.3, "@observe()", 11, W, True)
+
+rows = [
+    ("Purpose", "Stateless tool function", "Tool with dependency injection", "Langfuse trace span"),
+    ("First param", "User-defined params only", "ctx: RunContext[DepsType]", "Wrapped function args"),
+    ("Access to", "Function arguments only", "ctx.deps.* (DB, cache, API)", "Langfuse span context"),
+    ("Use when", "Simple tools, no shared state", "Need shared resources", "Tracing pipeline functions"),
+]
+for i, (aspect, plain, tool, observe) in enumerate(rows):
+    y = 5.35 + i * 0.4
+    bgc = CARD if i % 2 == 0 else RGBColor(0x20, 0x20, 0x35)
+    cd(s, 0.7, y, 12, 0.35, bgc)
+    tb(s, 0.9, y + 0.02, 2.0, 0.3, aspect, 11, YE, True)
+    tb(s, 3.0, y + 0.02, 3.5, 0.3, plain, 10, G)
+    tb(s, 6.6, y + 0.02, 3.5, 0.3, tool, 10, G)
+    tb(s, 10.2, y + 0.02, 2.5, 0.3, observe, 10, G)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 5 — Pydantic AI: Langfuse Integration
+# SLIDE 15 — Pydantic AI: Structured Output & Agent Loop
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Structured Output & Agent Loop", 36, BL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "result_type enforces validated Pydantic models; agent loop handles tool calls transparently", 18, ALIGHT)
+
+# Structured output
+cd(s, 0.5, 1.3, 6.0, 3.0, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Structured Output with result_type", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 2.3, [
+    "from pydantic import BaseModel",
+    "",
+    "class SentimentResult(BaseModel):",
+    "    sentiment: str      # 'positive' | 'negative'",
+    "    confidence: float   # 0.0 to 1.0",
+    "    key_points: list[str]",
+    "",
+    "agent = Agent(",
+    "    model, result_type=SentimentResult,",
+    "    system_prompt='Analyze sentiment.',",
+    ")",
+    "result = agent.run_sync('Great product!')",
+    "print(result.output.sentiment)  # validated!",
+])
+
+# Agent loop
+cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Transparent Agent Loop", 18, GR, True)
+bl(s, 6.9, 1.8, 5.6, 0.4, [
+    "The agent loop is explicit and inspectable:",
+], 13, G)
+code_block(s, 6.9, 2.2, 5.6, 1.9, [
+    "result = agent.run_sync(query)",
+    "",
+    "# Inspect every message in the loop",
+    "for msg in result.all_messages():",
+    "    print(msg.kind, msg.parts)",
+    "    for part in getattr(msg, 'parts', []):",
+    "        if hasattr(part, 'tool_name'):",
+    "            print(f'  Tool: {part.tool_name}')",
+])
+
+# Execution modes
+cd(s, 0.5, 4.5, 6.0, 2.8, CARD)
+tb(s, 0.7, 4.55, 5.6, 0.35, "Execution Modes", 18, BL, True)
+code_block(s, 0.7, 5.0, 5.6, 2.1, [
+    "# Synchronous",
+    "result = agent.run_sync(query,",
+    "    model_settings=ModelSettings(",
+    "        max_tokens=2048, temperature=0.7))",
+    "",
+    "# Asynchronous",
+    "result = await agent.run(query)",
+    "",
+    "# Parallel (multiple agents)",
+    "r1, r2 = await asyncio.gather(",
+    "    agent1.run(input1), agent2.run(input2))",
+])
+
+# Validation behavior
+cd(s, 6.7, 4.5, 6.0, 2.8, CARD)
+tb(s, 6.9, 4.55, 5.6, 0.35, "Validation & Retry Behavior", 18, PU, True)
+bl(s, 6.9, 5.0, 5.6, 2.2, [
+    "  1. Agent instructs model to return JSON schema",
+    "  2. Response auto-validated against Pydantic model",
+    "  3. If validation fails → framework retries automatically",
+    "  4. .output is guaranteed valid ResultType instance",
+    "",
+    "  Type annotations → JSON schema constraints",
+    "  Field(description=...) improves model accuracy",
+    "  Nested models supported",
+    "",
+    "  result.output is always type-safe and validated",
+    "  No manual parsing or error handling needed",
+], 12, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 16 — Pydantic AI: Multi-Provider Configuration
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Multi-Provider Configuration", 36, BL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "OpenAIChatModel + Provider pattern — switch LLM backends with one line", 18, ALIGHT)
+
+# Provider examples
+providers = [
+    ("Ollama (Local)", RGBColor(0x1A, 0x30, 0x20), GR, [
+        "from pydantic_ai.providers.ollama \\",
+        "    import OllamaProvider",
+        "",
+        "model = OpenAIChatModel(",
+        "    'gemma4:e2b',",
+        "    provider=OllamaProvider(),",
+        ")",
+        "# Reads OLLAMA_BASE_URL env var",
+        "# Default: http://localhost:11434",
+    ]),
+    ("Azure OpenAI", RGBColor(0x1E, 0x30, 0x50), BL, [
+        "from pydantic_ai.providers.openai \\",
+        "    import OpenAIProvider",
+        "",
+        "model = OpenAIChatModel(",
+        "    'gpt-4o',",
+        "    provider=OpenAIProvider(",
+        "        base_url=AZURE_ENDPOINT",
+        "            + '/openai/',",
+        "        api_key=AZURE_KEY),",
+        ")",
+    ]),
+    ("Google Gemini", RGBColor(0x25, 0x1A, 0x40), PU, [
+        "model = OpenAIChatModel(",
+        "    'gemini-2.5-flash',",
+        "    provider=OpenAIProvider(",
+        "        base_url='https://...'",
+        "            '/v1beta/openai/',",
+        "        api_key=GEMINI_KEY),",
+        ")",
+        "# Uses Gemini's OpenAI-compat",
+        "# endpoint",
+    ]),
+]
+
+for i, (title, bgc, color, lines) in enumerate(providers):
+    x = 0.5 + i * 4.2
+    cd(s, x, 1.3, 3.9, 3.4, bgc)
+    tb(s, x + 0.15, 1.35, 3.6, 0.35, title, 16, color, True)
+    code_block(s, x + 0.15, 1.8, 3.6, 2.7, lines, 10)
+
+# Shared helper
+cd(s, 0.5, 4.9, 12.3, 2.3, CARD)
+tb(s, 0.7, 4.95, 12, 0.35, "Project Pattern: Auto-Detection via LLM_PROVIDER", 18, YE, True)
+code_block(s, 0.7, 5.4, 5.6, 1.6, [
+    "# In labs/_lab_common.py",
+    "from labs._lab_common import (",
+    "    get_pydantic_model,",
+    "    pydantic_model_settings,",
+    ")",
+    "",
+    "model = get_pydantic_model()  # auto-detect",
+    "settings = pydantic_model_settings(",
+    "    max_tokens=2048, temperature=0.7)",
+])
+bl(s, 6.7, 5.4, 5.6, 1.5, [
+    "  LLM_PROVIDER env var controls backend:",
+    "     'ollama' → OllamaProvider()",
+    "     'azure' → OpenAIProvider(azure endpoint)",
+    "     'gcp' → OpenAIProvider(gemini endpoint)",
+    "     'openai' → OpenAIProvider()",
+    "  Per-provider model names: OLLAMA_MODEL, GEMINI_MODEL...",
+    "  Same agent code works across all providers",
+], 13, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 17 — Pydantic AI: Langfuse Integration
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Langfuse Integration", 36, BL, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Both are OTEL-native: automatic tracing with zero glue code", 18, ALIGHT)
 
-# How it works
 cd(s, 0.5, 1.3, 5.8, 2.0, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "How It Works", 18, YE, True)
 bl(s, 0.7, 1.8, 5.4, 1.3, [
@@ -290,7 +778,6 @@ bl(s, 0.7, 1.8, 5.4, 1.3, [
     "  4. Traces appear in Langfuse dashboard instantly",
 ], 14, G)
 
-# What you get
 cd(s, 6.5, 1.3, 6.0, 2.0, RGBColor(0x1A, 0x30, 0x20))
 tb(s, 6.7, 1.35, 5.6, 0.35, "What You Get (Automatically)", 18, GR, True)
 bl(s, 6.7, 1.8, 5.6, 1.3, [
@@ -300,17 +787,21 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
     "  Full trace tree with parent-child relationships",
 ], 14, G)
 
-# Trace tree diagram
 add_svg(s, "guide-pydantic-ai-trace-tree.svg", 1.5, 3.5, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 6 — LangGraph: Overview
+# SECTION 4 — LANGGRAPH DEEP DIVE
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("LangGraph — Deep Dive",
+                "Graph-based orchestration with stateful nodes, conditional edges, and cyclic flows", PU)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 19 — LangGraph: Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Overview", 36, PU, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Graph-based orchestration with stateful nodes, conditional edges, and cyclic flows", 18, ALIGHT)
 
-# What is it?
 cd(s, 0.5, 1.3, 5.8, 2.2, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "What is LangGraph?", 20, YE, True)
 bl(s, 0.7, 1.75, 5.4, 1.7, [
@@ -321,7 +812,6 @@ bl(s, 0.7, 1.75, 5.4, 1.7, [
     "  graph.compile() → app.invoke({state})",
 ], 14, G)
 
-# Key strengths
 cd(s, 6.5, 1.3, 6.0, 2.2, RGBColor(0x1A, 0x30, 0x20))
 tb(s, 6.7, 1.35, 5.6, 0.35, "Key Strengths", 20, GR, True)
 bl(s, 6.7, 1.75, 5.6, 1.7, [
@@ -332,93 +822,303 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Visual: graph structure maps to architecture diagrams",
 ], 14, G)
 
-# Architecture diagram
 add_svg(s, "intro-langgraph-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 7 — LangGraph: Core Concepts
+# SLIDE 20 — LangGraph: Core Classes & State Management
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Core Concepts", 36, PU, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "StateGraph, nodes, edges, conditional routing, and compilation", 18, ALIGHT)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Core Classes & State Management", 36, PU, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "StateGraph, TypedDict, START/END sentinels, and partial state updates", 18, ALIGHT)
 
-# State + graph setup
-cd(s, 0.5, 1.3, 6.0, 2.8, CARD)
-tb(s, 0.7, 1.35, 5.6, 0.35, "State & Graph Definition", 18, YE, True)
-code_block(s, 0.7, 1.8, 5.6, 2.1, [
+# Core classes
+cd(s, 0.5, 1.3, 6.0, 2.0, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Core Classes", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 1.3, [
     "from langgraph.graph import StateGraph, START, END",
     "from typing import TypedDict",
     "",
+    "# StateGraph — main class for building graphs",
+    "# START, END — sentinel entry/exit points",
+    "# TypedDict — defines state schema",
+    "# compile() → executable runnable with invoke()",
+])
+
+# State patterns
+cd(s, 6.7, 1.3, 6.0, 2.0, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "State Management Rules", 18, GR, True)
+bl(s, 6.9, 1.8, 5.6, 1.3, [
+    "  1. State = TypedDict with all data fields",
+    "  2. Nodes receive full accumulated state",
+    "  3. Nodes return partial dict (only changed keys)",
+    "  4. LangGraph auto-merges: state = {**state, **return}",
+    "  5. Initialize ALL fields in invoke() to avoid KeyError",
+], 13, G)
+
+# State examples
+cd(s, 0.5, 3.5, 4.0, 3.7, CARD)
+tb(s, 0.7, 3.55, 3.6, 0.35, "Pipeline State", 14, BL, True)
+code_block(s, 0.7, 3.95, 3.6, 1.3, [
     "class PipelineState(TypedDict):",
     "    feedback: str",
     "    issues: str",
     "    classification: str",
     "    summary: str",
-    "",
+], 10)
+tb(s, 0.7, 5.35, 3.6, 0.2, "Sequential — each node adds a field", 11, G)
+code_block(s, 0.7, 5.6, 3.6, 1.3, [
+    "result = pipeline.invoke({",
+    "    'feedback': text,",
+    "    'issues': '',       # init!",
+    "    'classification': '',",
+    "    'summary': '',",
+    "})",
+], 10)
+
+cd(s, 4.7, 3.5, 4.0, 3.7, CARD)
+tb(s, 4.9, 3.55, 3.6, 0.35, "Eval-Opt State (Cyclic)", 14, RD, True)
+code_block(s, 4.9, 3.95, 3.6, 1.6, [
+    "class EvalOptState(TypedDict):",
+    "    question: str",
+    "    answer: str",
+    "    evaluation: str",
+    "    score: float",
+    "    iteration: int  # loop counter",
+    "    converged: bool # exit flag",
+], 10)
+tb(s, 4.9, 5.65, 3.6, 0.2, "Cyclic — tracks iteration count", 11, G)
+tb(s, 4.9, 5.9, 3.6, 0.2, "and convergence for loop control", 11, G)
+
+cd(s, 8.9, 3.5, 3.9, 3.7, CARD)
+tb(s, 9.1, 3.55, 3.5, 0.35, "ReAct State", 14, TL, True)
+code_block(s, 9.1, 3.95, 3.5, 1.6, [
+    "class ReActState(TypedDict):",
+    "    claim: str",
+    "    thoughts: list  # history",
+    "    actions: list    # history",
+    "    observations: list",
+    "    iteration: int",
+    "    verdict: str",
+], 10)
+tb(s, 9.1, 5.65, 3.5, 0.2, "Lists for history accumulation", 11, G)
+tb(s, 9.1, 5.9, 3.5, 0.2, "verdict signals loop exit", 11, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 21 — LangGraph: Nodes & Edge Types
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Nodes & Edge Types", 36, PU, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Nodes are functions, edges are transitions — sequential, conditional, or cyclic", 18, ALIGHT)
+
+# Edge types diagram
+add_svg(s, "intro-langgraph-edge-types.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 22 — LangGraph: Graph Patterns (Sequential & Conditional)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Graph Patterns: Sequential & Conditional", 36, PU, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Linear chains and state-based routing with conditional edges", 18, ALIGHT)
+
+# Sequential
+cd(s, 0.5, 1.3, 6.0, 3.0, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Sequential Pipeline (Lab 01)", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 2.3, [
     "graph = StateGraph(PipelineState)",
-])
-
-# Nodes
-cd(s, 6.7, 1.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 1.35, 5.6, 0.35, "Nodes = Functions", 18, GR, True)
-code_block(s, 6.9, 1.8, 5.6, 2.1, [
-    "def extract(state: PipelineState):",
-    "    # Call LLM, return partial update",
-    "    issues = call_llm(state['feedback'])",
-    "    return {'issues': issues}",
+    "graph.add_node('extract', extract_node)",
+    "graph.add_node('classify', classify_node)",
+    "graph.add_node('summarize', summarize_node)",
     "",
-    "def classify(state: PipelineState):",
-    "    category = call_llm(state['issues'])",
-    "    return {'classification': category}",
-    "",
-    "graph.add_node('extract', extract)",
-    "graph.add_node('classify', classify)",
-])
-
-# Edges
-cd(s, 0.5, 4.3, 6.0, 2.8, CARD)
-tb(s, 0.7, 4.35, 5.6, 0.35, "Edges & Conditional Routing", 18, BL, True)
-code_block(s, 0.7, 4.8, 5.6, 2.1, [
-    "# Fixed edges",
     "graph.add_edge(START, 'extract')",
     "graph.add_edge('extract', 'classify')",
+    "graph.add_edge('classify', 'summarize')",
+    "graph.add_edge('summarize', END)",
     "",
-    "# Conditional edges",
-    "def route(state):",
-    "    if state['score'] >= 0.7:",
-    "        return 'done'",
-    "    return 'retry'",
-    "",
-    "graph.add_conditional_edges(",
-    "    'evaluate', route,",
-    "    {'done': END, 'retry': 'generate'})",
+    "pipeline = graph.compile()",
+    "result = pipeline.invoke({...})",
 ])
 
-# Compile + invoke
-cd(s, 6.7, 4.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 4.35, 5.6, 0.35, "Compile & Invoke", 18, PU, True)
-code_block(s, 6.9, 4.8, 5.6, 2.1, [
+# Conditional
+cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Conditional Routing (Lab 02)", 18, GR, True)
+code_block(s, 6.9, 1.8, 5.6, 2.3, [
+    "def route_decision(state: RouterState):",
+    "    return state['route']  # str key",
+    "",
+    "graph.add_edge(START, 'classify')",
+    "graph.add_conditional_edges(",
+    "    'classify',",
+    "    route_decision,",
+    "    {",
+    "        'technical': 'technical',",
+    "        'billing': 'billing',",
+    "        'general': 'general',",
+    "    },",
+    ")",
+])
+
+# Fan-out
+cd(s, 0.5, 4.5, 12.3, 2.7, CARD)
+tb(s, 0.7, 4.55, 12, 0.35, "Fan-Out / Fan-In Parallelization (Lab 03)", 18, BL, True)
+code_block(s, 0.7, 5.0, 5.6, 2.0, [
+    "# Fan-out: START → multiple nodes",
+    "graph.add_edge(START, 'sentiment')",
+    "graph.add_edge(START, 'features')",
+    "graph.add_edge(START, 'recommendations')",
+    "",
+    "# Fan-in: all → aggregator",
+    "graph.add_edge('sentiment', 'aggregate')",
+    "graph.add_edge('features', 'aggregate')",
+    "graph.add_edge('recommendations', 'aggregate')",
+    "graph.add_edge('aggregate', END)",
+])
+bl(s, 6.7, 5.0, 5.6, 1.8, [
+    "  Each parallel node writes to different state keys",
+    "  No conflicts — aggregator reads all results",
+    "  Sync mode: fan-out executes sequentially",
+    "  For true concurrency: use async with ainvoke()",
+    "",
+    "  Pattern: START → [A, B, C] → aggregate → END",
+    "  Use case: multi-perspective analysis",
+], 13, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 23 — LangGraph: Graph Patterns (Cyclic)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Graph Patterns: Cyclic & Plan-Execute", 36, PU, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Unique to LangGraph: explicit cycles enable evaluate-optimize loops and ReAct agents", 18, ALIGHT)
+
+# Eval-Optimizer loop
+cd(s, 0.5, 1.3, 6.0, 3.0, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Evaluator-Optimizer Loop (Lab 04)", 18, RD, True)
+code_block(s, 0.7, 1.8, 5.6, 2.3, [
+    "def should_continue(state):",
+    "    if state['converged'] or \\",
+    "       state['iteration'] >= MAX_ITER:",
+    "        return 'done'",
+    "    return 'optimize'",
+    "",
+    "graph.add_edge(START, 'generate')",
+    "graph.add_edge('generate', 'evaluate')",
+    "graph.add_conditional_edges(",
+    "    'evaluate', should_continue,",
+    "    {'optimize': 'optimize', 'done': END})",
+    "graph.add_edge('optimize', 'evaluate')  # CYCLE!",
+])
+
+# Plan-Execute
+cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Plan-Execute Loop (Lab 07)", 18, TL, True)
+code_block(s, 6.9, 1.8, 5.6, 2.3, [
+    "def should_continue(state):",
+    "    if state['current_step'] >= len(state['plan']):",
+    "        return 'summarize'",
+    "    return 'execute'",
+    "",
+    "graph.add_edge(START, 'plan')",
+    "graph.add_edge('plan', 'execute')",
+    "graph.add_conditional_edges(",
+    "    'execute', should_continue,",
+    "    {'execute': 'execute',       # CYCLE!",
+    "     'summarize': 'summarize'})",
+    "graph.add_edge('summarize', END)",
+])
+
+# Key insight
+cd(s, 0.5, 4.5, 12.3, 0.6, RGBColor(0x30, 0x15, 0x15))
+tb(s, 0.7, 4.53, 12, 0.5,
+   "LangGraph's unique strength: explicit cycles in the graph. Other frameworks use while loops — LangGraph makes the cycle a first-class graph construct.",
+   14, RD)
+
+# ReAct cycle
+cd(s, 0.5, 5.3, 12.3, 1.9, CARD)
+tb(s, 0.7, 5.35, 12, 0.35, "ReAct Agent as a Graph (Lab 06)", 16, YE, True)
+code_block(s, 0.7, 5.75, 5.6, 1.3, [
+    "graph.add_node('think', think_node)",
+    "graph.add_node('act', act_node)",
+    "graph.add_edge(START, 'think')",
+    "graph.add_edge('think', 'act')",
+    "graph.add_conditional_edges(",
+    "    'act', should_continue,",
+    "    {'think': 'think', END: END})",
+], 10)
+bl(s, 6.7, 5.75, 5.6, 1.3, [
+    "  think: reason about next action",
+    "  act: execute tool or conclude",
+    "  Loop back if not done (max iterations guard)",
+    "",
+    "  Pattern: START → think ⟷ act → END",
+    "  Use case: fact-checking, research, verification",
+], 12, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 24 — LangGraph: Compilation & Invocation
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Compilation & Invocation", 36, PU, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "graph.compile() creates a runnable; invoke() executes with initial state", 18, ALIGHT)
+
+# Compilation
+cd(s, 0.5, 1.3, 6.0, 2.8, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Compile & Invoke", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 2.1, [
     "# Compile into a runnable app",
     "app = graph.compile()",
     "",
-    "# Invoke with initial state",
+    "# Synchronous invocation",
     "result = app.invoke({",
-    "    'feedback': 'The product was great...'",
+    "    'feedback': 'The product was great...',",
+    "    'issues': '',         # init ALL fields!",
+    "    'classification': '',",
+    "    'summary': '',",
     "})",
     "",
-    "# Access final state",
-    "print(result['classification'])",
-    "print(result['summary'])",
+    "# Async invocation",
+    "result = await app.ainvoke({...})",
 ])
 
+# Node function pattern
+cd(s, 6.7, 1.3, 6.0, 2.8, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Node Function Pattern", 18, GR, True)
+code_block(s, 6.9, 1.8, 5.6, 2.1, [
+    "@observe(name='extract-issues')",
+    "def extract_node(state: PipelineState):",
+    "    content = traced_llm_call([",
+    "        {'role': 'system', 'content': SYS},",
+    "        {'role': 'user',",
+    "         'content': state['feedback']},",
+    "    ])",
+    "    langfuse.update_current_span(",
+    "        output=content)",
+    "    return {'issues': content}",
+    "    # Returns PARTIAL dict — only changed keys",
+])
+
+# Critical requirements
+cd(s, 0.5, 4.3, 12.3, 3.0, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.7, 4.35, 12, 0.35, "Critical Requirements & Best Practices", 18, RD, True)
+
+reqs = [
+    ("Initialize all fields", "Pass empty strings/lists as defaults in invoke() — missing fields cause KeyError"),
+    ("Partial returns", "Nodes return only changed keys — LangGraph merges into accumulated state"),
+    ("One responsibility", "Each node should do one thing: LLM call, parsing, tool execution, or aggregation"),
+    ("Loop guards", "Always use MAX_ITERATIONS in cyclic patterns to prevent infinite loops"),
+    ("State immutability", "Don't mutate state dict in-place — return a new partial dict from each node"),
+]
+for i, (title, desc) in enumerate(reqs):
+    y = 4.8 + i * 0.45
+    tb(s, 0.9, y, 0.3, 0.3, str(i + 1), 14, RD, True)
+    tb(s, 1.3, y, 3.0, 0.3, title, 13, YE, True)
+    tb(s, 4.5, y, 8.0, 0.3, desc, 12, G)
+
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 8 — LangGraph: Langfuse Integration
+# SLIDE 25 — LangGraph: Langfuse Integration
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Langfuse Integration", 36, PU, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Manual tracing via @observe decorator and traced_llm_call()", 18, ALIGHT)
 
-# How it works
 cd(s, 0.5, 1.3, 5.8, 2.2, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "Integration Approach", 18, YE, True)
 bl(s, 0.7, 1.8, 5.4, 1.7, [
@@ -429,7 +1129,6 @@ bl(s, 0.7, 1.8, 5.4, 1.7, [
     "  Conditional edges visible as trace structure",
 ], 14, G)
 
-# Code example
 cd(s, 6.5, 1.3, 6.0, 2.2, CARD)
 tb(s, 6.7, 1.35, 5.6, 0.35, "Tracing Pattern", 18, GR, True)
 code_block(s, 6.7, 1.8, 5.6, 1.5, [
@@ -443,17 +1142,21 @@ code_block(s, 6.7, 1.8, 5.6, 1.5, [
     "    return {'issues': issues}",
 ])
 
-# Trace tree
 add_svg(s, "guide-langgraph-trace-tree.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 9 — smolagents: Overview
+# SECTION 5 — SMOLAGENTS DEEP DIVE
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("smolagents — Deep Dive",
+                "Minimal, educational, agent-native framework by Hugging Face", TL)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 27 — smolagents: Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Overview", 36, TL, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Minimal, educational, agent-native framework by Hugging Face", 18, ALIGHT)
 
-# What is it?
 cd(s, 0.5, 1.3, 5.8, 2.2, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "What is smolagents?", 20, YE, True)
 bl(s, 0.7, 1.75, 5.4, 1.7, [
@@ -464,7 +1167,6 @@ bl(s, 0.7, 1.75, 5.4, 1.7, [
     "  OpenAI-compatible: works with any /v1/chat endpoint",
 ], 14, G)
 
-# Key strengths
 cd(s, 6.5, 1.3, 6.0, 2.2, RGBColor(0x1A, 0x30, 0x20))
 tb(s, 6.7, 1.35, 5.6, 0.35, "Key Strengths", 20, GR, True)
 bl(s, 6.7, 1.75, 5.6, 1.7, [
@@ -475,20 +1177,29 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Docstring-driven: docstring = tool JSON schema",
 ], 14, G)
 
-# Architecture diagram
 add_svg(s, "intro-smolagents-architecture.svg", 1.5, 3.7, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 10 — smolagents: Core Concepts
+# SLIDE 28 — smolagents: Agent Types & Model Configuration
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Core Concepts", 36, TL, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Tools, agents, models, and the built-in ReAct loop", 18, ALIGHT)
+tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Agent Types & Model Configuration", 36, TL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "ToolCallingAgent vs CodeAgent, and OpenAIServerModel for any provider", 18, ALIGHT)
+
+# ReAct loop & agent types diagram
+add_svg(s, "intro-smolagents-react-loop.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 29 — smolagents: @tool Decorator Deep Dive
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — @tool Decorator Deep Dive", 36, TL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "The entire tool API is one decorator — but the docstring format is critical", 18, ALIGHT)
 
 # Tool definition
-cd(s, 0.5, 1.3, 6.0, 2.8, CARD)
+cd(s, 0.5, 1.3, 6.0, 3.5, CARD)
 tb(s, 0.7, 1.35, 5.6, 0.35, "Defining Tools", 18, YE, True)
-code_block(s, 0.7, 1.8, 5.6, 2.1, [
+code_block(s, 0.7, 1.8, 5.6, 2.8, [
     "from smolagents import tool",
     "",
     "@tool",
@@ -496,7 +1207,10 @@ code_block(s, 0.7, 1.8, 5.6, 2.1, [
     '    """Evaluate a math expression.',
     "    ",
     "    Args:",
-    "        expression: Math expression to eval",
+    "        expression: Math expression to eval.",
+    "    ",
+    "    Returns:",
+    "        String result of the calculation.",
     '    """',
     "    return str(eval(expression))",
     "",
@@ -504,36 +1218,75 @@ code_block(s, 0.7, 1.8, 5.6, 2.1, [
     "# Type hints → JSON schema automatically",
 ])
 
-# Agent setup
-cd(s, 6.7, 1.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 1.35, 5.6, 0.35, "Creating and Running Agents", 18, GR, True)
-code_block(s, 6.9, 1.8, 5.6, 2.1, [
-    "from smolagents import (",
-    "    ToolCallingAgent,",
-    "    OpenAIServerModel,",
-    ")",
-    "",
+# Requirements
+cd(s, 6.7, 1.3, 6.0, 3.5, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "MANDATORY Requirements", 18, RD, True)
+
+reqs = [
+    ("Args: section REQUIRED", "Without it, smolagents raises TypeError", RD),
+    ("Every param described", "One line per parameter in Args: block", OR),
+    ("Return string", "Return value = agent's observation text", YE),
+    ("Descriptive docstring", "First line: what tool does (agent reads this)", BL),
+    ("Type hints on params", "Used to build JSON schema for tool calls", PU),
+]
+for i, (title, desc, color) in enumerate(reqs):
+    y = 1.85 + i * 0.55
+    cd(s, 6.9, y, 5.4, 0.45, RGBColor(0x20, 0x20, 0x35))
+    tb(s, 7.1, y + 0.02, 0.3, 0.3, str(i + 1), 14, color, True)
+    tb(s, 7.5, y + 0.02, 2.5, 0.3, title, 12, color, True)
+    tb(s, 7.5, y + 0.22, 4.6, 0.2, desc, 10, G)
+
+# Model configuration
+cd(s, 0.5, 5.0, 12.3, 2.2, CARD)
+tb(s, 0.7, 5.05, 12, 0.35, "OpenAIServerModel Configuration", 16, GR, True)
+
+code_block(s, 0.7, 5.45, 3.6, 1.5, [
+    "# Ollama (local)",
     "model = OpenAIServerModel(",
     "    model_id='gemma4:e2b',",
-    "    api_base='http://localhost:11434/v1',",
+    "    api_base='http://localhost'",
+    "        ':11434/v1',",
     "    api_key='ollama',",
     ")",
+], 10)
+code_block(s, 4.5, 5.45, 3.6, 1.5, [
+    "# Google Gemini",
+    "model = OpenAIServerModel(",
+    "    model_id='gemini-2.0-flash',",
+    "    api_base='https://...'",
+    "        '/v1beta/openai/',",
+    "    api_key=GEMINI_KEY,",
+    ")",
+], 10)
+code_block(s, 8.3, 5.45, 4.2, 1.5, [
+    "# Auto-detect (project pattern)",
+    "from labs._lab_common import \\",
+    "    get_smolagents_model",
     "",
-    "agent = ToolCallingAgent(",
-    "    tools=[calculate], model=model,",
-    "    max_steps=5,",
-    ")",
-])
+    "model = get_smolagents_model()",
+    "# Reads LLM_PROVIDER env var",
+    "# Returns configured model",
+], 10)
 
-# Running + inspecting
-cd(s, 0.5, 4.3, 6.0, 2.8, CARD)
-tb(s, 0.7, 4.35, 5.6, 0.35, "Running and Inspecting", 18, BL, True)
-code_block(s, 0.7, 4.8, 5.6, 2.1, [
-    "# Run the agent",
-    "result = agent.run(",
-    "    'What is 42 * 17 + 3?'",
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 30 — smolagents: ReAct Loop & Memory Inspection
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — ReAct Loop & Memory Inspection", 36, TL, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "agent.memory.steps is the single source of truth for post-run analysis", 18, ALIGHT)
+
+# Running agents
+cd(s, 0.5, 1.3, 6.0, 2.8, CARD)
+tb(s, 0.7, 1.35, 5.6, 0.35, "Running and Inspecting", 18, YE, True)
+code_block(s, 0.7, 1.8, 5.6, 2.1, [
+    "agent = ToolCallingAgent(",
+    "    tools=[calculate, lookup],",
+    "    model=model,",
+    "    max_steps=6,  # max ReAct cycles",
+    "    system_prompt='You are a research...',",
     ")",
-    "print(result)  # '717'",
+    "",
+    "result = agent.run('What is 42 * 17?')",
     "",
     "# Inspect the ReAct steps",
     "for step in agent.memory.steps:",
@@ -541,32 +1294,74 @@ code_block(s, 0.7, 4.8, 5.6, 2.1, [
     "    print(step.observations)",
 ])
 
-# CodeAgent alternative
-cd(s, 6.7, 4.3, 6.0, 2.8, CARD)
-tb(s, 6.9, 4.35, 5.6, 0.35, "CodeAgent (Alternative)", 18, RD, True)
-code_block(s, 6.9, 4.8, 5.6, 1.2, [
-    "from smolagents import CodeAgent",
+# Step inspection
+cd(s, 6.7, 1.3, 6.0, 2.8, CARD)
+tb(s, 6.9, 1.35, 5.6, 0.35, "Step Inspection Patterns", 18, GR, True)
+code_block(s, 6.9, 1.8, 5.6, 2.1, [
+    "# Extract tools used",
+    "def _get_tools_used(agent_obj):",
+    "    names = []",
+    "    for step in agent_obj.memory.steps:",
+    "        if hasattr(step, 'tool_calls'):",
+    "            for tc in step.tool_calls:",
+    "                names.append(tc.name)",
+    "    return names",
     "",
-    "# Generates Python code instead",
-    "# of structured tool calls",
-    "agent = CodeAgent(",
-    "    tools=[calculate], model=model,",
-    ")",
+    "# Extract reasoning text",
+    "for step in agent.memory.steps:",
+    "    if hasattr(step, 'model_output'):",
+    "        print(step.model_output)",
 ])
-bl(s, 6.9, 6.1, 5.6, 0.8, [
-    "  CodeAgent writes and executes Python code",
-    "  More flexible but requires sandboxing",
-    "  ToolCallingAgent preferred for production",
-], 13, G)
+
+# max_steps guide
+cd(s, 0.5, 4.3, 6.0, 1.4, CARD)
+tb(s, 0.7, 4.35, 5.6, 0.35, "Recommended max_steps by Pattern", 16, BL, True)
+
+patterns_steps = [
+    ("Router (Lab 02)", "3", "Single routing decision"),
+    ("Pipeline (Lab 01)", "6", "3 sequential tool calls"),
+    ("Tool Use (Lab 05)", "6", "Multi-tool queries"),
+    ("ReAct (Lab 06)", "8", "Fact-checking cycles"),
+    ("Planning (Lab 07)", "12", "Research + multi-step"),
+]
+for i, (pattern, steps, reason) in enumerate(patterns_steps):
+    y = 4.75 + i * 0.22
+    tb(s, 0.9, y, 2.0, 0.2, pattern, 10, G)
+    tb(s, 3.0, y, 0.5, 0.2, steps, 10, YE, True)
+    tb(s, 3.6, y, 2.5, 0.2, reason, 10, RGBColor(0x80, 0x80, 0x95))
+
+# Key insight
+cd(s, 6.7, 4.3, 6.0, 1.4, RGBColor(0x1A, 0x30, 0x25))
+tb(s, 6.9, 4.35, 5.6, 0.35, "Key Insight", 16, TL, True)
+bl(s, 6.9, 4.75, 5.6, 0.9, [
+    "  agent.memory.steps is the single source of truth:",
+    "    • Which tools were called (and in what order)",
+    "    • Tool arguments used at each step",
+    "    • Agent's reasoning text (model_output)",
+    "    • Use for scoring, debugging, and logging",
+], 12, G)
+
+# Sub-LLM calls
+cd(s, 0.5, 5.9, 12.3, 1.3, CARD)
+tb(s, 0.7, 5.95, 12, 0.35, "Sub-LLM Calls Inside Tools", 16, PU, True)
+code_block(s, 0.7, 6.35, 5.6, 0.7, [
+    "@tool",
+    "def verify_claim(claim: str, evidence: str) -> str:",
+    '    """Verify a claim against evidence using an LLM."""',
+    "    return traced_llm_call([...])  # nested trace",
+], 10)
+bl(s, 6.7, 6.35, 5.6, 0.7, [
+    "  traced_llm_call() creates nested generation spans",
+    "  Sub-LLM calls appear as children in Langfuse trace",
+], 12, G)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 11 — smolagents: Langfuse Integration
+# SLIDE 31 — smolagents: Langfuse Integration
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Langfuse Integration", 36, TL, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "OTEL-native: automatic tracing when Langfuse environment variables are set", 18, ALIGHT)
 
-# How it works
 cd(s, 0.5, 1.3, 5.8, 2.0, CARD)
 tb(s, 0.7, 1.35, 5.4, 0.35, "How It Works", 18, YE, True)
 bl(s, 0.7, 1.8, 5.4, 1.3, [
@@ -576,7 +1371,6 @@ bl(s, 0.7, 1.8, 5.4, 1.3, [
     "  4. Agent loop, tool calls, LLM gens all traced",
 ], 14, G)
 
-# What you get
 cd(s, 6.5, 1.3, 6.0, 2.0, RGBColor(0x1A, 0x30, 0x20))
 tb(s, 6.7, 1.35, 5.6, 0.35, "What Gets Traced (Automatically)", 18, GR, True)
 bl(s, 6.7, 1.8, 5.6, 1.3, [
@@ -586,11 +1380,16 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
     "  LLM generations (model, input/output tokens)",
 ], 14, G)
 
-# Trace tree diagram
 add_svg(s, "guide-smolagents-trace-tree.svg", 1.5, 3.5, 10.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 12 — Side-by-Side Comparison
+# SECTION 6 — COMPARISON & ARCHITECTURE PATTERNS
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("Comparison & Architecture Patterns",
+                "Side-by-side comparison, decision guide, and patterns × frameworks matrix", YE)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 33 — Side-by-Side Comparison
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Side-by-Side Comparison", 36, W, True)
@@ -602,7 +1401,6 @@ tb(s, 0.7, 1.22, 3.8, 0.4, "Pydantic AI", 14, W, True)
 tb(s, 4.7, 1.22, 3.8, 0.4, "LangGraph", 14, W, True)
 tb(s, 8.7, 1.22, 3.8, 0.4, "smolagents", 14, W, True)
 
-# Comparison rows
 dimensions = [
     ("Setup", "Agent(model, prompt, result_type)", "StateGraph(TypedDict)", "ToolCallingAgent(tools, model)", 1.75),
     ("Define logic", "@agent.tool_plain decorator", "def node(state) → partial dict", "@tool decorator + docstring", 2.45),
@@ -616,22 +1414,19 @@ dimensions = [
 for label, pydantic_val, langgraph_val, smolagents_val, y in dimensions:
     row_h = 0.6
     bgc = CARD if dimensions.index((label, pydantic_val, langgraph_val, smolagents_val, y)) % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
-    # Label
     cd(s, 0.5, y, 12.3, row_h, bgc)
     tb(s, 0.6, y + 0.05, 1.5, 0.4, label, 13, YE, True)
-    # Values
     tb(s, 2.2, y + 0.05, 2.5, 0.4, pydantic_val, 11, BL)
     tb(s, 4.8, y + 0.05, 3.5, 0.4, langgraph_val, 11, PU)
     tb(s, 8.8, y + 0.05, 3.8, 0.4, smolagents_val, 11, TL)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 13 — When to Use Which Framework
+# SLIDE 34 — When to Use Which Framework
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "When to Use Which Framework", 36, W, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Match the framework to your task requirements", 18, ALIGHT)
 
-# Pydantic AI scenarios
 cd(s, 0.5, 1.3, 3.9, 4.2, RGBColor(0x1E, 0x30, 0x50))
 tb(s, 0.7, 1.35, 3.5, 0.4, "Use Pydantic AI when...", 18, BL, True)
 bl(s, 0.7, 1.85, 3.5, 3.5, [
@@ -648,7 +1443,6 @@ bl(s, 0.7, 1.85, 3.5, 3.5, [
     "  Evaluator-Optimizer",
 ], 13, G)
 
-# LangGraph scenarios
 cd(s, 4.6, 1.3, 3.9, 4.2, RGBColor(0x25, 0x1A, 0x40))
 tb(s, 4.8, 1.35, 3.5, 0.4, "Use LangGraph when...", 18, PU, True)
 bl(s, 4.8, 1.85, 3.5, 3.5, [
@@ -665,7 +1459,6 @@ bl(s, 4.8, 1.85, 3.5, 3.5, [
     "  any cyclic pattern",
 ], 13, G)
 
-# smolagents scenarios
 cd(s, 8.7, 1.3, 3.9, 4.2, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.9, 1.35, 3.5, 0.4, "Use smolagents when...", 18, TL, True)
 bl(s, 8.9, 1.85, 3.5, 3.5, [
@@ -682,7 +1475,6 @@ bl(s, 8.9, 1.85, 3.5, 3.5, [
     "  educational demos",
 ], 13, G)
 
-# Decision flowchart summary
 cd(s, 0.5, 5.8, 12.1, 1.3, RGBColor(0x20, 0x20, 0x35))
 tb(s, 0.7, 5.85, 12, 0.35, "Quick Decision Guide", 18, YE, True)
 tb(s, 0.7, 6.25, 12, 0.7,
@@ -693,13 +1485,21 @@ tb(s, 0.7, 6.25, 12, 0.7,
    14, W)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 14 — Lab Overview
+# SLIDE 35 — Architecture Patterns × Frameworks Matrix
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Architecture Patterns × Frameworks", 36, W, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "How each framework implements the 7 agentic architecture patterns", 18, ALIGHT)
+
+add_svg(s, "intro-architecture-patterns-matrix.svg", 0.8, 1.3, 11.5)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 36 — Lab Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "7 Labs — 3 Frameworks Each", 36, W, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks x 2 variants + 24 OCR = 66 runnable scripts", 18, ALIGHT)
 
-# Header row
 cd(s, 0.5, 1.2, 12.3, 0.45, ACCENT)
 tb(s, 0.6, 1.22, 0.5, 0.4, "#", 13, W, True)
 tb(s, 1.1, 1.22, 2.2, 0.4, "Pattern", 13, W, True)
@@ -728,35 +1528,34 @@ for i, (num, pattern, pyd, lg, sma) in enumerate(labs):
     tb(s, 6.5, y + 0.07, 3.0, 0.5, lg, 11, G)
     tb(s, 9.6, y + 0.07, 3.0, 0.5, sma, 11, G)
 
-# Footer
 cd(s, 0.5, 6.9, 12.3, 0.4, RGBColor(0x20, 0x30, 0x20))
 tb(s, 0.8, 6.93, 12, 0.35,
    "All labs include full Langfuse tracing — see labs/ directory for runnable scripts", 13, GR)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 15 — Key Takeaways
+# SLIDE 37 — Key Takeaways
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Key Takeaways", 36, W, True)
 
 takeaways = [
+    ("Langfuse is a complete eval framework", "Scores, datasets, LLM-as-Judge, prompts, cost tracking — not just tracing", OR),
     ("Pydantic AI is your default", "Type-safe, transparent, OTEL-native — covers most production patterns", BL),
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
     ("All three trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
     ("66 runnable implementations", "7 patterns × 3 frameworks × 2 variants + 24 OCR — run, compare, learn", YE),
-    ("Start simple, add complexity", "Pydantic AI pipeline → LangGraph cycles → smolagents experiments", OR),
 ]
 
 for i, (title, desc, color) in enumerate(takeaways):
     y = 1.0 + i * 1.0
     cd(s, 0.8, y, 11.7, 0.85)
     tb(s, 1.1, y + 0.05, 0.5, 0.4, str(i + 1), 22, color, True, PP_ALIGN.CENTER)
-    tb(s, 1.7, y + 0.05, 3.5, 0.4, title, 18, color, True)
-    tb(s, 5.5, y + 0.05, 6.8, 0.7, desc, 15, W)
+    tb(s, 1.7, y + 0.05, 3.8, 0.4, title, 18, color, True)
+    tb(s, 5.7, y + 0.05, 6.8, 0.7, desc, 15, W)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 16 — References
+# SLIDE 38 — References
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.6, "References & Further Reading", 36, W, True)
@@ -769,14 +1568,15 @@ refs = [
     ("Labs Guide", "docs/labs-guide.md", "7 hands-on labs with framework comparisons", GR),
     ("Architecture Reference", "docs/agentic-architectures-reference.md", "15 patterns with diagrams and data flows", ALIGHT),
     ("Known Issues", "docs/known-issues-and-fixes.md", "SDK v4 pitfalls and workarounds for all three frameworks", OR),
+    ("Implementation Notes", "docs/implementation-notes.md", "Compatibility constraints and critical workarounds", RD),
 ]
 
 for i, (name, path, desc, color) in enumerate(refs):
-    y = 1.2 + i * 0.78
-    cd(s, 0.8, y, 11.7, 0.7, CARD)
-    tb(s, 1.1, y + 0.05, 3.0, 0.3, name, 17, color, True)
-    tb(s, 4.3, y + 0.05, 3.5, 0.3, path, 12, GR)
-    tb(s, 8.0, y + 0.05, 4.3, 0.3, desc, 12, G)
+    y = 1.1 + i * 0.72
+    cd(s, 0.8, y, 11.7, 0.65, CARD)
+    tb(s, 1.1, y + 0.05, 3.0, 0.3, name, 16, color, True)
+    tb(s, 4.3, y + 0.05, 3.5, 0.3, path, 11, GR)
+    tb(s, 8.0, y + 0.05, 4.3, 0.3, desc, 11, G)
 
 tb(s, 0.8, 7.0, 11.7, 0.3,
    "Pydantic AI (ai.pydantic.dev)  |  LangGraph (langchain-ai.github.io/langgraph)  |  smolagents (huggingface.co/docs/smolagents)",

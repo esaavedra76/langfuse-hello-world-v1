@@ -56,7 +56,7 @@ RESEARCH_DATABASE = {
 
 # -- Inline prompts -----------------------------------------------------------
 
-SMOLAGENTS_PLANNING_PROMPT = "You are a planning research agent. Follow this two-phase approach:\n\nPHASE 1 - PLAN: First, create a numbered step-by-step plan (5-8 steps) for the research goal. Print the plan.\n\nPHASE 2 - EXECUTE: Then execute each step in order using the available tools:\n  - research_topic(topic) to look up technology information\n  - compare_items(info1, info2, dimension) to compare technologies\n  - write_summary(topic, notes) to create a final summary\n\nAlways finish with a write_summary call to produce the final output."
+SMOLAGENTS_PLANNING_PROMPT = _load_prompt("lab07_planning_smolagents", "You are a planning research agent. Follow this two-phase approach:\n\nPHASE 1 - PLAN: First, create a numbered step-by-step plan (5-8 steps) for the research goal. Print the plan.\n\nPHASE 2 - EXECUTE: Then execute each step in order using the available tools:\n  - research_topic(topic) to look up technology information\n  - compare_items(info1, info2, dimension) to compare technologies\n  - write_summary(topic, notes) to create a final summary\n\nAlways finish with a write_summary call to produce the final output.")
 SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, structured summary from these research notes. Use bullet points for key differences.")
 
 # -- Framework setup ----------------------------------------------------------
@@ -147,7 +147,7 @@ def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
         A concise comparison of the two technologies.
     """
     return call_llm([
-        {"role": "system", "content": f"Compare these two technologies on '{dimension}'. Be concise (2-3 sentences)."},
+        {"role": "system", "content": _load_prompt("lab07_compare", "Compare these two technologies on '{dimension}'. Be concise (2-3 sentences).").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
 

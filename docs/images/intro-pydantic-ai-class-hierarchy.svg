@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2563EB"/>
+    </marker>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pydantic AI — Core Classes &amp; Type System</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Agent, providers, result types, dependency injection, and the transparent agent loop</text>
+
+  <!-- Agent Class (center, main) -->
+  <rect x="330" y="70" width="300" height="160" rx="14" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#sh1)"/>
+  <rect x="330" y="70" width="300" height="30" rx="14" fill="#2563EB"/>
+  <rect x="330" y="86" width="300" height="14" fill="#2563EB"/>
+  <text x="480" y="91" text-anchor="middle" font-size="13" font-weight="700" fill="white">Agent[DepsType, ResultType]</text>
+  <text x="345" y="118" font-size="9" font-weight="600" fill="#1E40AF">Constructor:</text>
+  <text x="355" y="132" font-size="9" font-family="monospace" fill="#374151">model: OpenAIChatModel</text>
+  <text x="355" y="145" font-size="9" font-family="monospace" fill="#374151">system_prompt: str</text>
+  <text x="355" y="158" font-size="9" font-family="monospace" fill="#374151">result_type: type[BaseModel] | None</text>
+  <text x="355" y="171" font-size="9" font-family="monospace" fill="#374151">deps_type: type[T] | None</text>
+  <text x="345" y="190" font-size="9" font-weight="600" fill="#1E40AF">Methods:</text>
+  <text x="355" y="204" font-size="9" font-family="monospace" fill="#374151">run_sync(query) / run(query)</text>
+  <text x="355" y="217" font-size="9" font-family="monospace" fill="#374151">@tool / @tool_plain</text>
+
+  <!-- OpenAIChatModel (left, top) -->
+  <rect x="30" y="80" width="250" height="100" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="30" y="80" width="250" height="26" rx="12" fill="#1E40AF"/>
+  <rect x="30" y="94" width="250" height="12" fill="#1E40AF"/>
+  <text x="155" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="white">OpenAIChatModel</text>
+  <text x="45" y="125" font-size="9" font-family="monospace" fill="#374151">model_name: str</text>
+  <text x="45" y="139" font-size="9" font-family="monospace" fill="#374151">provider: Provider</text>
+  <text x="45" y="155" font-size="9" fill="#6B7280">Wraps any OpenAI-compatible endpoint</text>
+  <text x="45" y="170" font-size="9" fill="#6B7280">20+ provider implementations</text>
+
+  <!-- Arrow: Model → Agent -->
+  <line x1="280" y1="130" x2="325" y2="130" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Providers (left, bottom) -->
+  <rect x="30" y="210" width="250" height="130" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="155" y="235" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">Providers</text>
+  <rect x="50" y="245" width="100" height="18" rx="4" fill="#EDE9FE"/>
+  <text x="100" y="258" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">OllamaProvider</text>
+  <rect x="160" y="245" width="100" height="18" rx="4" fill="#EDE9FE"/>
+  <text x="210" y="258" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">OpenAIProvider</text>
+  <rect x="50" y="270" width="100" height="18" rx="4" fill="#EDE9FE"/>
+  <text x="100" y="283" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">GoogleProvider</text>
+  <rect x="160" y="270" width="100" height="18" rx="4" fill="#EDE9FE"/>
+  <text x="210" y="283" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">AzureProvider</text>
+  <text x="155" y="310" text-anchor="middle" font-size="9" fill="#6B7280">Each wraps a specific LLM API</text>
+  <text x="155" y="324" text-anchor="middle" font-size="9" fill="#6B7280">with OpenAI-compatible interface</text>
+
+  <!-- Arrow: Provider → Model -->
+  <line x1="155" y1="210" x2="155" y2="185" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arr2)"/>
+
+  <!-- Result object (right, top) -->
+  <rect x="680" y="80" width="250" height="100" rx="12" fill="#DCFCE7" stroke="#059669" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="680" y="80" width="250" height="26" rx="12" fill="#059669"/>
+  <rect x="680" y="94" width="250" height="12" fill="#059669"/>
+  <text x="805" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="white">Result[ResultType]</text>
+  <text x="695" y="125" font-size="9" font-family="monospace" fill="#374151">.output → ResultType (validated)</text>
+  <text x="695" y="139" font-size="9" font-family="monospace" fill="#374151">.all_messages() → list[Message]</text>
+  <text x="695" y="155" font-size="9" fill="#6B7280">Type-safe, Pydantic-validated output</text>
+  <text x="695" y="170" font-size="9" fill="#6B7280">Full conversation history available</text>
+
+  <!-- Arrow: Agent → Result -->
+  <line x1="630" y1="130" x2="675" y2="130" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr1)"/>
+  <text x="652" y="123" text-anchor="middle" font-size="8" fill="#6B7280">returns</text>
+
+  <!-- RunContext (right, middle) -->
+  <rect x="680" y="210" width="250" height="100" rx="12" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="680" y="210" width="250" height="26" rx="12" fill="#D97706"/>
+  <rect x="680" y="224" width="250" height="12" fill="#D97706"/>
+  <text x="805" y="229" text-anchor="middle" font-size="11" font-weight="700" fill="white">RunContext[DepsType]</text>
+  <text x="695" y="255" font-size="9" font-family="monospace" fill="#374151">.deps → DepsType instance</text>
+  <text x="695" y="270" font-size="9" fill="#6B7280">Injected into @agent.tool functions</text>
+  <text x="695" y="285" font-size="9" fill="#6B7280">Provides typed access to dependencies</text>
+  <text x="695" y="300" font-size="9" fill="#6B7280">(database, cache, API clients, etc.)</text>
+
+  <!-- Arrow: Agent → RunContext -->
+  <line x1="580" y1="230" x2="675" y2="250" stroke="#6B7280" stroke-width="1.2" marker-end="url(#arr2)"/>
+  <text x="625" y="235" text-anchor="middle" font-size="8" fill="#6B7280">injects</text>
+
+  <!-- ModelSettings (bottom, center) -->
+  <rect x="330" y="260" width="300" height="80" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="330" y="260" width="300" height="26" rx="12" fill="#92400E"/>
+  <rect x="330" y="274" width="300" height="12" fill="#92400E"/>
+  <text x="480" y="279" text-anchor="middle" font-size="11" font-weight="700" fill="white">ModelSettings</text>
+  <text x="345" y="305" font-size="9" font-family="monospace" fill="#374151">max_tokens: int, temperature: float</text>
+  <text x="345" y="320" font-size="9" fill="#6B7280">Passed to run_sync(model_settings=...) for per-call tuning</text>
+
+  <!-- BaseModel / result_type (bottom) -->
+  <rect x="30" y="370" width="420" height="90" rx="12" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="240" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">result_type: Pydantic BaseModel</text>
+  <rect x="50" y="405" width="380" height="45" rx="6" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="65" y="422" font-size="9" font-family="monospace" fill="#374151">class Summary(BaseModel):</text>
+  <text x="85" y="436" font-size="9" font-family="monospace" fill="#374151">sentiment: str    key_points: list[str]    confidence: float</text>
+
+  <!-- Decorators reference (bottom right) -->
+  <rect x="480" y="370" width="450" height="90" rx="12" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="705" y="395" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">Decorator Reference</text>
+  <rect x="495" y="405" width="130" height="22" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="560" y="420" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">@agent.tool_plain</text>
+  <rect x="635" y="405" width="130" height="22" rx="5" fill="#FFF7ED" stroke="#D97706" stroke-width="1"/>
+  <text x="700" y="420" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">@agent.tool</text>
+  <rect x="775" y="405" width="130" height="22" rx="5" fill="#DCFCE7" stroke="#059669" stroke-width="1"/>
+  <text x="840" y="420" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">@observe()</text>
+  <text x="560" y="447" text-anchor="middle" font-size="8" fill="#6B7280">Stateless tool</text>
+  <text x="700" y="447" text-anchor="middle" font-size="8" fill="#6B7280">Context-aware tool</text>
+  <text x="840" y="447" text-anchor="middle" font-size="8" fill="#6B7280">Langfuse span</text>
+
+  <!-- Footer -->
+  <text x="480" y="475" text-anchor="middle" font-size="9" fill="#9CA3AF">Generic type parameters [DepsType, ResultType] enable full type-safety and IDE autocomplete throughout the agent pipeline</text>
+</svg>

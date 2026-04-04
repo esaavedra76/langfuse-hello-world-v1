@@ -142,15 +142,18 @@ def research_topic(topic: str) -> str:
 def compare_items(item1_info: str, item2_info: str, dimension: str) -> str:
     """Compare two items on a specific dimension using LLM."""
     return call_llm([
-        {"role": "system", "content": f"Compare these two technologies on '{dimension}'. Be concise (2-3 sentences)."},
+        {"role": "system", "content": _load_prompt("lab07_compare", "Compare these two technologies on '{dimension}'. Be concise (2-3 sentences).").format(dimension=dimension)},
         {"role": "user", "content": f"Technology A: {item1_info}\n\nTechnology B: {item2_info}"},
     ])
+
+
+WRITE_SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, structured summary from these research notes. Use bullet points for key differences.")
 
 
 def write_summary(topic: str, research_notes: str) -> str:
     """Write a structured summary from research notes using LLM."""
     return call_llm([
-        {"role": "system", "content": "Write a clear, structured summary from these research notes. Use bullet points for key differences."},
+        {"role": "system", "content": WRITE_SUMMARY_PROMPT},
         {"role": "user", "content": f"Topic: {topic}\n\nResearch notes:\n{research_notes}"},
     ])
 
