@@ -133,7 +133,7 @@ def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
     trace_id = langfuse.get_current_trace_id()
     if trace_id:
-        langfuse.score(trace_id=trace_id, name=name, value=value, comment=comment)
+        langfuse.score_current_trace(name=name, value=value, comment=comment)
 
 
 # ---------------------------------------------------------------------------
