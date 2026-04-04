@@ -325,7 +325,7 @@ tb(s, 0.8, 0.3, 11.7, 0.6, "References", 36, W, True)
 refs = [
     ("Full Guide", "docs/guide-langgraph.md", "Complete reference with all code examples", PU),
     ("LangGraph Docs", "langchain-ai.github.io/langgraph", "Official documentation", GR),
-    ("Labs", "labs/lab01-07/langgraph_*.py", "7 patterns × standard + barebone + OCR variants", YE),
+    ("Labs", "labs/lab01-09/langgraph_*.py", "9 patterns × standard + barebone + OCR variants", YE),
     ("Implementation Notes", "docs/implementation-notes.md", "Provider workarounds and compatibility", OR),
 ]
 for i, (name, path, desc, color) in enumerate(refs):

@@ -12,16 +12,7 @@ The **Model Context Protocol (MCP)** is an open standard created by Anthropic fo
 
 ### MCP Architecture
 
-```
-┌─────────────┐     JSON-RPC     ┌─────────────┐
-│  MCP Client  │ ◄──────────────► │  MCP Server  │
-│  (LLM Agent) │   stdio / SSE   │  (Tool Host)  │
-└─────────────┘                  └─────────────┘
-       │                                │
-       ├── List available tools         ├── Expose tool schemas
-       ├── Call tool with arguments     ├── Validate arguments
-       └── Receive tool results         └── Execute and return
-```
+![MCP Architecture](images/mcp-architecture.svg)
 
 ### Key Concepts
 

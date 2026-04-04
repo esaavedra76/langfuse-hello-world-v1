@@ -21,8 +21,8 @@ Key characteristics:
   smolagents automatically produces OpenTelemetry spans for the agent loop, tool calls,
   and LLM generations.
 
-This project uses **smolagents 1.22.0** with **Langfuse SDK 4.0.6**. All seven labs
-(lab01 through lab07) include a smolagents implementation.
+This project uses **smolagents 1.22.0** with **Langfuse SDK 4.0.6**. All nine labs
+(lab01 through lab09) include a smolagents implementation.
 
 ---
 
@@ -1037,7 +1037,7 @@ which small models handle far more reliably.
 agent = ToolCallingAgent(tools=[...], model=model, max_steps=6)
 ```
 
-All seven labs in this project use `ToolCallingAgent` for exactly this reason.
+All nine labs in this project use `ToolCallingAgent` for exactly this reason.
 
 ### 6. Tool raises an unhandled exception
 

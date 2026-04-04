@@ -2,7 +2,7 @@
 
 ## Overview
 
-[Pydantic AI](https://ai.pydantic.dev/) is the primary agentic framework used across all 7 labs in this project. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
+[Pydantic AI](https://ai.pydantic.dev/) is the primary agentic framework used across all 9 labs in this project. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
 
 - **Type-safe by design** -- Pydantic models validate agent inputs and outputs at runtime, catching schema mismatches early.
 - **Transparent agent loop** -- The reasoning-action cycle is explicit and inspectable via `result.all_messages()`.
@@ -1448,10 +1448,11 @@ This pattern is used in Lab 05 to track whether the agent used the right tools, 
 ## Further Reading
 
 - **Pydantic AI docs:** <https://ai.pydantic.dev/>
-- **Labs using Pydantic AI:** `labs/lab01_pipeline_chain/pydantic_ai_pipeline.py` through `labs/lab07_planning_agent/pydantic_ai_planning.py`
+- **Labs using Pydantic AI:** `labs/lab01_pipeline_chain/pydantic_ai_pipeline.py` through `labs/lab09_tool_calling_mcp/pydantic_ai_mcp.py`
 - **Barebone variants** (self-contained, no shared modules): `*_barebone.py` in each lab directory
 - **OCR variants** (document processing): `*_ocr.py` and `*_ocr_barebone.py` in labs 01-04, applying each pattern to OCR-extracted text
-- **Labs guide:** `docs/labs-guide.md` -- covers all 7 labs across all 3 frameworks
+- **Labs guide:** `docs/labs-guide.md` -- covers all 9 labs across all 3 frameworks
+- **MCP guide:** `docs/mcp-tool-calling-guide.md` -- Model Context Protocol and advanced tool calling patterns
 - **Framework comparison:** `docs/agentic-framework-comparison.md` -- Pydantic AI vs LangGraph vs smolagents
 - **Langfuse observability:** `docs/langfuse-agentic-observability-research.md`
 - **Known issues:** `docs/known-issues-and-fixes.md` -- including the Ollama thinking model workaround

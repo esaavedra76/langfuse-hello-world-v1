@@ -131,7 +131,7 @@ cd(s, 8.3, 4.5, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.3, 4.53, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
 tb(s, 1, 5.5, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.85, 11.3, 0.4, "7 labs  |  66 implementations (21 standard + 21 barebone + 24 OCR)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.85, 11.3, 0.4, "9 labs  |  79 implementations (27 standard + 27 barebone + 24 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Table of Contents
@@ -146,7 +146,7 @@ sections = [
     ("4", "LangGraph — Deep Dive", "StateGraph, nodes, edge types, graph patterns, compilation", PU, 3.05),
     ("5", "smolagents — Deep Dive", "Agent types, @tool decorator, ReAct loop, memory inspection", TL, 3.7),
     ("6", "Comparison & Architecture Patterns", "Side-by-side, decision guide, patterns × frameworks matrix", YE, 4.35),
-    ("7", "Labs & Wrap-Up", "7 labs overview, key takeaways, references", GR, 5.0),
+    ("7", "Labs & Wrap-Up", "9 labs overview, key takeaways, references", GR, 5.0),
 ]
 for num, title, desc, color, y in sections:
     cd(s, 0.8, y, 11.7, 0.55)
@@ -1525,7 +1525,7 @@ tb(s, 0.7, 6.25, 12, 0.7,
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Architecture Patterns × Frameworks", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "How each framework implements the 7 agentic architecture patterns", 18, ALIGHT)
+tb(s, 0.8, 0.75, 11.7, 0.4, "How each framework implements the 9 agentic architecture patterns", 18, ALIGHT)
 
 add_svg(s, "intro-architecture-patterns-matrix.svg", 0.8, 1.3, 11.5)
 
@@ -1534,7 +1534,7 @@ add_svg(s, "intro-architecture-patterns-matrix.svg", 0.8, 1.3, 11.5)
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "7 Labs — 3 Frameworks Each", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks x 2 variants + 24 OCR = 66 runnable scripts", 18, ALIGHT)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks + barebone variants + OCR = 79 runnable scripts", 18, ALIGHT)
 
 cd(s, 0.5, 1.2, 12.3, 0.45, ACCENT)
 tb(s, 0.6, 1.22, 0.5, 0.4, "#", 13, W, True)
@@ -1580,7 +1580,7 @@ takeaways = [
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
     ("All three trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
-    ("66 runnable implementations", "7 patterns × 3 frameworks × 2 variants + 24 OCR — run, compare, learn", YE),
+    ("79 runnable implementations", "9 patterns × 3 frameworks × 2 variants + 24 OCR + 1 MCP — run, compare, learn", YE),
 ]
 
 for i, (title, desc, color) in enumerate(takeaways):
@@ -1601,7 +1601,7 @@ refs = [
     ("LangGraph Guide", "docs/guide-langgraph.md", "StateGraph, nodes, edges, conditional routing, tracing", PU),
     ("smolagents Guide", "docs/guide-smolagents.md", "ToolCallingAgent, @tool decorator, OTEL tracing", TL),
     ("Framework Comparison", "docs/agentic-framework-comparison.md", "12 frameworks evaluated across 10 dimensions", YE),
-    ("Labs Guide", "docs/labs-guide.md", "7 hands-on labs with framework comparisons", GR),
+    ("Labs Guide", "docs/labs-guide.md", "9 hands-on labs with framework comparisons", GR),
     ("Architecture Reference", "docs/agentic-architectures-reference.md", "15 patterns with diagrams and data flows", ALIGHT),
     ("Known Issues", "docs/known-issues-and-fixes.md", "SDK v4 pitfalls and workarounds for all three frameworks", OR),
     ("Implementation Notes", "docs/implementation-notes.md", "Compatibility constraints and critical workarounds", RD),

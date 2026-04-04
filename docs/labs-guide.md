@@ -4,7 +4,7 @@ Hands-on labs implementing 9 agentic architecture patterns across 3 frameworks w
 
 ## Overview
 
-These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, and planning agents. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
+These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, and advanced tool calling with MCP. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
 > **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
 
@@ -1011,6 +1011,13 @@ python labs/lab09_tool_calling_mcp/mcp_server.py
 | 06 | `efficiency` | NUMERIC (0.0-1.0) | Penalizes excessive tool calls |
 | 07 | `step-{n}-complete` | NUMERIC (1.0) | Per-step completion tracking |
 | 07 | `plan-completion` | NUMERIC (0.0-1.0) | Ratio of completed to planned steps |
+| 08 | `retrieval-relevance` | NUMERIC (0.0-1.0) | LLM-judged relevance of retrieved document chunks |
+| 08 | `answer-grounded` | BOOLEAN | Does the generated answer cite retrieved documents? |
+| 08 | `retrieval-iterations` | NUMERIC | Number of retrieve-evaluate cycles before generation |
+| 08 | `chunk-count` | NUMERIC | Number of document chunks used in final context |
+| 09 | `tool-count` | NUMERIC | Total number of tool calls made per query |
+| 09 | `tool-selection-accuracy` | NUMERIC (0.0-1.0) | Were the expected tools selected for the query? |
+| 09 | `answer-quality` | NUMERIC (0.0-1.0) | Quality of the synthesized answer |
 
 ### Trace Names by Lab
 
@@ -1023,6 +1030,8 @@ python labs/lab09_tool_calling_mcp/mcp_server.py
 | 05 | `tool-use-agent` | tool calls: calculator, knowledge_lookup, text_analyzer |
 | 06 | `react-agent` | think, act (may repeat); search_facts, verify_claim |
 | 07 | `planning-agent` | create-plan, execute-step (repeats), summarize-results |
+| 08 | `rag-agent` | retrieve, evaluate-relevance, refine-query (optional), generate |
+| 09 | `tool-calling-mcp` | tool calls: calculate, lookup_knowledge, analyze_text, convert_units, etc. |
 
 ### Tips for Comparing Frameworks
 
@@ -1085,5 +1094,5 @@ Visual slide decks covering architecture patterns, framework deep dives, and Lan
 - **`langfuse-guide-smolagents.pptx`** (15 slides) — smolagents complete guide: quick-start, @tool deep dive, ReAct loop, memory inspection, pitfalls, debugging
 - **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab09-tool_calling_mcp.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
 - **`langfuse-ocr-multimodal.pptx`** (8 slides) — OCR & multimodal document processing: vision-based extraction, 4 OCR labs, synthetic data generation, Langfuse observability for document pipelines
-- **`langfuse-labs-workshop.pptx`** — Labs overview with the 7 patterns × 3 frameworks matrix
+- **`langfuse-labs-workshop.pptx`** — Labs overview with the 9 patterns × 3 frameworks matrix
 - **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals
