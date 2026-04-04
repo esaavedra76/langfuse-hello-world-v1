@@ -743,6 +743,752 @@ def _dispatch_step(step: str, state: PlanState) -> str:
     Use a factory function (like Lab 02's `_make_handler()`) to generate multiple nodes
     that share the same structure but differ in configuration.
 
+## Quick-Start: Your First Graph in 5 Minutes
+
+### Example 1: Minimal 2-node graph (no LLM)
+
+This graph does nothing useful -- it just shows the skeleton. Two nodes, linear flow,
+hardcoded data.
+
+```python
+from langgraph.graph import StateGraph, START, END
+from typing import TypedDict
+
+class MyState(TypedDict):
+    text: str
+    result: str
+
+def node_a(state: MyState) -> dict:
+    return {"text": state["text"].upper()}
+
+def node_b(state: MyState) -> dict:
+    return {"result": f"Processed: {state['text']}"}
+
+graph = StateGraph(MyState)
+graph.add_node("node_a", node_a)
+graph.add_node("node_b", node_b)
+graph.add_edge(START, "node_a")
+graph.add_edge("node_a", "node_b")
+graph.add_edge("node_b", END)
+
+app = graph.compile()
+result = app.invoke({"text": "hello world", "result": ""})
+print(result)
+# {'text': 'HELLO WORLD', 'result': 'Processed: HELLO WORLD'}
+```
+
+Key takeaway: every node receives the **full** state dict, returns a **partial** update dict,
+and LangGraph merges the update into the state before the next node runs.
+
+### Example 2: Add an LLM call to one node
+
+Now make `node_b` call the LLM using this project's `traced_llm_call()`:
+
+```python
+from labs._lab_common import traced_llm_call, observe
+
+class MyState(TypedDict):
+    text: str
+    summary: str
+
+def node_a(state: MyState) -> dict:
+    return {"text": state["text"].strip()}
+
+@observe(name="summarize")
+def node_b(state: MyState) -> dict:
+    content = traced_llm_call([
+        {"role": "system", "content": "Summarize in one sentence."},
+        {"role": "user", "content": state["text"]},
+    ])
+    return {"summary": content}
+
+graph = StateGraph(MyState)
+graph.add_node("clean", node_a)
+graph.add_node("summarize", node_b)
+graph.add_edge(START, "clean")
+graph.add_edge("clean", "summarize")
+graph.add_edge("summarize", END)
+
+app = graph.compile()
+result = app.invoke({"text": "LangGraph is a framework for ...", "summary": ""})
+print(result["summary"])
+```
+
+That is the full pattern: define state, write node functions, wire them with edges, compile,
+invoke. Every lab in this project follows the same structure at larger scale.
+
+
+## Common Pitfalls & Fixes
+
+### 1. KeyError from uninitialized state
+
+**Problem:** A node reads a state key that was never set because `invoke()` did not include it.
+
+```python
+class MyState(TypedDict):
+    query: str
+    answer: str
+
+def answer_node(state: MyState) -> dict:
+    return {"answer": "Re: " + state["query"]}
+
+# BUG: missing "answer" key
+result = app.invoke({"query": "hello"})
+# KeyError: 'answer'  (raised in a downstream node that reads state["answer"])
+```
+
+**Fix:** Always initialize every key in the `invoke()` call.
+
+```python
+result = app.invoke({"query": "hello", "answer": ""})
+```
+
+This is the convention used in every lab script. See Lab 02:
+`router.invoke({"query": query, "route": "", "response": ""})`.
+
+### 2. Conditional edge returns unknown key
+
+**Problem:** The routing function returns a string that is not in the mapping dict.
+
+```python
+def route_fn(state) -> str:
+    return "premium"   # not in the mapping!
+
+graph.add_conditional_edges(
+    "classify", route_fn,
+    {"technical": "technical", "billing": "billing", "general": "general"},
+)
+
+# ValueError: Expected one of ['technical', 'billing', 'general'],
+#   got 'premium'
+```
+
+**Fix:** Either add the missing key to the mapping, or normalize the routing function to
+always return a valid key.
+
+```python
+def route_fn(state) -> str:
+    route = state["route"]
+    if route not in ("technical", "billing", "general"):
+        return "general"   # fallback to a known key
+    return route
+```
+
+Lab 02's `classify_node` does exactly this -- it checks each category and defaults to
+`"general"` if no match is found.
+
+### 3. Infinite loops in cyclic graphs
+
+**Problem:** A cyclic graph never terminates because the exit condition is never met and
+there is no iteration guard.
+
+```python
+def should_continue(state) -> str:
+    if state["converged"]:
+        return "done"
+    return "optimize"   # loops forever if converged never becomes True
+```
+
+This manifests as the script hanging, burning tokens indefinitely, or eventually hitting
+a system-level timeout.
+
+**Fix:** Always include a `MAX_ITERATIONS` guard.
+
+```python
+MAX_ITERATIONS = 3
+
+def should_continue(state) -> str:
+    if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
+        return "done"
+    return "optimize"
+```
+
+Every cyclic graph in this project (Labs 04, 06, 07) includes this pattern. Lab 04 uses
+`MAX_ITERATIONS = 3`, Lab 06 uses `MAX_ITERATIONS = 5`.
+
+### 4. Mutating state dict in-place
+
+**Problem:** A node mutates a list in the state dict instead of returning a new list.
+This causes subtle bugs because LangGraph's state merging logic may not detect the change,
+and parallel nodes could corrupt shared references.
+
+```python
+# BUG: in-place mutation
+def add_thought(state: ReActState) -> dict:
+    state["thoughts"].append("new thought")   # mutates the existing list
+    return {"thoughts": state["thoughts"]}    # returns the same object
+```
+
+**Fix:** Always create a new list.
+
+```python
+# CORRECT: return a new list
+def add_thought(state: ReActState) -> dict:
+    return {"thoughts": list(state["thoughts"]) + ["new thought"]}
+```
+
+Lab 06's `think_node` demonstrates this:
+`"thoughts": list(state["thoughts"]) + [thought]`. The `list()` call creates a copy,
+and `+` produces a new list object.
+
+### 5. Fan-out executes sequentially
+
+**Problem:** You set up fan-out edges from START to three parallel nodes, but they run
+one after another instead of concurrently.
+
+```python
+graph.add_edge(START, "sentiment")
+graph.add_edge(START, "features")
+graph.add_edge(START, "recommendations")
+
+# This runs sentiment, then features, then recommendations -- not in parallel
+result = app.invoke({"review": "...", "sentiment": "", "features": "",
+                     "recommendations": "", "summary": ""})
+```
+
+**Why:** `invoke()` is synchronous. LangGraph respects the fan-out topology but executes
+each branch sequentially in the same thread.
+
+**Fix:** Use `ainvoke()` with async node functions for true concurrent execution.
+
+```python
+import asyncio
+
+async def sentiment_node(state: AnalysisState) -> dict:
+    content = traced_llm_call([...])  # or use an async LLM call
+    return {"sentiment": content}
+
+# ... define other async nodes ...
+
+result = asyncio.run(app.ainvoke({...}))
+```
+
+Note: this project uses synchronous `invoke()` in all labs because `traced_llm_call()` is
+synchronous. The sequential execution is acceptable for the lab workloads.
+
+### 6. Node returns None
+
+**Problem:** A node function forgets to return a dict. Python implicitly returns `None`,
+which causes an error when LangGraph tries to merge it into the state.
+
+```python
+def classify_node(state: RouterState) -> dict:
+    content = traced_llm_call([...])
+    route = content.strip().lower()
+    # BUG: forgot the return statement!
+
+# TypeError: expected dict, got NoneType
+```
+
+**Fix:** Always return a dict, even if it is empty.
+
+```python
+def classify_node(state: RouterState) -> dict:
+    content = traced_llm_call([...])
+    route = content.strip().lower()
+    return {"route": route}   # don't forget this
+```
+
+A good habit: write the `return {}` line first, then fill in the keys.
+
+
+## Step-by-Step Debugging
+
+### Scenario: "My conditional edge is routing to the wrong node."
+
+This is the most common LangGraph debugging scenario. Here is a systematic approach.
+
+#### Step 1: Add print statements in the routing function
+
+```python
+def route_decision(state: RouterState) -> str:
+    route = state["route"]
+    print(f"[DEBUG route_decision] state['route'] = {route!r}")
+    print(f"[DEBUG route_decision] full state keys: {list(state.keys())}")
+    return route
+```
+
+Run the script. If `route` is empty or unexpected, the problem is in the upstream node that
+was supposed to set `state["route"]`.
+
+#### Step 2: Inspect state at each node via @observe metadata
+
+Add `langfuse.update_current_span()` calls to record the state at entry and exit of each
+node. This creates a permanent audit trail in Langfuse.
+
+```python
+@observe(name="classify-route")
+def classify_node(state: RouterState) -> dict:
+    # Log input state
+    langfuse.update_current_span(
+        input=state["query"],
+        metadata={"state_at_entry": dict(state)},
+    )
+
+    content = traced_llm_call([...])
+    route = content.strip().lower()
+
+    # Log what we're returning
+    result = {"route": route}
+    langfuse.update_current_span(
+        output=route,
+        metadata={"raw_llm_output": content, "parsed_route": route},
+    )
+    return result
+```
+
+After running, open the trace in Langfuse and expand each span's metadata to see the exact
+state values at each step.
+
+#### Step 3: Check the graph structure
+
+Verify that the edges exist and point where you expect:
+
+```python
+app = graph.compile()
+
+# Print all nodes
+print("Nodes:", list(app.get_graph().nodes))
+
+# Print all edges -- shows source, target, and condition info
+for edge in app.get_graph().edges:
+    print(f"  {edge}")
+
+# Visual check: draw the graph (requires pygraphviz or mermaid)
+print(app.get_graph().draw_mermaid())
+```
+
+The `draw_mermaid()` output can be pasted into any Mermaid renderer to see the graph
+visually. This catches wiring mistakes like connecting a node to END instead of the next
+processing node.
+
+#### Step 4: Common root causes
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Route is always `""` | Upstream node did not set the route key | Check the classify node's return dict |
+| Route is `"Technical"` but mapping has `"technical"` | Case mismatch | Add `.lower()` in the routing function |
+| Route matches but wrong node runs | Mapping dict maps to wrong node name | Check the string values in `add_conditional_edges` |
+| Route is correct first time but wrong on retry | Previous route value persists in state | Ensure the classify node always overwrites the route |
+
+#### Putting it all together
+
+```python
+# Debug wrapper you can drop into any routing function
+def route_decision(state: RouterState) -> str:
+    route = state["route"]
+    valid = {"technical", "billing", "general"}
+    if route not in valid:
+        print(f"[WARN] Invalid route {route!r}, defaulting to 'general'")
+        print(f"[WARN] Full state: {state}")
+        route = "general"
+    print(f"[DEBUG] Routing to: {route!r}")
+    return route
+```
+
+
+## Error Handling Patterns
+
+### 1. Wrapping LLM calls in try/except within nodes
+
+LLM calls can fail (network errors, rate limits, malformed responses). Wrap them to avoid
+crashing the entire graph.
+
+```python
+@observe(name="generate")
+def generate_node(state: MyState) -> dict:
+    try:
+        content = traced_llm_call([
+            {"role": "system", "content": "Generate an answer."},
+            {"role": "user", "content": state["question"]},
+        ])
+        return {"answer": content, "error": None}
+    except Exception as e:
+        return {"answer": "", "error": f"LLM call failed: {e}"}
+```
+
+### 2. Adding error state fields
+
+Add an `error` field to your TypedDict so any node can signal failure without crashing.
+
+```python
+class RobustState(TypedDict):
+    query: str
+    result: str
+    error: str  # empty string means no error
+
+# Initialize with no error
+result = app.invoke({"query": "hello", "result": "", "error": ""})
+
+# Check after execution
+if result["error"]:
+    print(f"Pipeline failed: {result['error']}")
+else:
+    print(f"Success: {result['result']}")
+```
+
+### 3. Error routing: conditional edge to an error handler node
+
+Use the error field to route to a dedicated error-handling node.
+
+```python
+class PipelineState(TypedDict):
+    query: str
+    result: str
+    error: str
+
+def error_check(state: PipelineState) -> str:
+    if state["error"]:
+        return "handle_error"
+    return "next_step"
+
+@observe(name="handle-error")
+def error_handler(state: PipelineState) -> dict:
+    langfuse.update_current_span(
+        metadata={"error": state["error"]},
+    )
+    score_trace("pipeline-error", 0.0, comment=state["error"])
+    return {"result": f"Error occurred: {state['error']}"}
+
+graph = StateGraph(PipelineState)
+graph.add_node("process", process_node)
+graph.add_node("next_step", next_step_node)
+graph.add_node("handle_error", error_handler)
+graph.add_edge(START, "process")
+graph.add_conditional_edges(
+    "process", error_check,
+    {"next_step": "next_step", "handle_error": "handle_error"},
+)
+graph.add_edge("next_step", END)
+graph.add_edge("handle_error", END)
+```
+
+### 4. Retry logic within a node
+
+For transient failures, retry a few times before giving up.
+
+```python
+import time
+
+MAX_RETRIES = 3
+RETRY_DELAY = 1.0  # seconds
+
+@observe(name="resilient-llm-call")
+def resilient_node(state: MyState) -> dict:
+    last_error = None
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            content = traced_llm_call([
+                {"role": "system", "content": "You are helpful."},
+                {"role": "user", "content": state["query"]},
+            ])
+            return {"answer": content, "error": ""}
+        except Exception as e:
+            last_error = e
+            print(f"  Attempt {attempt}/{MAX_RETRIES} failed: {e}")
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_DELAY * attempt)  # linear backoff
+
+    return {"answer": "", "error": f"All {MAX_RETRIES} attempts failed: {last_error}"}
+```
+
+
+## State Management Deep Dive
+
+### 1. State accumulation -- how state grows across nodes
+
+State starts as the dict you pass to `invoke()` and grows as each node returns partial
+updates. LangGraph **merges** each node's return dict into the current state using simple
+dict update semantics (`state.update(node_return_value)`).
+
+```
+invoke({"query": "hello", "route": "", "response": ""})
+                        |
+           state = {"query": "hello", "route": "", "response": ""}
+                        |
+                  classify_node
+                  returns {"route": "technical"}
+                        |
+           state = {"query": "hello", "route": "technical", "response": ""}
+                        |
+                  technical_node
+                  returns {"response": "Here is your answer..."}
+                        |
+           state = {"query": "hello", "route": "technical",
+                    "response": "Here is your answer..."}
+                        |
+                       END
+```
+
+Only the keys present in the returned dict are updated. Keys not mentioned are left
+unchanged. This is why nodes can be focused -- they only need to return what they changed.
+
+### 2. List accumulation patterns
+
+Lists need special care because Python's `list.append()` mutates in-place.
+
+**Wrong -- in-place mutation:**
+
+```python
+def think_node(state: ReActState) -> dict:
+    state["thoughts"].append("new thought")    # mutates shared reference
+    return {"thoughts": state["thoughts"]}     # same object, may not trigger update
+```
+
+**Right -- create a new list:**
+
+```python
+def think_node(state: ReActState) -> dict:
+    return {"thoughts": list(state["thoughts"]) + ["new thought"]}
+```
+
+**Also right -- spread operator style:**
+
+```python
+def think_node(state: ReActState) -> dict:
+    return {"thoughts": [*state["thoughts"], "new thought"]}
+```
+
+Lab 06 uses the `list() + [item]` pattern consistently across `think_node` and `act_node`.
+Lab 07 uses the same pattern in `execute_node`:
+`{"step_results": state["step_results"] + [result]}`.
+
+### 3. Optional vs required fields
+
+By default, all keys in a `TypedDict` are required. Use `total=False` to make all fields
+optional, or use inheritance to mix required and optional fields.
+
+```python
+class RequiredFields(TypedDict):
+    query: str
+
+class MyState(RequiredFields, total=False):
+    answer: str       # optional
+    error: str        # optional
+    score: float      # optional
+```
+
+With this pattern, nodes can safely use `state.get("answer", "")` instead of
+`state["answer"]`, avoiding `KeyError` even if the field was not initialized.
+
+However, the convention in this project is to initialize all fields in `invoke()` and keep
+`total=True` (the default). This makes the state contract explicit and catches mistakes
+early.
+
+### 4. State cleanup -- when to remove intermediate fields before END
+
+In complex graphs, state accumulates intermediate data (debug info, raw LLM outputs,
+iteration counters) that the caller does not need. You can add a cleanup node before END
+to strip these fields.
+
+```python
+def cleanup_node(state: PipelineState) -> dict:
+    """Remove intermediate fields, keep only the final outputs."""
+    return {
+        "evaluation": "",     # clear verbose eval text
+        "iteration": 0,       # reset counter
+    }
+
+graph.add_node("cleanup", cleanup_node)
+graph.add_edge("summarize", "cleanup")
+graph.add_edge("cleanup", END)
+```
+
+Alternatively, just ignore the extra fields at the call site:
+
+```python
+result = app.invoke({...})
+# Only use what you need
+final_answer = result["summary"]
+```
+
+This project takes the second approach -- the `invoke()` wrapper functions (e.g.,
+`refine_answer()` in Lab 04) extract only the relevant keys from the full state and return
+a clean dict to the caller.
+
+
+## Advanced Patterns from the Labs
+
+### 1. Dynamic node creation with factory (Lab 02)
+
+When multiple nodes share the same structure but differ only in configuration, use a factory
+function to generate them. This avoids copy-pasting node functions.
+
+From `labs/lab02_router/langgraph_router.py`:
+
+```python
+CATEGORIES = ["technical", "billing", "general"]
+
+HANDLER_PROMPTS = {
+    "technical": load_prompt("lab02_handle_technical.txt"),
+    "billing": load_prompt("lab02_handle_billing.txt"),
+    "general": load_prompt("lab02_handle_general.txt"),
+}
+
+def _make_handler(category: str):
+    @observe(name=f"handle-{category}")
+    def _node(state: RouterState) -> dict:
+        content = traced_llm_call([
+            {"role": "system", "content": HANDLER_PROMPTS[category]},
+            {"role": "user", "content": state["query"]},
+        ])
+        return {"response": content}
+    _node.__name__ = f"{category}_node"   # needed for LangGraph's node registry
+    return _node
+
+# Register all handler nodes dynamically
+for cat in CATEGORIES:
+    graph.add_node(cat, _make_handler(cat))
+```
+
+The key details:
+
+- The factory captures `category` in a closure, so each generated function uses its own
+  prompt and `@observe` name.
+- Setting `__name__` is important -- LangGraph uses the function name internally, and
+  without it all handlers would show the same name `_node`.
+- Adding categories is just a matter of extending the `CATEGORIES` list and adding a
+  corresponding prompt file.
+
+### 2. Convergence detection (Lab 04)
+
+Lab 04's evaluator-optimizer loop exits when the quality score crosses a threshold. This
+is a reusable pattern for any "iterate until good enough" workflow.
+
+From `labs/lab04_evaluator_optimizer/langgraph_eval_opt.py`:
+
+```python
+MAX_ITERATIONS = 3
+QUALITY_THRESHOLD = 0.7
+
+def _parse_overall(text: str) -> float:
+    """Extract numeric score from LLM evaluation text."""
+    for line in text.split("\n"):
+        if "overall" in line.lower():
+            try:
+                return float(line.split(":")[-1].strip())
+            except ValueError:
+                pass
+    return 0.5   # safe default if parsing fails
+
+@observe(name="evaluate")
+def evaluate_node(state: EvalOptState) -> dict:
+    eval_text = traced_llm_call([...])
+    overall = _parse_overall(eval_text)
+    it = state["iteration"]
+    score_trace(f"iteration-{it}-quality", overall,
+                comment=f"Iteration {it} evaluation")
+    return {
+        "evaluation": eval_text,
+        "score": overall,
+        "iteration": it + 1,
+        "converged": overall >= QUALITY_THRESHOLD,
+    }
+
+def should_continue(state: EvalOptState) -> str:
+    if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
+        return "done"
+    return "optimize"
+```
+
+The pattern has three parts: (1) a parser that extracts a numeric signal from the LLM
+output, (2) a state field (`converged`) that records whether the threshold was met, and
+(3) a routing function that checks both convergence and the iteration guard.
+
+### 3. Action dispatch in ReAct (Lab 06)
+
+Lab 06's ReAct agent parses structured action strings from LLM output and dispatches them
+to different functions. This is a mini command-interpreter pattern.
+
+From `labs/lab06_react_agent/langgraph_react.py`:
+
+```python
+# In think_node: parse "Action: search(query)" from LLM output
+m = re.search(r"Action:\s*(\w+)\((.+?)\)", content, re.DOTALL)
+a_type = m.group(1).lower() if m else "conclude"
+a_arg = m.group(2).strip().strip("'\"") if m else "false"
+
+# In act_node: dispatch based on action type
+@observe(name="act")
+def act_node(state: ReActState) -> dict:
+    last = state["actions"][-1] if state["actions"] else ""
+    m = re.match(r"(\w+)\((.+)\)", last)
+    a_type, a_arg = (m.group(1), m.group(2)) if m else ("", "")
+
+    if a_type == "search":
+        obs = search_facts(a_arg)
+    elif a_type == "verify":
+        obs = traced_llm_call([
+            {"role": "system", "content": load_prompt("lab06_verify_claim.txt")},
+            {"role": "user", "content": f"Claim: {state['claim']}\nEvidence: {a_arg}"},
+        ])
+    else:
+        obs = f"Concluded: {state.get('verdict', 'unknown')}"
+
+    return {
+        "observations": list(state["observations"]) + [obs],
+        "iteration": state["iteration"] + 1,
+    }
+```
+
+Reusable elements of this pattern:
+
+- **Regex-based parsing** with a fallback (`"conclude"`) when the LLM output does not
+  match the expected format.
+- **Action history as a list** -- each cycle appends to `actions` and `observations`,
+  building a full audit trail.
+- **Separation of think and act** -- the think node decides *what* to do (and parses
+  it into a structured action), the act node *executes* it. This makes each node testable
+  independently.
+
+### 4. Step tracking with scoring (Lab 07)
+
+Lab 07's planning agent scores each step as it completes, creating a progress trace in
+Langfuse.
+
+From `labs/lab07_planning_agent/langgraph_planning.py`:
+
+```python
+@observe(name="execute-step")
+def execute_node(state: PlanState) -> dict:
+    idx = state["current_step"]
+    step = state["plan"][idx]
+    langfuse.update_current_span(input=step, metadata={"step_index": idx})
+
+    result = _dispatch_step(step, state)
+
+    # Score each step completion individually
+    score_trace(f"step-{idx + 1}-complete", 1.0, comment=step)
+    langfuse.update_current_span(output=result)
+
+    return {
+        "current_step": idx + 1,
+        "step_results": state["step_results"] + [result],
+    }
+
+# After all steps, score overall plan completion
+@observe(name="summarize-results")
+def summarize_node(state: PlanState) -> dict:
+    # ...
+    completion = len(state["step_results"]) / max(len(state["plan"]), 1)
+    score_trace("plan-completion", completion,
+                comment=f"{len(state['step_results'])}/{len(state['plan'])} steps")
+    # ...
+```
+
+This pattern gives you two levels of visibility in Langfuse:
+
+- **Per-step scores** (`step-1-complete`, `step-2-complete`, ...) let you see which
+  individual steps succeeded. If a step fails, the score is never recorded, making gaps
+  visible in the dashboard.
+- **Aggregate completion score** (`plan-completion`) gives a single 0.0-1.0 metric for
+  the entire plan execution.
+
+The `current_step` index also serves as the loop control variable -- the routing function
+`should_continue` compares it against `len(state["plan"])` to decide whether to loop back
+to execute or proceed to summarize.
+
+
 ## Further Reading
 
 - LangGraph documentation: https://langchain-ai.github.io/langgraph/

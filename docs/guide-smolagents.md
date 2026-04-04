@@ -783,6 +783,869 @@ Mitigations:
 
 ---
 
+## Quick-Start: Your First Agent in 5 Minutes
+
+### Example 1: One tool, one agent
+
+This is the absolute minimum to get a smolagents agent running. No Langfuse, no
+shared modules -- just `pip install smolagents` and go.
+
+```python
+from smolagents import OpenAIServerModel, ToolCallingAgent, tool
+
+# 1. Define a tool -- the docstring with Args: is mandatory
+@tool
+def greet(name: str) -> str:
+    """Generate a friendly greeting for the given name.
+
+    Args:
+        name: The person's name to greet.
+
+    Returns:
+        A greeting string.
+    """
+    return f"Hello, {name}! Welcome aboard."
+
+# 2. Create a model (Ollama example -- swap model_id/api_base for your provider)
+model = OpenAIServerModel(
+    model_id="gemma4:e2b",
+    api_base="http://localhost:11434/v1",
+    api_key="ollama",
+)
+
+# 3. Create the agent
+agent = ToolCallingAgent(tools=[greet], model=model, max_steps=3)
+
+# 4. Run it
+result = agent.run("Say hello to Alice")
+print(result)  # "Hello, Alice! Welcome aboard."
+```
+
+That is it. Four steps: tool, model, agent, run.
+
+### Example 2: Adding a second tool
+
+The agent picks the right tool based on docstrings.
+
+```python
+@tool
+def greet(name: str) -> str:
+    """Generate a friendly greeting for the given name.
+
+    Args:
+        name: The person's name to greet.
+
+    Returns:
+        A greeting string.
+    """
+    return f"Hello, {name}! Welcome aboard."
+
+@tool
+def farewell(name: str) -> str:
+    """Say goodbye to someone.
+
+    Args:
+        name: The person's name.
+
+    Returns:
+        A farewell message.
+    """
+    return f"Goodbye, {name}! See you next time."
+
+agent = ToolCallingAgent(
+    tools=[greet, farewell],
+    model=model,
+    max_steps=3,
+)
+
+print(agent.run("Say hi to Bob"))       # Uses greet
+print(agent.run("Say goodbye to Bob"))  # Uses farewell
+```
+
+The agent reads both docstrings, picks the tool whose description matches the
+intent, calls it, and returns the observation as the final answer.
+
+---
+
+## Common Pitfalls & Fixes
+
+### 1. Missing `Args:` section in `@tool` docstring
+
+This is the single most common error. smolagents parses the docstring to build the
+JSON schema for tool calling. Without `Args:`, it cannot determine the parameter
+types and raises an error at agent construction time.
+
+**What you see:**
+
+```
+TypeError: Failed to parse the docstring of tool greet: ...
+```
+
+**Bad -- no `Args:` section:**
+
+```python
+@tool
+def greet(name: str) -> str:
+    """Generate a greeting for the given name."""
+    return f"Hello, {name}!"
+```
+
+**Fixed -- `Args:` section present:**
+
+```python
+@tool
+def greet(name: str) -> str:
+    """Generate a greeting for the given name.
+
+    Args:
+        name: The person's name to greet.
+    """
+    return f"Hello, {name}!"
+```
+
+Every parameter in the function signature must have a corresponding line in `Args:`.
+
+### 2. Tool returns non-string
+
+smolagents expects tool functions to return `str`. If you return an `int`, `dict`,
+or other type, the agent may fail to incorporate the observation or you get an
+unexpected `TypeError`.
+
+**Bad:**
+
+```python
+@tool
+def count_words(text: str) -> str:
+    """Count words in text.
+
+    Args:
+        text: The text to count words in.
+    """
+    return len(text.split())  # Returns int, not str!
+```
+
+**Fixed:**
+
+```python
+@tool
+def count_words(text: str) -> str:
+    """Count words in text.
+
+    Args:
+        text: The text to count words in.
+    """
+    return f"Word count: {len(text.split())}"
+```
+
+Rule of thumb: always return a human-readable string. If your result is structured
+data, serialize it with `json.dumps()` or format it as readable text.
+
+### 3. `max_steps` too low
+
+The agent gives up before completing the task and returns a partial or empty answer.
+
+**How to diagnose:**
+
+```python
+agent = ToolCallingAgent(tools=[...], model=model, max_steps=2)
+result = agent.run("Research Python and Docker, then compare them")
+
+# Check how many steps were used
+print(f"Steps used: {len(agent.memory.steps)}")
+# If steps used == max_steps, the agent likely ran out of budget
+```
+
+**Typical step budgets:**
+
+| Task type             | Recommended `max_steps` |
+|----------------------|------------------------|
+| Single tool call      | 3                      |
+| Pipeline (3 stages)   | 6                      |
+| Multi-tool query      | 6                      |
+| ReAct reasoning       | 8                      |
+| Planning + research   | 12                     |
+
+**Fix:** Increase `max_steps` and re-run. If the agent still struggles, check
+whether the tools and docstrings are clear enough for it to make progress.
+
+### 4. Vague tool docstrings
+
+The agent picks the wrong tool because the descriptions are too similar or too vague.
+
+**Bad:**
+
+```python
+@tool
+def process(data: str) -> str:
+    """Process the input.
+
+    Args:
+        data: The data.
+    """
+    ...
+
+@tool
+def handle(data: str) -> str:
+    """Handle the input.
+
+    Args:
+        data: The data.
+    """
+    ...
+```
+
+**Fixed -- specific descriptions that distinguish the tools:**
+
+```python
+@tool
+def extract_emails(text: str) -> str:
+    """Extract all email addresses from the given text. Returns a comma-separated list.
+
+    Args:
+        text: The text to search for email addresses.
+    """
+    ...
+
+@tool
+def extract_phone_numbers(text: str) -> str:
+    """Extract all phone numbers from the given text. Returns a comma-separated list.
+
+    Args:
+        text: The text to search for phone numbers.
+    """
+    ...
+```
+
+The first docstring line is the agent's primary signal for tool selection. Make it
+specific and unique across all tools in the agent.
+
+### 5. Using `CodeAgent` with small models
+
+`CodeAgent` asks the model to write Python code. Small models (under 10B parameters)
+frequently generate invalid syntax, missing imports, or logic errors.
+
+**Symptom:** Agent errors out with `SyntaxError` or produces wrong results.
+
+**Fix:** Switch to `ToolCallingAgent`. Function calling uses structured JSON,
+which small models handle far more reliably.
+
+```python
+# Bad with small models:
+# agent = CodeAgent(tools=[...], model=model)
+
+# Good:
+agent = ToolCallingAgent(tools=[...], model=model, max_steps=6)
+```
+
+All seven labs in this project use `ToolCallingAgent` for exactly this reason.
+
+### 6. Tool raises an unhandled exception
+
+If a tool function raises an exception, the entire `agent.run()` can crash.
+
+**Bad:**
+
+```python
+@tool
+def divide(a: str, b: str) -> str:
+    """Divide a by b.
+
+    Args:
+        a: Numerator.
+        b: Denominator.
+    """
+    return str(float(a) / float(b))  # Crashes on b="0" or b="abc"
+```
+
+**Fixed -- wrap in try/except:**
+
+```python
+@tool
+def divide(a: str, b: str) -> str:
+    """Divide a by b.
+
+    Args:
+        a: Numerator.
+        b: Denominator.
+    """
+    try:
+        result = float(a) / float(b)
+        return f"Result: {result}"
+    except ZeroDivisionError:
+        return "Error: Cannot divide by zero."
+    except ValueError:
+        return f"Error: '{a}' or '{b}' is not a valid number."
+```
+
+Return an error string instead of raising. The agent reads the error observation and
+can adjust its approach or report the problem gracefully.
+
+---
+
+## Step-by-Step Debugging
+
+**Scenario: "My agent is not using the right tool."**
+
+### Step 1: Run the agent and capture the result
+
+```python
+from smolagents import OpenAIServerModel, ToolCallingAgent, tool
+
+@tool
+def search_docs(query: str) -> str:
+    """Search the documentation for information.
+
+    Args:
+        query: The search query.
+    """
+    return f"Docs result for: {query}"
+
+@tool
+def search_faq(query: str) -> str:
+    """Search the FAQ for common questions and answers.
+
+    Args:
+        query: The search query.
+    """
+    return f"FAQ result for: {query}"
+
+model = OpenAIServerModel(
+    model_id="gemma4:e2b",
+    api_base="http://localhost:11434/v1",
+    api_key="ollama",
+)
+agent = ToolCallingAgent(tools=[search_docs, search_faq], model=model, max_steps=4)
+
+result = agent.run("What are the rate limits?")
+```
+
+### Step 2: Inspect `agent.memory.steps`
+
+```python
+for i, step in enumerate(agent.memory.steps):
+    print(f"--- Step {i} ---")
+
+    # Reasoning text (what the agent "thought")
+    if hasattr(step, "model_output") and step.model_output:
+        print(f"  Reasoning: {str(step.model_output)[:200]}")
+
+    # Tool calls made in this step
+    if hasattr(step, "tool_calls") and step.tool_calls:
+        for tc in step.tool_calls:
+            print(f"  Tool: {tc.name}")
+            print(f"  Args: {tc.arguments}")
+    else:
+        print("  (no tool calls)")
+```
+
+**Sample output:**
+
+```
+--- Step 0 ---
+  Reasoning: I should search the FAQ since rate limits are a common question.
+  Tool: search_faq
+  Args: {'query': 'rate limits'}
+--- Step 1 ---
+  Reasoning: The FAQ had the answer. I'll provide the final response.
+  (no tool calls)
+```
+
+### Step 3: Check the tool descriptions the agent sees
+
+```python
+for t in agent.tools.values():
+    print(f"Tool: {t.name}")
+    print(f"  Description: {t.description}")
+    print(f"  Inputs: {t.inputs}")
+    print()
+```
+
+If two tools have nearly identical descriptions, the agent cannot distinguish them.
+
+### Step 4: Fix the problem
+
+Common fixes, in order of effort:
+
+1. **Improve docstrings** -- make the first line clearly distinguish each tool.
+2. **Add `system_prompt` guidance** -- tell the agent when to prefer which tool.
+3. **Adjust `max_steps`** -- if the agent is running out of steps, give it more room.
+
+```python
+agent = ToolCallingAgent(
+    tools=[search_docs, search_faq],
+    model=model,
+    max_steps=4,
+    system_prompt=(
+        "Use search_faq for common questions about pricing, rate limits, "
+        "and account setup. Use search_docs for technical implementation details."
+    ),
+)
+```
+
+---
+
+## Error Handling Patterns
+
+### Pattern 1: Defensive tool bodies
+
+Always return an error string instead of letting exceptions propagate.
+
+```python
+@tool
+def fetch_data(url: str) -> str:
+    """Fetch data from a URL.
+
+    Args:
+        url: The URL to fetch.
+
+    Returns:
+        The response body or an error message.
+    """
+    try:
+        import urllib.request
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            return resp.read().decode("utf-8")[:2000]
+    except Exception as e:
+        return f"Error fetching {url}: {type(e).__name__}: {e}"
+```
+
+The `calculator` tool in Lab 05 follows this exact pattern -- `eval()` is wrapped
+in try/except, and errors are returned as strings.
+
+### Pattern 2: Handling `agent.run()` failures
+
+The agent can fail due to model timeouts, invalid JSON responses, or exhausting
+`max_steps`. Wrap the call.
+
+```python
+def safe_run(agent, query: str, fallback: str = "Unable to process the request.") -> str:
+    """Run the agent with error handling."""
+    try:
+        result = agent.run(query)
+        if result is None or str(result).strip() == "":
+            return fallback
+        return str(result)
+    except Exception as e:
+        print(f"Agent failed: {type(e).__name__}: {e}")
+        return fallback
+```
+
+### Pattern 3: Detecting max_steps exhaustion
+
+When the agent uses all its steps without producing a final answer, you can detect
+this and handle it.
+
+```python
+result = agent.run(query)
+steps_used = len(agent.memory.steps)
+
+if steps_used >= agent.max_steps:
+    print(f"Warning: agent used all {agent.max_steps} steps -- answer may be incomplete")
+    # Option 1: retry with higher max_steps
+    # Option 2: return partial result with a caveat
+    # Option 3: log for review
+```
+
+You can combine this with Langfuse scoring to track how often agents exhaust their
+budget:
+
+```python
+exhausted = steps_used >= agent.max_steps
+score_trace(
+    "budget-exhausted",
+    exhausted,
+    data_type="BOOLEAN",
+    comment=f"Used {steps_used}/{agent.max_steps} steps",
+)
+```
+
+---
+
+## @tool Decorator Deep Dive
+
+### Docstring anatomy
+
+smolagents parses the docstring to build the tool's JSON schema. Every section
+matters.
+
+```python
+@tool
+def analyze(text: str, mode: str) -> str:
+    """Analyze text using the specified mode.          # <-- First line: tool description
+                                                       #     Agent reads this to decide usage.
+    Args:                                              # <-- REQUIRED. One line per parameter.
+        text: The text to analyze.                     #     Format: "param_name: description"
+        mode: Analysis mode: 'sentiment' or 'summary'. #     Be specific about allowed values.
+
+    Returns:                                           # <-- Optional but recommended.
+        The analysis result as a string.
+    """
+    ...
+```
+
+- **First line**: This is the tool's description shown to the model. Be concise but
+  specific. It drives tool selection.
+- **`Args:`**: One line per parameter, matching the function signature exactly.
+  Missing a parameter here causes a `TypeError`.
+- **`Returns:`**: Optional. Does not affect tool calling but helps document intent.
+
+### Supported parameter types
+
+smolagents maps Python type annotations to JSON schema types:
+
+| Python type | JSON schema | Notes                              |
+|------------|-------------|------------------------------------|
+| `str`      | `string`    | The safest choice. Always works.   |
+| `int`      | `integer`   | Works with most models.            |
+| `float`    | `number`    | Works with most models.            |
+| `bool`     | `boolean`   | Works with most models.            |
+
+For complex inputs, use `str` and parse inside the function. Avoid `list`, `dict`,
+or `Optional` types -- they may not serialize correctly to the tool schema.
+
+```python
+# Instead of taking a list, take a comma-separated string:
+@tool
+def search_multiple(topics: str) -> str:
+    """Search for multiple topics. Separate topics with commas.
+
+    Args:
+        topics: Comma-separated list of topics to search.
+    """
+    topic_list = [t.strip() for t in topics.split(",")]
+    results = [lookup(t) for t in topic_list]
+    return "\n".join(results)
+```
+
+### Multiple tools: how the agent chooses
+
+The agent receives all tool descriptions in its system prompt. It uses the first
+line of each docstring to decide which tool to call. If descriptions overlap, the
+agent may pick the wrong one.
+
+Best practices:
+- Each tool's first docstring line should be unique.
+- List what the tool handles, not just what it does.
+- Include example inputs when helpful: `"Available topics: python, rust, docker"`.
+
+### Tools that call LLMs
+
+A tool can make its own LLM call using `traced_llm_call` for nested Langfuse
+traces. This is how Lab 06's `verify_claim` works.
+
+```python
+from labs._lab_common import traced_llm_call
+
+@tool
+def summarize(text: str) -> str:
+    """Summarize the given text into 2-3 sentences using an LLM.
+
+    Args:
+        text: The text to summarize.
+
+    Returns:
+        A concise summary.
+    """
+    return traced_llm_call([
+        {"role": "system", "content": "Summarize the following text in 2-3 sentences."},
+        {"role": "user", "content": text},
+    ])
+```
+
+In Langfuse, this appears as a generation span nested under the tool call span,
+giving full visibility into what the sub-LLM produced and how many tokens it used.
+
+### Tool composition: one tool calling another's logic
+
+If two tools share logic, extract the shared part into a plain function (not
+decorated with `@tool`) and call it from both.
+
+```python
+def _lookup(topic: str) -> str:
+    """Shared lookup logic (not a tool)."""
+    return DATABASE.get(topic.lower(), f"Not found: {topic}")
+
+@tool
+def quick_lookup(topic: str) -> str:
+    """Quick lookup of a single topic.
+
+    Args:
+        topic: The topic to look up.
+    """
+    return _lookup(topic)
+
+@tool
+def detailed_lookup(topic: str) -> str:
+    """Detailed lookup with context for a topic.
+
+    Args:
+        topic: The topic to look up in detail.
+    """
+    info = _lookup(topic)
+    if info.startswith("Not found"):
+        return info
+    return f"Detailed info for {topic}:\n{info}\n\nSources: internal database."
+```
+
+Do not call one `@tool` function from another `@tool` function directly -- the
+decorator adds wrapping logic that may interfere with nested invocations.
+
+---
+
+## Agent Memory & Step Inspection
+
+### `agent.memory.steps` structure
+
+After `agent.run()` completes, `agent.memory.steps` is a list of step objects. Each
+step represents one iteration of the ReAct loop.
+
+Key attributes on each step object:
+
+| Attribute      | Type                | Description                                  |
+|---------------|---------------------|----------------------------------------------|
+| `model_output` | `str` or `None`     | The agent's reasoning text for this step     |
+| `tool_calls`   | `list` or `None`    | Tool calls made in this step                 |
+
+Each item in `tool_calls` has:
+
+| Attribute   | Type   | Description                    |
+|------------|--------|--------------------------------|
+| `name`     | `str`  | The tool function name         |
+| `arguments`| `dict` | The arguments passed to the tool |
+
+### Extracting tool usage
+
+The pattern used across all labs:
+
+```python
+def get_tools_used(agent_obj) -> list[str]:
+    """Return a list of tool names called during the last run."""
+    names = []
+    for step in agent_obj.memory.steps:
+        if hasattr(step, "tool_calls") and step.tool_calls:
+            for tc in step.tool_calls:
+                names.append(tc.name)
+    return names
+```
+
+Usage:
+
+```python
+result = agent.run("Calculate 15% of 2500")
+tools = get_tools_used(agent)
+print(tools)  # ['calculator']
+```
+
+### Extracting reasoning
+
+Get the agent's thinking from each step:
+
+```python
+def get_reasoning(agent_obj) -> list[str]:
+    """Return the agent's reasoning text from each step."""
+    thoughts = []
+    for step in agent_obj.memory.steps:
+        if hasattr(step, "model_output") and step.model_output:
+            thoughts.append(str(step.model_output))
+    return thoughts
+
+for i, thought in enumerate(get_reasoning(agent)):
+    print(f"Step {i}: {thought[:150]}...")
+```
+
+### Counting iterations
+
+```python
+total_steps = len(agent.memory.steps)
+tools_used = get_tools_used(agent)
+tool_calls = len(tools_used)
+
+print(f"Total steps: {total_steps}")
+print(f"Tool calls: {tool_calls}")
+print(f"Reasoning-only steps: {total_steps - tool_calls}")
+```
+
+### Using steps for Langfuse scoring
+
+This is the pattern from Lab 06 -- compute scores from step data and attach them
+to the current Langfuse trace:
+
+```python
+from labs._lab_common import score_trace
+
+result = agent.run(query)
+tools_used = get_tools_used(agent)
+step_count = len(agent.memory.steps)
+
+# Score: did the agent use tools at all?
+score_trace("tool-usage", 1.0 if tools_used else 0.0)
+
+# Score: how many tools were called?
+score_trace("tool-count", float(len(tools_used)), comment=f"Tools: {tools_used}")
+
+# Score: efficiency (fewer steps = better, baseline is 2 tool calls)
+efficiency = max(0.0, 1.0 - (len(tools_used) - 2) * 0.2)
+score_trace("efficiency", efficiency,
+            comment=f"{len(tools_used)} tool calls, {step_count} steps")
+
+# Score: did the agent exhaust its step budget?
+score_trace("budget-exhausted", step_count >= agent.max_steps,
+            data_type="BOOLEAN",
+            comment=f"Used {step_count}/{agent.max_steps} steps")
+```
+
+---
+
+## Advanced Patterns from the Labs
+
+### Pattern 1: Pipeline via docstring ordering (Lab 01)
+
+smolagents has no native pipeline construct. Instead, encode the execution order
+into tool docstrings and the user prompt.
+
+**Source:** `labs/lab01_pipeline_chain/smolagents_pipeline.py`
+
+The key is the docstring phrasing:
+
+```python
+@tool
+def extract_issues(feedback: str) -> str:
+    """Extract key issues from customer feedback text. Call this tool first with the raw feedback.
+    ...
+    """
+
+@tool
+def classify_feedback(feedback: str, issues: str) -> str:
+    """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues.
+    ...
+    """
+
+@tool
+def summarize_actions(feedback: str, issues: str, classification: str) -> str:
+    """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs.
+    ...
+    """
+```
+
+Combined with an explicit user prompt:
+
+```python
+result = agent.run(
+    f"Process this customer feedback through the pipeline: "
+    f"first call extract_issues, then classify_feedback, then summarize_actions. "
+    f"Pass the original feedback and each previous output to the next tool. "
+    f"Feedback: {feedback}"
+)
+```
+
+**Why it works:** The agent reads "Call this tool first", "Call this after
+extract_issues", and "Call this last" as sequencing instructions. The user prompt
+reinforces the ordering. The ReAct loop naturally follows these instructions --
+each step calls the next tool in sequence.
+
+### Pattern 2: Router via tool selection (Lab 02)
+
+Define one tool per route with a descriptive docstring. The agent acts as the router
+by choosing which tool to call.
+
+**Source:** `labs/lab02_router/smolagents_router.py`
+
+```python
+@tool
+def handle_technical_issue(query: str) -> str:
+    """Handle technical support queries: software bugs, API errors, integration issues.
+    ...
+    """
+
+@tool
+def handle_billing_issue(query: str) -> str:
+    """Handle billing queries: invoices, payments, refunds, pricing, billing address.
+    ...
+    """
+
+@tool
+def handle_general_inquiry(query: str) -> str:
+    """Handle general inquiries: account info, feature requests, other questions.
+    ...
+    """
+```
+
+Route detection after the run:
+
+```python
+ROUTE_MAP = {
+    "handle_technical_issue": "technical",
+    "handle_billing_issue": "billing",
+    "handle_general_inquiry": "general",
+}
+
+def _detect_route(agent_obj) -> str:
+    for step in reversed(agent_obj.memory.steps):
+        if hasattr(step, "tool_calls") and step.tool_calls:
+            tool_name = step.tool_calls[0].name
+            if tool_name in ROUTE_MAP:
+                return ROUTE_MAP[tool_name]
+    return "general"
+```
+
+**Why `max_steps=3`:** Routing should be a single-step decision -- read the query,
+pick a handler, done. A low step budget prevents the agent from overthinking.
+
+### Pattern 3: Nested LLM calls (Lab 06)
+
+The `verify_claim` tool in Lab 06 calls `traced_llm_call` to run a sub-LLM inside
+a tool. This creates a nested generation span in Langfuse.
+
+**Source:** `labs/lab06_react_agent/smolagents_react.py`
+
+```python
+@tool
+def verify_claim(claim: str, evidence: str) -> str:
+    """Verify a specific claim against provided evidence using an LLM.
+    Returns VERIFIED: true/false with confidence and reason.
+
+    Args:
+        claim: The claim to verify.
+        evidence: The evidence to check the claim against.
+    """
+    return traced_llm_call([
+        {"role": "system", "content": load_prompt("lab06_verify_claim.txt")},
+        {"role": "user", "content": f"Claim: {claim}\nEvidence: {evidence}"},
+    ])
+```
+
+The flow is: agent reasoning -> tool call (`verify_claim`) -> sub-LLM call
+(`traced_llm_call`) -> observation returned to agent. In Langfuse, you see the
+agent span containing a tool span containing a generation span -- full traceability.
+
+### Pattern 4: Plan extraction from first step (Lab 07)
+
+When the system prompt instructs the agent to plan before acting, the plan appears
+as `model_output` in the first step (before any tool calls).
+
+**Source:** `labs/lab07_planning_agent/smolagents_planning.py`
+
+```python
+# After agent.run() completes:
+plan_text = ""
+for step in agent.memory.steps:
+    if hasattr(step, "model_output") and step.model_output:
+        plan_text = str(step.model_output)
+        break  # First reasoning step contains the plan
+
+# Log the plan to Langfuse for inspection
+langfuse.update_current_span(
+    metadata={"plan": plan_text[:500]},
+)
+```
+
+This works because the system prompt says "First, create a plan..." -- the agent's
+first action is to output its plan as reasoning text, then it begins executing
+tool calls. You can use this pattern to score plan quality or to display the plan
+separately from the final result.
+
+---
+
 ## Further Reading
 
 - [smolagents documentation](https://huggingface.co/docs/smolagents/)

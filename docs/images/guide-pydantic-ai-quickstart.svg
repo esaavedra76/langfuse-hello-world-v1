@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#3B82F6"/>
+    </marker>
+  </defs>
+
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pydantic AI — Learning Journey: From Simple to Production</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Progressive steps from first agent to full observability</text>
+
+  <!-- Step 1 -->
+  <rect x="30" y="75" width="200" height="130" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="30" y="75" width="200" height="28" rx="14" fill="#2563EB"/>
+  <rect x="30" y="89" width="200" height="14" fill="#2563EB"/>
+  <text x="130" y="94" text-anchor="middle" font-size="12" font-weight="700" fill="white">Step 1: Basic Agent</text>
+  <text x="45" y="120" font-size="9" font-family="monospace" fill="#374151">agent = Agent(model)</text>
+  <text x="45" y="135" font-size="9" font-family="monospace" fill="#374151">result = agent.run_sync(q)</text>
+  <text x="45" y="150" font-size="9" font-family="monospace" fill="#374151">print(result.output)</text>
+  <text x="130" y="190" text-anchor="middle" font-size="8" fill="#6B7280">No tools, no types, just text</text>
+
+  <line x1="230" y1="140" x2="265" y2="140" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Step 2 -->
+  <rect x="270" y="75" width="200" height="130" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="270" y="75" width="200" height="28" rx="14" fill="#2563EB"/>
+  <rect x="270" y="89" width="200" height="14" fill="#2563EB"/>
+  <text x="370" y="94" text-anchor="middle" font-size="12" font-weight="700" fill="white">Step 2: Typed Output</text>
+  <text x="285" y="120" font-size="9" font-family="monospace" fill="#374151">class Out(BaseModel):</text>
+  <text x="295" y="135" font-size="9" font-family="monospace" fill="#374151">sentiment: str</text>
+  <text x="285" y="150" font-size="9" font-family="monospace" fill="#374151">agent = Agent(model,</text>
+  <text x="295" y="165" font-size="9" font-family="monospace" fill="#374151">result_type=Out)</text>
+  <text x="370" y="190" text-anchor="middle" font-size="8" fill="#6B7280">Validated Pydantic output</text>
+
+  <line x1="470" y1="140" x2="505" y2="140" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Step 3 -->
+  <rect x="510" y="75" width="200" height="130" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="510" y="75" width="200" height="28" rx="14" fill="#059669"/>
+  <rect x="510" y="89" width="200" height="14" fill="#059669"/>
+  <text x="610" y="94" text-anchor="middle" font-size="12" font-weight="700" fill="white">Step 3: Add Tools</text>
+  <text x="525" y="120" font-size="9" font-family="monospace" fill="#374151">@agent.tool_plain</text>
+  <text x="525" y="135" font-size="9" font-family="monospace" fill="#374151">def calc(expr) -> str:</text>
+  <text x="535" y="150" font-size="9" font-family="monospace" fill="#374151">return str(eval(expr))</text>
+  <text x="610" y="190" text-anchor="middle" font-size="8" fill="#6B7280">Agent decides when to call</text>
+
+  <line x1="710" y1="140" x2="745" y2="140" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Step 4 -->
+  <rect x="750" y="75" width="180" height="130" rx="14" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#sh1)"/>
+  <rect x="750" y="75" width="180" height="28" rx="14" fill="#D97706"/>
+  <rect x="750" y="89" width="180" height="14" fill="#D97706"/>
+  <text x="840" y="94" text-anchor="middle" font-size="12" font-weight="700" fill="white">Step 4: Langfuse</text>
+  <text x="765" y="120" font-size="9" font-family="monospace" fill="#374151">@observe(name="..")</text>
+  <text x="765" y="135" font-size="9" font-family="monospace" fill="#374151">propagate_attributes</text>
+  <text x="765" y="150" font-size="9" font-family="monospace" fill="#374151">score_trace(..)</text>
+  <text x="840" y="190" text-anchor="middle" font-size="8" fill="#6B7280">Full observability</text>
+
+  <!-- Bottom: pitfalls -->
+  <rect x="30" y="230" width="900" height="150" rx="14" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="480" y="255" text-anchor="middle" font-size="14" font-weight="700" fill="#991B1B">Top Pitfalls to Avoid</text>
+
+  <rect x="50" y="270" width="270" height="50" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="185" y="290" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">Missing tool docstring</text>
+  <text x="185" y="305" text-anchor="middle" font-size="9" fill="#374151">Agent ignores the tool entirely</text>
+
+  <rect x="340" y="270" width="280" height="50" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="480" y="290" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">No max_tokens for thinking models</text>
+  <text x="480" y="305" text-anchor="middle" font-size="9" fill="#374151">Reasoning exhausts token budget</text>
+
+  <rect x="640" y="270" width="270" height="50" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="775" y="290" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">Tool returns None instead of str</text>
+  <text x="775" y="305" text-anchor="middle" font-size="9" fill="#374151">Agent gets confused observation</text>
+
+  <rect x="50" y="330" width="270" height="40" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="185" y="355" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">RunContext type mismatch</text>
+
+  <rect x="340" y="330" width="280" height="40" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="480" y="355" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">Complex result_type → validation loops</text>
+
+  <rect x="640" y="330" width="270" height="40" rx="8" fill="white" stroke="#FECACA" stroke-width="1"/>
+  <text x="775" y="355" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">Forgetting await on async gather</text>
+
+  <text x="480" y="395" text-anchor="middle" font-size="9" fill="#9CA3AF">Each pitfall has a fix in the guide — see "Common Pitfalls &amp; Fixes" section</text>
+</svg>

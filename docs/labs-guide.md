@@ -45,9 +45,9 @@ OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard 
 
 | Framework | Version | Role | Langfuse Integration |
 |-----------|---------|------|---------------------|
-| Pydantic AI | 1.76+ | Primary (most labs) | OpenTelemetry-native via `Agent.instrument_all()` |
-| LangGraph | 1.1+ | Stateful graph patterns | Raw LLM calls via `traced_llm_call` + `@observe` |
-| smolagents | 1.22+ | Agent-native patterns | OpenTelemetry-native via `SmolagentsInstrumentor` |
+| Pydantic AI | 1.76+ | Primary (most labs) | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
+| LangGraph | 1.1+ | Stateful graph patterns | Manual via `@observe` on each node + `traced_llm_call()` |
+| smolagents | 1.22+ | Agent-native patterns | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
 
 ### Prerequisites
 
@@ -938,4 +938,13 @@ For comprehensive coverage of each framework's API, Langfuse configuration, and 
 
 - **[Pydantic AI Guide](guide-pydantic-ai.md)** — Agents, tools, structured output, async parallelism, and OTEL-native Langfuse integration
 - **[LangGraph Guide](guide-langgraph.md)** — StateGraph, conditional edges, cyclic loops, fan-out, and manual Langfuse tracing via `@observe` + `traced_llm_call`
-- **[smolagents Guide](guide-smolagents.md)** — ToolCallingAgent, `@tool` docstring requirements, step log inspection, and OTEL-native Langfuse integration
+- **[smolagents Guide](guide-smolagents.md)** — ToolCallingAgent, `@tool` docstring requirements, memory/step inspection, and OTEL-native Langfuse integration
+
+### Presentations
+
+Visual slide decks covering architecture patterns, framework deep dives, and Langfuse evaluation (generated via `create_*_pptx.py` scripts):
+
+- **`langfuse-frameworks-intro.pptx`** (45 slides) — Deep dive into Pydantic AI, LangGraph, and smolagents: classes, decorators, types, providers, architecture patterns, plus Langfuse as an evaluation framework (scores, datasets, LLM-as-Judge, prompt management, cost tracking)
+- **`langfuse-architectures-theory.pptx`** (37 slides) — 15 agentic architecture patterns with full-slide diagrams, strengths/weaknesses, and a decision guide
+- **`langfuse-labs-workshop.pptx`** — Labs overview with the 7 patterns × 3 frameworks matrix
+- **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals

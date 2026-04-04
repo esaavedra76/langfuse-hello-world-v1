@@ -108,9 +108,12 @@ def pattern_slide(name, number, desc, how_items, strengths, weaknesses, best_for
     tb(s, 0.7, 4.13, 1.5, 0.35, "Best for:", 15, color, True)
     tb(s, 2.3, 4.13, 10.3, 0.5, best_for, 13, W)
 
-    # Embedded SVG diagram
+    # Diagram on a dedicated slide for readability
     if svg_note:
-        add_svg(s, svg_note, 2.5, 4.85, 8.3)
+        ds = prs.slides.add_slide(prs.slide_layouts[6]); bg(ds)
+        tb(ds, 0.8, 0.2, 0.8, 0.5, f"{number}", 28, color, True)
+        tb(ds, 1.6, 0.2, 10, 0.5, f"{name} — Diagram", 32, W, True)
+        add_svg(ds, svg_note, 1.0, 0.9, 11.3)
 
     return s
 

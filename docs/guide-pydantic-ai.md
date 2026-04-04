@@ -787,6 +787,664 @@ This issue does not affect cloud providers (Azure, GCP, OpenAI) which handle thi
 
 ---
 
+## Quick-Start: Your First Agent in 5 Minutes
+
+### Step 1 -- Bare minimum agent (no tools, no tracing)
+
+This is the simplest possible Pydantic AI program. It creates an agent, sends it a prompt, and prints the response.
+
+```python
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+
+model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
+
+agent = Agent(model, system_prompt="You are a concise assistant.")
+result = agent.run_sync("What are the three laws of thermodynamics?")
+print(result.output)
+```
+
+That is 7 lines of meaningful code. For Ollama, swap the model line:
+
+```python
+from pydantic_ai.providers.ollama import OllamaProvider
+model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
+```
+
+### Step 2 -- Add structured output
+
+Instead of free-text, get a validated Pydantic model back:
+
+```python
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+
+class Answer(BaseModel):
+    laws: list[str] = Field(description="Each law as one sentence")
+    fun_fact: str = Field(description="A surprising related fact")
+
+model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
+agent = Agent(model, system_prompt="You are a physics teacher.", result_type=Answer)
+
+result = agent.run_sync("What are the three laws of thermodynamics?")
+print(result.output.laws)      # ['First law: ...', 'Second law: ...', 'Third law: ...']
+print(result.output.fun_fact)  # 'Entropy was coined by Rudolf Clausius in 1865.'
+```
+
+The `result_type` parameter tells Pydantic AI to instruct the model to return JSON matching the schema. The response is automatically validated -- if the model produces invalid JSON, the framework retries.
+
+### Step 3 -- Add a tool
+
+Give the agent the ability to call a Python function:
+
+```python
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+
+model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
+agent = Agent(model, system_prompt="You are a helpful assistant with a calculator.")
+
+@agent.tool_plain
+def calculator(expression: str) -> str:
+    """Evaluate a mathematical expression. Input should be a valid Python
+    math expression like '2 ** 10' or '355 / 113'."""
+    try:
+        return f"Result: {eval(expression, {'__builtins__': {}})}"
+    except Exception as e:
+        return f"Error: {e}"
+
+result = agent.run_sync("What is 2 to the power of 16?")
+print(result.output)  # "2 to the power of 16 is 65,536."
+```
+
+The agent sees the function name, parameter types, and docstring. It decides autonomously whether to call the tool based on the query.
+
+---
+
+## Common Pitfalls & Fixes
+
+### 1. Tool docstring missing or vague
+
+The model only sees the function name, parameter schema, and docstring. A missing or vague docstring means the model does not know when or how to use the tool.
+
+```python
+# BAD -- the model has no idea what this tool does or what to pass
+@agent.tool_plain
+def lookup(q: str) -> str:
+    return db.search(q)
+
+# GOOD -- specific about purpose, input format, and available values
+@agent.tool_plain
+def knowledge_lookup(topic: str) -> str:
+    """Look up information about a technology topic. Available topics:
+    python, rust, docker, kubernetes, langfuse. Input should be a
+    single lowercase topic name."""
+    return db.search(topic)
+```
+
+If the model ignores your tool, the docstring is the first thing to fix.
+
+### 2. result_type validation failure loops
+
+When using `result_type`, the model may repeatedly produce invalid JSON. This usually means the schema is too complex or the field names are ambiguous.
+
+```python
+# BAD -- deeply nested, unclear field names
+class Report(BaseModel):
+    d: dict[str, list[dict[str, str]]]
+    m: str
+
+# GOOD -- flat, descriptive, with Field descriptions
+from pydantic import Field
+
+class Report(BaseModel):
+    sentiment: str = Field(description="One of: positive, negative, neutral")
+    confidence: float = Field(ge=0.0, le=1.0, description="Confidence score 0-1")
+    summary: str = Field(description="Two-sentence summary of the analysis")
+```
+
+Rules of thumb: keep schemas flat, use `Field(description=...)` on every field, and prefer `str` or `float` over complex nested types.
+
+### 3. Forgetting model_settings for thinking models
+
+Ollama thinking models (Gemma 4, Qwen 3.5) use part of the token budget for internal reasoning. With a low `max_tokens`, the model exhausts its budget on thinking and returns an empty response.
+
+```python
+# BAD -- 256 tokens means thinking eats everything, output is empty
+from pydantic_ai import ModelSettings
+result = agent.run_sync(query, model_settings=ModelSettings(max_tokens=256))
+# result.output == ""  -- empty!
+
+# GOOD -- 2048+ gives enough room for thinking + visible output
+result = agent.run_sync(query, model_settings=ModelSettings(max_tokens=2048))
+```
+
+The project's `pydantic_model_settings()` defaults to 2048 for this reason. For complex multi-step tasks, use 4096 or higher.
+
+### 4. RunContext type mismatch
+
+When using `@agent.tool` (stateful), the `deps_type` on the Agent must match the type parameter in `RunContext[T]`.
+
+```python
+from pydantic_ai import Agent, RunContext
+from dataclasses import dataclass
+
+@dataclass
+class MyDeps:
+    api_key: str
+
+# BAD -- deps_type is MyDeps but RunContext says str
+agent = Agent(model, deps_type=MyDeps)
+
+@agent.tool
+def fetch(ctx: RunContext[str], query: str) -> str:  # WRONG type
+    ...
+
+# GOOD -- types match
+agent = Agent(model, deps_type=MyDeps)
+
+@agent.tool
+def fetch(ctx: RunContext[MyDeps], query: str) -> str:
+    key = ctx.deps.api_key
+    return do_fetch(query, key)
+```
+
+If the types do not match, you get a runtime error when the tool is called. Use `@agent.tool_plain` if you do not need context at all -- it avoids this issue entirely.
+
+### 5. Async gather without await
+
+A common mistake when using parallel agents: forgetting to `await` the `asyncio.gather()` call.
+
+```python
+# BAD -- missing await, results is a coroutine object, not actual results
+async def analyze(text: str):
+    task_a = agent_a.run(text)
+    task_b = agent_b.run(text)
+    results = asyncio.gather(task_a, task_b)  # oops -- no await
+    print(results)  # <coroutine object gather at 0x...>
+
+# GOOD -- await the gather
+async def analyze(text: str):
+    task_a = agent_a.run(text)
+    task_b = agent_b.run(text)
+    result_a, result_b = await asyncio.gather(task_a, task_b)
+    print(result_a.output, result_b.output)
+```
+
+Also remember: do not call `agent.run_sync()` inside an async function. Use `await agent.run()` instead.
+
+### 6. Empty tool return
+
+If a tool returns `None` (implicitly or explicitly), the model receives no observation and may get confused or loop.
+
+```python
+# BAD -- returns None implicitly
+@agent.tool_plain
+def save_note(text: str):
+    """Save a note to the database."""
+    db.save(text)
+    # no return statement -- model gets None
+
+# GOOD -- always return a string describing what happened
+@agent.tool_plain
+def save_note(text: str) -> str:
+    """Save a note to the database."""
+    db.save(text)
+    return f"Note saved successfully ({len(text)} characters)."
+```
+
+Always return a descriptive string from tools. The model uses the return value to decide what to do next.
+
+---
+
+## Step-by-Step Debugging
+
+### Scenario: "My agent is calling the wrong tool"
+
+You have an agent with two tools -- `knowledge_lookup` and `calculator` -- but the model keeps calling `calculator` when you ask a knowledge question. Here is how to diagnose and fix it.
+
+#### Step 1 -- Print the full message history
+
+```python
+result = agent.run_sync("Tell me about Python's history")
+
+for msg in result.all_messages():
+    print(f"--- {type(msg).__name__} ---")
+    if hasattr(msg, "parts"):
+        for part in msg.parts:
+            print(f"  {type(part).__name__}: ", end="")
+            if hasattr(part, "tool_name"):
+                print(f"tool={part.tool_name}, args={part.args}")
+            elif hasattr(part, "content"):
+                print(part.content[:100])
+            else:
+                print(vars(part))
+```
+
+This prints every message and tool call in order. You can see exactly what the model decided and why.
+
+#### Step 2 -- Check which tools were called
+
+```python
+def extract_tool_calls(result) -> list[dict]:
+    """Extract all tool calls with their names and arguments."""
+    calls = []
+    for msg in result.all_messages():
+        for part in getattr(msg, "parts", []):
+            if hasattr(part, "tool_name"):
+                calls.append({
+                    "tool": part.tool_name,
+                    "args": part.args if hasattr(part, "args") else None,
+                })
+    return calls
+
+tool_calls = extract_tool_calls(result)
+for call in tool_calls:
+    print(f"Called: {call['tool']} with {call['args']}")
+```
+
+If you see `calculator` being called for a knowledge question, the model is confused about which tool to use.
+
+#### Step 3 -- Check what schema the model sees
+
+The model sees each tool as a JSON schema derived from the function signature and docstring. Print them:
+
+```python
+for tool in agent._function_tools.values():
+    print(f"Tool: {tool.name}")
+    print(f"  Description: {tool.description}")
+    print(f"  Schema: {tool.parameters_json_schema}")
+    print()
+```
+
+If two tools have similar or overlapping descriptions, the model may pick the wrong one.
+
+#### Step 4 -- Fix it
+
+There are two levers: the tool docstring and the system prompt.
+
+**Fix the docstring** -- make it unambiguous:
+
+```python
+# Before (vague -- model confuses this with calculator)
+@agent.tool_plain
+def knowledge_lookup(topic: str) -> str:
+    """Get info about a topic."""
+    ...
+
+# After (specific -- model knows exactly when to use this)
+@agent.tool_plain
+def knowledge_lookup(topic: str) -> str:
+    """Look up factual information about a technology topic. Use this tool
+    when the user asks about a technology, language, or framework. Do NOT
+    use this for math calculations. Available topics: python, rust, docker,
+    kubernetes, langfuse."""
+    ...
+```
+
+**Fix the system prompt** -- add tool-selection guidance:
+
+```python
+agent = Agent(
+    model,
+    system_prompt="""You are a research assistant with access to tools.
+
+    TOOL SELECTION RULES:
+    - Use knowledge_lookup for factual questions about technologies
+    - Use calculator ONLY for mathematical expressions
+    - Use text_analyzer for word counts, character counts, etc.
+
+    Always pick the most specific tool for the task.""",
+)
+```
+
+---
+
+## Error Handling Patterns
+
+### 1. Catching agent-level exceptions
+
+Wrap `run_sync` to catch the two most common Pydantic AI exceptions:
+
+```python
+from pydantic_ai import Agent, ModelRetry, UnexpectedModelBehavior
+
+agent = Agent(model, system_prompt="You are a helpful assistant.")
+
+def safe_run(query: str) -> str:
+    try:
+        result = agent.run_sync(query, model_settings=pydantic_model_settings())
+        return result.output
+    except ModelRetry as e:
+        # The model failed validation and exhausted retries
+        print(f"Model failed after retries: {e}")
+        return "Sorry, I could not produce a valid response."
+    except UnexpectedModelBehavior as e:
+        # The model did something the framework did not expect
+        print(f"Unexpected model behavior: {e}")
+        return "Sorry, something went wrong."
+    except Exception as e:
+        # Network errors, provider outages, etc.
+        print(f"Unexpected error: {type(e).__name__}: {e}")
+        return "Sorry, the service is temporarily unavailable."
+```
+
+### 2. Graceful degradation when a tool fails
+
+Tools should catch their own exceptions and return error strings instead of raising. This lets the agent recover by trying a different approach.
+
+```python
+@agent.tool_plain
+def web_search(query: str) -> str:
+    """Search the web for information about the given query."""
+    try:
+        results = external_api.search(query, timeout=5)
+        if not results:
+            return "No results found. Try a different query."
+        return "\n".join(results[:3])
+    except TimeoutError:
+        return "Search timed out. Try a simpler or shorter query."
+    except Exception as e:
+        return f"Search failed: {e}. Try answering from your own knowledge."
+```
+
+The agent sees the error message and can adapt -- for example, by rephrasing the query or answering without the tool.
+
+### 3. Timeout handling
+
+For long-running agent tasks, use Python's built-in timeout mechanisms:
+
+```python
+import asyncio
+
+async def run_with_timeout(query: str, timeout_seconds: float = 30.0) -> str:
+    try:
+        result = await asyncio.wait_for(
+            agent.run(query, model_settings=pydantic_model_settings()),
+            timeout=timeout_seconds,
+        )
+        return result.output
+    except asyncio.TimeoutError:
+        return f"Agent timed out after {timeout_seconds}s. Try a simpler query."
+
+# For synchronous code, wrap in asyncio.run:
+answer = asyncio.run(run_with_timeout("Complex multi-step question...", timeout_seconds=60))
+```
+
+For synchronous-only contexts where you cannot use asyncio, use `signal` on Unix or `threading.Timer` as a fallback.
+
+---
+
+## Provider-Specific Gotchas
+
+### 1. Ollama
+
+**OLLAMA_BASE_URL must be set if not using localhost.** `OllamaProvider()` defaults to `http://localhost:11434`. If Ollama runs on another host or port, set the env var:
+
+```bash
+export OLLAMA_BASE_URL=http://192.168.1.100:11434
+```
+
+**Thinking models need high max_tokens.** Gemma 4, Qwen 3.5, and similar models use part of the token budget for internal reasoning. Set `max_tokens=2048` at minimum, or 4096 for complex tasks. Without this, the model's output will be empty.
+
+**The model must support tool calling.** Not all Ollama models support the tool-calling protocol. If you get errors about tools not being supported, check the model's capabilities at [ollama.com/library](https://ollama.com/library). Models like `gemma4`, `qwen3.5`, and `llama3.1` support tools; smaller or older models may not.
+
+**Multimodal requires OpenAIProvider, not OllamaProvider.** If you need to send images, use `OpenAIProvider` pointed at Ollama's `/v1` endpoint instead of `OllamaProvider`, because `OllamaProvider` does not support the `image_url` content format. See `get_pydantic_model_multimodal()` in `_lab_common.py` for the pattern.
+
+### 2. Azure OpenAI
+
+**Endpoint URL must end with `/openai/`.** A common mistake is passing the raw Azure endpoint:
+
+```python
+# BAD -- missing /openai/ suffix
+provider = OpenAIProvider(
+    base_url="https://my-resource.openai.azure.com",
+    api_key=api_key,
+)
+
+# GOOD
+provider = OpenAIProvider(
+    base_url="https://my-resource.openai.azure.com/openai/",
+    api_key=api_key,
+)
+```
+
+**API version is handled by the provider.** Unlike the raw `openai` Python SDK, Pydantic AI's `OpenAIProvider` does not require you to pass `api_version`. The Azure OpenAI endpoint handles version negotiation automatically when you use the `/openai/` path.
+
+**The model name is your deployment name.** Pass the Azure deployment name (not the underlying model name) as the first argument to `OpenAIChatModel`.
+
+### 3. GCP Gemini
+
+**Uses the OpenAI-compatible shim endpoint.** Pydantic AI connects to Gemini through `https://generativelanguage.googleapis.com/v1beta/openai/`, which translates OpenAI-format requests into Gemini API calls. Set `GEMINI_API_KEY` in your environment.
+
+**Vertex AI keys have restrictions.** API keys starting with `AIza` are standard AI Studio keys and work directly. Account-bound or Vertex AI service-account credentials may not work through the OpenAI-compatible endpoint. If you need Vertex AI, you may need a dedicated Vertex AI provider or a proxy.
+
+**Gemini model names differ from OpenAI.** Use Gemini model names like `gemini-2.5-flash` or `gemini-2.5-pro`, not OpenAI model names.
+
+### 4. General: Testing provider compatibility
+
+Before building a complex agent, verify your provider supports the features you need:
+
+```python
+from pydantic_ai import Agent, ModelSettings
+
+# Test 1: Basic completion
+agent = Agent(model, system_prompt="Reply with exactly: HELLO")
+result = agent.run_sync("test", model_settings=ModelSettings(max_tokens=64))
+assert "HELLO" in result.output, f"Basic completion failed: {result.output}"
+print("Basic completion: OK")
+
+# Test 2: Tool calling
+tool_agent = Agent(model, system_prompt="Use the echo tool with input 'test'.")
+
+@tool_agent.tool_plain
+def echo(text: str) -> str:
+    """Echo back the input text."""
+    return f"Echo: {text}"
+
+result = tool_agent.run_sync("Please echo 'test'", model_settings=ModelSettings(max_tokens=256))
+assert "Echo" in result.output or "test" in result.output
+print("Tool calling: OK")
+
+# Test 3: Structured output
+from pydantic import BaseModel
+
+class Check(BaseModel):
+    works: bool
+
+struct_agent = Agent(model, system_prompt="Say it works.", result_type=Check)
+result = struct_agent.run_sync("Does it work?", model_settings=ModelSettings(max_tokens=256))
+assert result.output.works is True
+print("Structured output: OK")
+```
+
+Run this script against your provider before starting development. It catches most compatibility issues upfront.
+
+---
+
+## Advanced Patterns from the Labs
+
+### 1. Chaining multiple agents (Lab 01 pattern)
+
+The pipeline chain passes each agent's output as input to the next. This is the simplest form of agent composition.
+
+```python
+from pydantic_ai import Agent, ModelSettings
+
+# Define specialized agents
+extract_agent = Agent(model, system_prompt="Extract the key issues from this feedback.")
+classify_agent = Agent(model, system_prompt="Classify sentiment and urgency.")
+summarize_agent = Agent(model, system_prompt="Generate an action summary.")
+
+settings = ModelSettings(max_tokens=2048, temperature=0.7)
+
+def run_chain(text: str) -> dict:
+    # Stage 1 -- extract
+    issues = extract_agent.run_sync(text, model_settings=settings)
+
+    # Stage 2 -- classify (receives stage 1 output)
+    classification = classify_agent.run_sync(
+        f"Original: {text}\n\nIssues:\n{issues.output}",
+        model_settings=settings,
+    )
+
+    # Stage 3 -- summarize (receives stages 1+2 output)
+    summary = summarize_agent.run_sync(
+        f"Text: {text}\nIssues: {issues.output}\nClassification: {classification.output}",
+        model_settings=settings,
+    )
+
+    return {
+        "issues": issues.output,
+        "classification": classification.output,
+        "summary": summary.output,
+    }
+```
+
+The key insight: each agent is a pure function of its input. The chain is plain Python string formatting. No framework-level chaining abstraction is needed.
+
+### 2. Dynamic agent dispatch (Lab 02 pattern)
+
+A router agent classifies the input, then a dictionary lookup selects the right handler agent.
+
+```python
+from pydantic_ai import Agent, ModelSettings
+
+router = Agent(model, system_prompt="Classify the query as: technical, billing, or general. Reply with just the category.")
+handlers = {
+    "technical": Agent(model, system_prompt="You are a technical support expert."),
+    "billing": Agent(model, system_prompt="You are a billing support specialist."),
+    "general": Agent(model, system_prompt="You are a general support agent."),
+}
+settings = ModelSettings(max_tokens=2048, temperature=0.7)
+
+def route_and_handle(query: str) -> dict:
+    # Step 1: classify
+    route_result = router.run_sync(query, model_settings=settings)
+    category = route_result.output.strip().lower()
+
+    # Normalize to known category
+    matched = "general"
+    for cat in handlers:
+        if cat in category:
+            matched = cat
+            break
+
+    # Step 2: dispatch
+    handler = handlers[matched]
+    response = handler.run_sync(query, model_settings=settings)
+
+    return {"category": matched, "response": response.output}
+```
+
+This pattern scales easily -- add new categories by adding entries to the `handlers` dictionary and updating the router prompt.
+
+### 3. Parallel agent execution (Lab 03 pattern)
+
+Run multiple independent analyses concurrently and then aggregate.
+
+```python
+import asyncio
+from pydantic_ai import Agent, ModelSettings
+
+agent_a = Agent(model, system_prompt="Analyze sentiment of the review.")
+agent_b = Agent(model, system_prompt="Extract mentioned features from the review.")
+agent_c = Agent(model, system_prompt="Suggest improvements based on the review.")
+aggregator = Agent(model, system_prompt="Combine these analyses into a summary.")
+
+settings = ModelSettings(max_tokens=2048, temperature=0.7)
+
+async def parallel_analyze(text: str) -> dict:
+    # Launch all three concurrently
+    result_a, result_b, result_c = await asyncio.gather(
+        agent_a.run(text, model_settings=settings),
+        agent_b.run(text, model_settings=settings),
+        agent_c.run(text, model_settings=settings),
+    )
+
+    # Aggregate sequentially
+    combined = (
+        f"Sentiment:\n{result_a.output}\n\n"
+        f"Features:\n{result_b.output}\n\n"
+        f"Improvements:\n{result_c.output}"
+    )
+    summary = await aggregator.run(
+        f"Review: {text}\n\nAnalyses:\n{combined}",
+        model_settings=settings,
+    )
+
+    return {
+        "sentiment": result_a.output,
+        "features": result_b.output,
+        "improvements": result_c.output,
+        "summary": summary.output,
+    }
+
+# Run from synchronous code
+result = asyncio.run(parallel_analyze("Great battery life but the screen is dim."))
+```
+
+Important notes for this pattern:
+- Use `agent.run()` (async), not `agent.run_sync()`.
+- Create the tasks *before* calling `asyncio.gather()` -- this is just how Python awaitables work with Pydantic AI, though you can also create them inline inside `gather()`.
+- The aggregation step runs after all parallel tasks complete.
+
+### 4. Tool inspection for scoring (Lab 05/06 pattern)
+
+Extract tool call data from `result.all_messages()` to score agent behavior in Langfuse.
+
+```python
+from pydantic_ai import Agent, ModelSettings
+
+agent = Agent(model, system_prompt="You are a research assistant.")
+
+@agent.tool_plain
+def calculator(expression: str) -> str:
+    """Evaluate a math expression."""
+    return str(eval(expression, {"__builtins__": {}}))
+
+@agent.tool_plain
+def knowledge_lookup(topic: str) -> str:
+    """Look up a technology topic."""
+    return f"Info about {topic}..."
+
+def count_tool_calls(result) -> list[str]:
+    """Extract tool names from agent message history."""
+    names = []
+    for msg in result.all_messages():
+        for part in getattr(msg, "parts", []):
+            if hasattr(part, "tool_name"):
+                names.append(part.tool_name)
+    return names
+
+def run_and_score(query: str):
+    settings = ModelSettings(max_tokens=2048, temperature=0.7)
+    result = agent.run_sync(query, model_settings=settings)
+
+    tools_used = count_tool_calls(result)
+    unique_tools = set(tools_used)
+
+    # Score: did the agent use any tools?
+    used_tools = len(tools_used) > 0
+    print(f"Tools used: {tools_used}")
+    print(f"Unique tools: {unique_tools}")
+    print(f"Total tool calls: {len(tools_used)}")
+
+    # In a real pipeline, send these to Langfuse:
+    # score_trace("tool-usage", 1.0 if used_tools else 0.0)
+    # score_trace("tool-count", float(len(tools_used)))
+
+    return result.output
+```
+
+This pattern is used in Lab 05 to track whether the agent used the right tools, and in Lab 06 to measure how many search iterations the ReAct agent needed before reaching a verdict. The scores feed into Langfuse dashboards for monitoring agent quality over time.
+
+---
+
 ## Further Reading
 
 - **Pydantic AI docs:** <https://ai.pydantic.dev/>

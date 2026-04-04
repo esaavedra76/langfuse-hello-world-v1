@@ -37,13 +37,15 @@ DPI = 300
 # Grouped by role.  Order matters for some near-duplicates.
 
 COLOR_MAP = {
-    # ── Text colors (dark → light) ────────────────────────────────────────
-    "#1F2937": "#E5E7EB",   # near-black text → light gray
-    "#1f2937": "#E5E7EB",
-    "#374151": "#D1D5DB",   # dark gray text → lighter gray
-    "#4B5563": "#B0B0C0",   # medium-dark text
-    "#6B7280": "#9CA3AF",   # gray text → brighter gray
-    "#9CA3AF": "#B0B8C8",   # light gray text → slightly brighter
+    # ── Text colors (dark → white/near-white for dark bg) ──────────────
+    # IMPORTANT: target values must NOT collide with any source key in
+    # this map, otherwise the sequential replace will double-remap them.
+    "#1F2937": "#FAFEFF",   # near-black text → white (unique target)
+    "#1f2937": "#FAFEFF",
+    "#374151": "#F0F1F8",   # dark gray text → near-white (unique target)
+    "#4B5563": "#E6E8F2",   # medium-dark text → very light
+    "#6B7280": "#D8DCE8",   # gray text → light
+    "#9CA3AF": "#DEE2EC",   # light gray text → bright
 
     # ── Light backgrounds → dark card backgrounds ─────────────────────────
     "#F9FAFB": "#252540",   # near-white bg → dark card
@@ -57,11 +59,11 @@ COLOR_MAP = {
     "#DBEAFE": "#1E3560",   # lighter blue bg
     "#E0E7FF": "#1E2860",   # indigo-tinted light bg
     "#BFDBFE": "#2A4A80",   # medium blue bg
-    "#93C5FD": "#5A9AE0",   # medium blue → brighter
-    "#3B82F6": "#60A5FA",   # blue → brighter blue
-    "#2563EB": "#3B82F6",   # darker blue → medium blue
-    "#1E40AF": "#2563EB",   # deep blue → brighter
-    "#3730A3": "#4F46E5",   # indigo deep → brighter
+    "#93C5FD": "#7DB8F0",   # medium blue → brighter
+    "#3B82F6": "#6AAFFA",   # blue → brighter blue
+    "#2563EB": "#4B93F7",   # darker blue → brighter
+    "#1E40AF": "#3B82F6",   # deep blue → brighter
+    "#3730A3": "#5B54F0",   # indigo deep → brighter
 
     # ── Green family ──────────────────────────────────────────────────────
     "#ECFDF5": "#1A3520",   # light green bg → dark green card
@@ -69,11 +71,11 @@ COLOR_MAP = {
     "#DCFCE7": "#1A3525",
     "#F0FDF4": "#1A3020",
     "#BBF7D0": "#2A5535",
-    "#6EE7B7": "#6EE7B7",   # keep bright green
-    "#059669": "#10B981",   # green → brighter
-    "#16A34A": "#22C55E",
-    "#065F46": "#059669",   # dark green → medium green
-    "#166534": "#059669",
+    "#6EE7B7": "#7AEFC4",   # bright green → even brighter
+    "#059669": "#20D997",   # green → brighter
+    "#16A34A": "#34D069",
+    "#065F46": "#10B981",   # dark green → much brighter
+    "#166534": "#10B981",
 
     # ── Purple family ─────────────────────────────────────────────────────
     "#F5F3FF": "#1E1A40",   # light purple bg → dark purple card
@@ -81,32 +83,35 @@ COLOR_MAP = {
     "#F3E8FF": "#251A45",
     "#FDF4FF": "#2A1A40",
     "#DDD6FE": "#3A3060",
-    "#C4B5FD": "#8B7BDA",
-    "#A78BFA": "#A78BFA",   # keep
-    "#7C3AED": "#8B5CF6",   # purple → brighter
-    "#6D28D9": "#7C3AED",
-    "#5B21B6": "#6D28D9",
+    "#C4B5FD": "#A89BF0",
+    "#A78BFA": "#B89EFF",   # brighter
+    "#7C3AED": "#9B6AFF",   # purple → much brighter
+    "#6D28D9": "#8B5CF6",
+    "#5B21B6": "#7C3AED",
     "#D946EF": "#E879F9",   # fuchsia → brighter
 
     # ── Red / warm family ─────────────────────────────────────────────────
     "#FEF2F2": "#351A1A",   # light red bg → dark red card
     "#FEE2E2": "#3A2020",
     "#FECACA": "#4A2525",
-    "#DC2626": "#EF4444",   # red → brighter
-    "#991B1B": "#DC2626",
+    "#DC2626": "#F45858",   # red → brighter
+    "#991B1B": "#EF4444",
 
     # ── Orange / amber family ─────────────────────────────────────────────
     "#FFF7ED": "#352A1A",   # light orange bg → dark orange card
     "#FEF3C7": "#352A1A",   # amber bg
-    "#FCD34D": "#FBBF24",
-    "#D97706": "#F59E0B",   # amber → brighter
-    "#B45309": "#D97706",
-    "#92400E": "#B45309",
+    "#FCD34D": "#FFD54F",
+    "#D97706": "#F9B233",   # amber → brighter
+    "#B45309": "#F59E0B",
+    "#92400E": "#D97706",
 
     # ── Stroke adjustments ────────────────────────────────────────────────
-    "#D1D5DB": "#404060",   # light stroke → dark stroke
-    "#E5E7EB": "#353555",   # lighter stroke → darker
-    "#A21CAF": "#C026D3",   # dark fuchsia → brighter
+    "#D1D5DB": "#505070",   # light stroke → brighter dark stroke
+    "#E5E7EB": "#404060",   # lighter stroke → darker
+    "#A21CAF": "#D040E0",   # dark fuchsia → brighter
+
+    # ── White-on-dark (keep white text white) ────────────────────────────
+    "white": "#F8F8FF",     # ensure white stays near-white
 }
 
 # ── SVGs used in PPTX scripts ─────────────────────────────────────────────
@@ -140,6 +145,9 @@ FRAMEWORKS_SVGS = [
     "intro-langgraph-edge-types.svg",
     "intro-smolagents-react-loop.svg",
     "intro-architecture-patterns-matrix.svg",
+    "guide-pydantic-ai-quickstart.svg",
+    "guide-langgraph-quickstart.svg",
+    "guide-smolagents-quickstart.svg",
     "guide-pydantic-ai-trace-tree.svg",
     "guide-langgraph-trace-tree.svg",
     "guide-smolagents-trace-tree.svg",
