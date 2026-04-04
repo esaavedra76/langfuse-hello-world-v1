@@ -153,7 +153,7 @@ for num, title, desc, color, y in sections:
     tb(s, 1.6, y + 0.03, 3.5, 0.4, title, 16, color, True)
     tb(s, 5.3, y + 0.03, 7.0, 0.4, desc, 13, G)
 
-tb(s, 0.8, 5.8, 11.7, 0.3, "34 slides — from fundamentals to production patterns", 14, ALIGHT, False, PP_ALIGN.CENTER)
+tb(s, 0.8, 5.8, 11.7, 0.3, "45 slides — from fundamentals to production patterns", 14, ALIGHT, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 3 — Why Three Frameworks?
@@ -204,8 +204,13 @@ tb(s, 0.7, 4.75, 12, 0.5,
    "Together, they cover the full spectrum: simple sequential chains to complex cyclic multi-agent systems",
    15, W)
 
-# Framework comparison diagram
-add_svg(s, "intro-framework-comparison.svg", 0.8, 5.6, 11.5)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — Framework Comparison Diagram (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Framework Comparison", 36, W, True)
+tb(s, 0.8, 0.7, 11.7, 0.3, "Side-by-side evaluation across key dimensions", 16, ALIGHT)
+add_svg(s, "intro-framework-comparison.svg", 0.8, 1.1, 11.5)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SECTION 2 — LANGFUSE AS AN EVALUATION FRAMEWORK
@@ -517,7 +522,12 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Dependency injection: clean context passing to tools",
 ], 14, G)
 
-add_svg(s, "intro-pydantic-ai-architecture.svg", 1.5, 3.7, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — Pydantic AI Architecture Diagram (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Architecture", 36, BL, True)
+add_svg(s, "intro-pydantic-ai-architecture.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 13 — Pydantic AI: Class Hierarchy & Types
@@ -787,7 +797,12 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
     "  Full trace tree with parent-child relationships",
 ], 14, G)
 
-add_svg(s, "guide-pydantic-ai-trace-tree.svg", 1.5, 3.5, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — Pydantic AI Trace Tree (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Pydantic AI — Langfuse Trace Tree", 36, BL, True)
+add_svg(s, "guide-pydantic-ai-trace-tree.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SECTION 4 — LANGGRAPH DEEP DIVE
@@ -822,7 +837,12 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Visual: graph structure maps to architecture diagrams",
 ], 14, G)
 
-add_svg(s, "intro-langgraph-architecture.svg", 1.5, 3.7, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — LangGraph Architecture Diagram (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Architecture", 36, PU, True)
+add_svg(s, "intro-langgraph-architecture.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 20 — LangGraph: Core Classes & State Management
@@ -1142,7 +1162,12 @@ code_block(s, 6.7, 1.8, 5.6, 1.5, [
     "    return {'issues': issues}",
 ])
 
-add_svg(s, "guide-langgraph-trace-tree.svg", 1.5, 3.7, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — LangGraph Trace Tree (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "LangGraph — Langfuse Trace Tree", 36, PU, True)
+add_svg(s, "guide-langgraph-trace-tree.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SECTION 5 — SMOLAGENTS DEEP DIVE
@@ -1177,7 +1202,12 @@ bl(s, 6.7, 1.75, 5.6, 1.7, [
     "  Docstring-driven: docstring = tool JSON schema",
 ], 14, G)
 
-add_svg(s, "intro-smolagents-architecture.svg", 1.5, 3.7, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — smolagents Architecture Diagram (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Architecture", 36, TL, True)
+add_svg(s, "intro-smolagents-architecture.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 28 — smolagents: Agent Types & Model Configuration
@@ -1380,7 +1410,12 @@ bl(s, 6.7, 1.8, 5.6, 1.3, [
     "  LLM generations (model, input/output tokens)",
 ], 14, G)
 
-add_svg(s, "guide-smolagents-trace-tree.svg", 1.5, 3.5, 10.3)
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — smolagents Trace Tree (dedicated)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Langfuse Trace Tree", 36, TL, True)
+add_svg(s, "guide-smolagents-trace-tree.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SECTION 6 — COMPARISON & ARCHITECTURE PATTERNS
