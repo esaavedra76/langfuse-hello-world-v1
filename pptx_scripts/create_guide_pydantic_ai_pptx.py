@@ -7,7 +7,8 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 
-IMAGES = Path("docs/images")
+ROOT = Path(__file__).resolve().parent.parent
+IMAGES = ROOT / "docs" / "images"
 PPTX_IMAGES = IMAGES / "pptx"
 
 
@@ -479,6 +480,6 @@ for i, (name, path, desc, color) in enumerate(refs):
     tb(s, 8.0, y + 0.08, 4.3, 0.3, desc, 12, G)
 
 # ══════════════════════════════════════════════════════════════════════════
-out = "langfuse-guide-pydantic-ai.pptx"
+out = str(ROOT / "langfuse-guide-pydantic-ai.pptx")
 prs.save(out)
 print(f"Presentation saved to: {out}")

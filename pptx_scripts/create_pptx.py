@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate the Langfuse Hello World workshop presentation."""
 
+from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -729,6 +730,7 @@ add_text_box(slide, 0.8, 6.2, 11.7, 0.5, "Happy tracing!", 28, GREEN, False, PP_
 # ==========================================================================
 # Save
 # ==========================================================================
-out_path = "langfuse-hello-world-workshop.pptx"
+ROOT = Path(__file__).resolve().parent.parent
+out_path = str(ROOT / "langfuse-hello-world-workshop.pptx")
 prs.save(out_path)
 print(f"Presentation saved to: {out_path}")

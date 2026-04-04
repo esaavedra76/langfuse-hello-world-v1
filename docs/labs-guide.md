@@ -949,5 +949,7 @@ Visual slide decks covering architecture patterns, framework deep dives, and Lan
 - **`langfuse-guide-pydantic-ai.pptx`** (19 slides) — Pydantic AI complete guide: quick-start, core classes, decorators, Langfuse integration, common pitfalls, debugging
 - **`langfuse-guide-langgraph.pptx`** (17 slides) — LangGraph complete guide: quick-start, state management, edge types, graph patterns, pitfalls, debugging
 - **`langfuse-guide-smolagents.pptx`** (15 slides) — smolagents complete guide: quick-start, @tool deep dive, ReAct loop, memory inspection, pitfalls, debugging
+- **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab07-planning_agent.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
+- **`langfuse-ocr-multimodal.pptx`** (8 slides) — OCR & multimodal document processing: vision-based extraction, 4 OCR labs, synthetic data generation, Langfuse observability for document pipelines
 - **`langfuse-labs-workshop.pptx`** — Labs overview with the 7 patterns × 3 frameworks matrix
 - **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals

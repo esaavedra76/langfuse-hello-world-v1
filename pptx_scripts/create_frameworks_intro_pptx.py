@@ -16,7 +16,8 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 
-IMAGES = Path("docs/images")
+ROOT = Path(__file__).resolve().parent.parent
+IMAGES = ROOT / "docs" / "images"
 PPTX_IMAGES = IMAGES / "pptx"     # dark-themed PNGs (scripts/generate_pptx_images.py)
 
 
@@ -1618,6 +1619,6 @@ tb(s, 0.8, 7.0, 11.7, 0.3,
    12, G, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
-out = "langfuse-frameworks-intro.pptx"
+out = str(ROOT / "langfuse-frameworks-intro.pptx")
 prs.save(out)
 print(f"Presentation saved to: {out}")

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate the Agentic Architecture Labs presentation."""
 
+from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -543,6 +544,7 @@ for i, (name, path, desc) in enumerate(docs):
 tb(s, 0.8, 6.8, 11.7, 0.4, "Happy tracing!", 28, GREEN, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
-out = "langfuse-labs-workshop.pptx"
+ROOT = Path(__file__).resolve().parent.parent
+out = str(ROOT / "langfuse-labs-workshop.pptx")
 prs.save(out)
 print(f"Presentation saved to: {out}")

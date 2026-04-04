@@ -7,7 +7,8 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 
-IMAGES = Path("docs/images")
+ROOT = Path(__file__).resolve().parent.parent
+IMAGES = ROOT / "docs" / "images"
 PPTX_IMAGES = IMAGES / "pptx"
 
 
@@ -334,6 +335,6 @@ for i, (name, path, desc, color) in enumerate(refs):
     tb(s, 4.3, y + 0.1, 3.5, 0.3, path, 12, GR)
     tb(s, 8.0, y + 0.1, 4.3, 0.3, desc, 12, G)
 
-out = "langfuse-guide-langgraph.pptx"
+out = str(ROOT / "langfuse-guide-langgraph.pptx")
 prs.save(out)
 print(f"Presentation saved to: {out}")
