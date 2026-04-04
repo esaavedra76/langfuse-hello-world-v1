@@ -946,5 +946,8 @@ Visual slide decks covering architecture patterns, framework deep dives, and Lan
 
 - **`langfuse-frameworks-intro.pptx`** (45 slides) — Deep dive into Pydantic AI, LangGraph, and smolagents: classes, decorators, types, providers, architecture patterns, plus Langfuse as an evaluation framework (scores, datasets, LLM-as-Judge, prompt management, cost tracking)
 - **`langfuse-architectures-theory.pptx`** (37 slides) — 15 agentic architecture patterns with full-slide diagrams, strengths/weaknesses, and a decision guide
+- **`langfuse-guide-pydantic-ai.pptx`** (19 slides) — Pydantic AI complete guide: quick-start, core classes, decorators, Langfuse integration, common pitfalls, debugging
+- **`langfuse-guide-langgraph.pptx`** (17 slides) — LangGraph complete guide: quick-start, state management, edge types, graph patterns, pitfalls, debugging
+- **`langfuse-guide-smolagents.pptx`** (15 slides) — smolagents complete guide: quick-start, @tool deep dive, ReAct loop, memory inspection, pitfalls, debugging
 - **`langfuse-labs-workshop.pptx`** — Labs overview with the 7 patterns × 3 frameworks matrix
 - **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals
