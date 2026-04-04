@@ -1,0 +1,40 @@
+{
+  "tools_description": "8 tools spanning math, text analysis, knowledge, date/time, unit conversion, and data formatting",
+  "queries": [
+    {
+      "query": "What is 15% of 2500 and convert the result to euros assuming 1 USD = 0.92 EUR?",
+      "expected_tools": ["calculate", "convert_units"],
+      "difficulty": "multi-tool-chain"
+    },
+    {
+      "query": "How many words and sentences are in the following text: 'Machine learning enables systems to learn from data. It uses algorithms to find patterns. Neural networks are inspired by the brain.'",
+      "expected_tools": ["analyze_text"],
+      "difficulty": "single-tool"
+    },
+    {
+      "query": "What is Docker and when was Kubernetes first released? Also tell me today's date.",
+      "expected_tools": ["lookup_knowledge", "get_current_date"],
+      "difficulty": "multi-tool-parallel"
+    },
+    {
+      "query": "Calculate the compound interest on $10000 at 5% for 3 years, then format the result as a JSON object with fields principal, rate, years, and final_amount.",
+      "expected_tools": ["calculate", "format_data"],
+      "difficulty": "multi-tool-chain"
+    },
+    {
+      "query": "What are the main features of Python? Analyze the response for keyword density.",
+      "expected_tools": ["lookup_knowledge", "analyze_text"],
+      "difficulty": "multi-tool-chain"
+    }
+  ],
+  "knowledge_base": {
+    "python": "Python is a high-level, interpreted programming language created by Guido van Rossum in 1991. It emphasizes code readability and supports multiple paradigms including OOP, functional, and procedural programming. Key features include dynamic typing, garbage collection, and a comprehensive standard library.",
+    "docker": "Docker is a platform for containerizing applications. Created by Solomon Hykes in 2013, it uses OS-level virtualization to package software with dependencies. Key concepts: images, containers, Dockerfile, Docker Compose, and registries like Docker Hub.",
+    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google, first released in 2014. It automates deployment, scaling, and management of containerized applications using pods, services, and deployments.",
+    "rest_api": "REST (Representational State Transfer) is an architectural style for APIs using HTTP methods (GET, POST, PUT, DELETE). Key principles: statelessness, resource-based URLs, standard status codes. Common auth: API keys, OAuth 2.0, JWT.",
+    "git": "Git is a distributed version control system created by Linus Torvalds in 2005. It tracks source code changes using commits, branches, and merges. Popular platforms: GitHub, GitLab, Bitbucket.",
+    "machine_learning": "Machine learning is a subset of AI enabling systems to learn from data. Types: supervised (labeled data), unsupervised (unlabeled), reinforcement (reward-based). Common algorithms: linear regression, decision trees, neural networks.",
+    "langfuse": "Langfuse is an open-source LLM observability platform. It provides tracing, scoring, prompt management, cost tracking, and dataset management. It's OTEL-native and integrates with frameworks like Pydantic AI, LangGraph, and smolagents.",
+    "rag": "RAG (Retrieval-Augmented Generation) combines information retrieval with text generation. Pipeline: index documents, retrieve relevant chunks, generate grounded answers. Variants include Corrective RAG, Graph RAG, and Hybrid RAG."
+  }
+}

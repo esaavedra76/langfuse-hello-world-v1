@@ -27,7 +27,9 @@ YE = RGBColor(0xFD, 0xCB, 0x6E); BL = RGBColor(0x60, 0xA5, 0xFA)
 PU = RGBColor(0xA7, 0x8B, 0xFA); RD = RGBColor(0xFC, 0x84, 0x84)
 TL = RGBColor(0x6E, 0xE7, 0xB7)
 
-COLORS = [GR, BL, PU, YE, OR, RD, TL]
+CY = RGBColor(0x22, 0xD3, 0xEE)  # cyan for lab 08
+PK = RGBColor(0xF4, 0x72, 0xB6)  # pink for lab 09
+COLORS = [GR, BL, PU, YE, OR, RD, TL, CY, PK]
 
 
 def _bg(s):
@@ -987,6 +989,205 @@ LABS = [
             ("Monitor plan-completion rate", "< 100% completion means steps are failing — investigate which ones"),
             ("LangGraph excels at plan-execute loops", "The cyclic execute loop is a native graph construct"),
             ("Keep plans focused", "3-5 steps is ideal; >7 steps usually means the goal needs decomposition first"),
+        ],
+    },
+
+    # ── Lab 08: RAG Agent ─────────────────────────────────────────────
+    {
+        "num": "08", "dir_name": "rag",
+        "title": "RAG Agent",
+        "pattern": "RAG (Retrieval-Augmented Generation)",
+        "subtitle": "Retrieve relevant documents, evaluate relevance, generate grounded answers",
+        "tagline": "Ground LLM responses in evidence — the antidote to hallucination",
+        "svg": "08-rag-lab.svg",
+        "why_subtitle": "When the LLM must answer from a specific knowledge base, not its training data",
+        "what_it_does": [
+            "  BM25 keyword search retrieves top-K document chunks",
+            "  LLM evaluates relevance of retrieved chunks (0.0-1.0)",
+            "  If relevance < 0.5: refine query and re-retrieve (max 2×)",
+            "  Generate answer grounded ONLY in retrieved context with citations",
+        ],
+        "use_cases": [
+            "  Enterprise Q&A over internal documentation",
+            "  Customer support with product knowledge base",
+            "  Legal/compliance research with cited sources",
+            "  Technical documentation assistant",
+        ],
+        "strengths": [
+            "  Reduces hallucination — answers grounded in evidence",
+            "  Corrective loop improves retrieval quality",
+            "  Citations make answers verifiable",
+        ],
+        "weaknesses": [
+            "  Retrieval quality limits answer quality",
+            "  Keyword search misses semantic similarity",
+            "  Extra LLM calls for evaluation add latency/cost",
+        ],
+        "best_for": "Any scenario where answers must be grounded in specific documents, not LLM prior knowledge",
+        "how_subtitle": "Corrective RAG: retrieve → evaluate → refine if needed → generate with citations",
+        "how_steps": [
+            ("Retrieve Documents", "BM25 keyword search finds top-3 chunks from the 15-document knowledge base"),
+            ("Evaluate Relevance", "LLM judges whether retrieved chunks answer the query (score 0.0-1.0)"),
+            ("Refine or Proceed", "If relevance < 0.5, refine the search query and re-retrieve (max 2 iterations)"),
+            ("Generate Grounded Answer", "LLM produces answer citing ONLY retrieved documents with [docXX] references"),
+        ],
+        "trace_structure": [
+            '  Root: "rag-agent"',
+            "    Retrieve span (keyword search results)",
+            "    Evaluate span (relevance score)",
+            "    [Optional: Refine + re-Retrieve spans]",
+            "    Generate span (grounded answer)",
+            "  Tags: lab-08, rag, {framework}",
+        ],
+        "key_scores": [
+            "  retrieval-relevance (NUMERIC 0.0-1.0)",
+            "    — LLM-judged relevance of retrieved chunks",
+            "  answer-grounded (BOOLEAN)",
+            "    — Does the answer cite retrieved documents?",
+            "  retrieval-iterations (NUMERIC)",
+            "    — How many retrieve-evaluate cycles",
+            "  chunk-count (NUMERIC) — chunks used",
+        ],
+        "debug_items": [
+            ("Irrelevant chunks retrieved", "Query terms don't match document vocabulary — check keyword overlap"),
+            ("Low relevance score on good chunks", "Evaluation prompt too strict — review evaluate_relevance prompt"),
+            ("Answer not grounded (no citations)", "Generate prompt not enforcing citations — add explicit examples"),
+            ("Too many refinement loops", "Initial query too vague — improve user-facing query format"),
+        ],
+        "fw_comparison": [
+            ("RAG loop", "Agent + 2 tools (search, evaluate)", "StateGraph: retrieve → evaluate → conditional → generate", "Agent with search + evaluate tools"),
+            ("Refinement", "Agent decides autonomously", "Conditional edge: score < 0.5 → refine → loop", "Agent decides via ReAct loop"),
+            ("State", "Message history + tool results", "RAGState TypedDict: query, docs, score, answer", "agent.memory.steps"),
+            ("Tracing", "Auto OTEL spans for agent + tools", "Manual @observe per node", "Auto OTEL spans"),
+            ("Citations", "Agent extracts from tool output", "Generate node includes doc IDs", "Agent extracts from tool output"),
+            ("Best for", "Clean tool-based RAG", "Explicit corrective flow graph", "Simple ReAct-style RAG"),
+        ],
+        "prod_issues": [
+            ("Keyword search misses relevant docs", "Semantic gap between query and doc vocabulary", "Track retrieval-relevance trends; consider adding embeddings"),
+            ("Hallucinated citations", "Agent cites doc IDs that don't exist in context", "Validate citations against retrieved doc IDs post-generation"),
+            ("Refinement loops waste tokens", "Agent refines but retrieval doesn't improve", "Monitor retrieval-iterations distribution; cap at 2"),
+            ("Answer quality varies by query type", "Multi-hop queries harder than single-doc", "Score by difficulty level; tune prompts per type"),
+        ],
+        "run_commands": [
+            "python labs/lab08_rag/pydantic_ai_rag.py",
+            "python labs/lab08_rag/langgraph_rag.py",
+            "python labs/lab08_rag/smolagents_rag.py",
+        ],
+        "tags": ["lab-08", "rag", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"rag-agent"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'rag-agent' — verify retrieve + evaluate + generate spans",
+            "2. Scores: Check retrieval-relevance >= 0.5 and answer-grounded = true",
+            "3. Iterations: Most queries should need only 1 retrieval cycle (refinement is backup)",
+            "4. Chunks: Verify chunk-count = 2-3 for focused answers (not 0 or 10+)",
+            "5. Citations: Read the generated answer — are [docXX] references present and correct?",
+            "6. Compare: Run unanswerable query — agent should say 'not found' rather than hallucinate",
+        ],
+        "takeaways": [
+            ("RAG is the antidote to hallucination", "Ground every answer in retrieved evidence — never rely on LLM memory alone"),
+            ("Corrective RAG adds a quality gate", "Evaluate before generating — refine query if retrieval is weak"),
+            ("Citations make answers verifiable", "Users can check the source — essential for trust in production"),
+            ("Monitor retrieval quality, not just answer quality", "Bad retrieval = bad answer; retrieval-relevance is your leading indicator"),
+            ("Start with keyword search, add embeddings later", "BM25 works surprisingly well — upgrade to vector search only when data proves you need it"),
+        ],
+    },
+
+    # ── Lab 09: Tool Calling + MCP ────────────────────────────────────
+    {
+        "num": "09", "dir_name": "tool_calling_mcp",
+        "title": "Advanced Tool Calling + MCP",
+        "pattern": "Advanced Tool Calling (MCP)",
+        "subtitle": "8 tools across multiple domains via the Model Context Protocol",
+        "tagline": "Decoupled tool serving — define tools once, use from any framework",
+        "svg": "09-tool-calling-mcp-lab.svg",
+        "why_subtitle": "When agents need a rich tool registry spanning multiple domains",
+        "what_it_does": [
+            "  8 tools: calculate, lookup, analyze, convert, date, format, search, validate",
+            "  Agent reasons about which tools to chain for each query",
+            "  MCP server exposes tools via standardized protocol",
+            "  Langfuse traces every tool call with arguments and results",
+        ],
+        "use_cases": [
+            "  Research assistant with math + knowledge + analysis tools",
+            "  Data pipeline: calculate → convert → format → validate",
+            "  Multi-step investigation requiring diverse tool types",
+            "  Enterprise agent connecting to multiple backend services",
+        ],
+        "strengths": [
+            "  Rich tool registry enables complex multi-step tasks",
+            "  MCP decouples tool definition from tool consumption",
+            "  Standardized protocol works across frameworks",
+        ],
+        "weaknesses": [
+            "  More tools = harder for model to select correctly",
+            "  MCP protocol adds latency for subprocess communication",
+            "  Tool chaining errors compound across steps",
+        ],
+        "best_for": "Complex queries requiring multiple tool types, enterprise integrations, any scenario where tools should be defined independently of the consuming agent",
+        "how_subtitle": "Agent reasons about which tools to chain for multi-step queries",
+        "how_steps": [
+            ("Discover Tools", "Agent receives schemas for all 8 tools (name, description, parameters)"),
+            ("Reason & Select", "Agent analyzes the query and selects which tool(s) to call first"),
+            ("Execute & Observe", "Tool runs with validated arguments; result feeds back to agent"),
+            ("Chain & Synthesize", "Agent chains additional tools if needed, then synthesizes final answer"),
+        ],
+        "trace_structure": [
+            '  Root: "tool-calling-mcp"',
+            "    Tool call spans (calculate, lookup, analyze, etc.)",
+            "    LLM reasoning spans between tool calls",
+            "  Metadata: tools_called list, tool_count",
+            "  Tags: lab-09, tool-calling, mcp, {framework}",
+        ],
+        "key_scores": [
+            "  tool-count (NUMERIC) — total tool calls",
+            "  tool-selection-accuracy (NUMERIC 0.0-1.0)",
+            "    — Were the right tools selected?",
+            "  answer-quality (NUMERIC 0.0-1.0)",
+            "    — Quality of synthesized answer",
+            "  tools_called list in metadata",
+        ],
+        "debug_items": [
+            ("Agent doesn't use expected tools", "Tool descriptions too vague — improve docstrings with use-case examples"),
+            ("Tool chain breaks mid-sequence", "Intermediate result format doesn't match next tool's expected input"),
+            ("Too many tool calls", "Agent over-exploring — tighten system prompt for decisiveness"),
+            ("MCP server subprocess fails", "Check path, Python version, and fastmcp installation"),
+        ],
+        "fw_comparison": [
+            ("Tool definition", "@agent.tool_plain decorators", "TOOLS dict + regex dispatch", "@tool decorator functions"),
+            ("MCP support", "Native (MCPServerStdio)", "Manual (mcp SDK)", "Adapter (wrapper @tools)"),
+            ("Tool chaining", "Agent loop handles naturally", "Tool-loop node with history", "ReAct loop handles naturally"),
+            ("Tool discovery", "Automatic from schemas", "Manual schema formatting", "From @tool docstrings"),
+            ("Tracing", "Auto OTEL for agent + tools", "Manual @observe on dispatch", "Auto OTEL spans"),
+            ("Best for", "Production MCP integration", "Transparent tool dispatch", "Quick tool prototypes"),
+        ],
+        "prod_issues": [
+            ("Tool confusion with 8+ tools", "Model picks wrong tool among similar ones", "Track per-tool selection accuracy; group similar tools or improve descriptions"),
+            ("Tool chain failures", "Output of tool A incompatible with input of tool B", "Validate intermediate results; add type coercion"),
+            ("MCP server crashes", "Subprocess exits unexpectedly", "Add health check; implement restart logic"),
+            ("Cost explosion from tool exploration", "Agent calls many tools before converging", "Set max tool calls; monitor tool-count distribution"),
+        ],
+        "run_commands": [
+            "python labs/lab09_tool_calling_mcp/pydantic_ai_mcp.py",
+            "python labs/lab09_tool_calling_mcp/langgraph_mcp.py",
+            "python labs/lab09_tool_calling_mcp/smolagents_mcp.py",
+        ],
+        "tags": ["lab-09", "tool-calling", "mcp", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"tool-calling-mcp"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'tool-calling-mcp' — verify tool call spans appear",
+            "2. Tool Calls: Click each tool span — inspect arguments and return values",
+            "3. Tool Chain: Verify tool outputs feed correctly into next tool's input",
+            "4. Scores: Check tool-count is reasonable (2-4 for multi-tool queries)",
+            "5. Metadata: Review tools_called list — match against expected tools",
+            "6. Compare: Same query across 3 frameworks — compare tool selection patterns",
+            "7. Cost: Monitor total tokens — more tools = more reasoning tokens",
+        ],
+        "takeaways": [
+            ("MCP standardizes tool serving", "Define tools once in a server, consume from any framework via protocol"),
+            ("Tool descriptions are the API contract", "Model reads descriptions to decide — make them excellent and specific"),
+            ("Monitor tool selection accuracy", "With 8+ tools, the model WILL pick wrong ones — track and improve"),
+            ("Chain validation matters", "When tool A's output feeds tool B, format mismatches break the chain"),
+            ("Start with direct tools, add MCP when needed", "MCP adds complexity — use it when you need decoupled tool serving"),
         ],
     },
 ]

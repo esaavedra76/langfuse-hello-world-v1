@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Lab 09: Advanced Tool Calling + MCP</text>
+  <text x="450" y="50" text-anchor="middle" font-size="11" fill="#6B7280">8 tools across multiple domains — math, text, knowledge, dates, units, formatting</text>
+
+  <!-- User Query -->
+  <rect x="30" y="100" width="160" height="60" rx="12" fill="#1F2937" filter="url(#sh1)"/>
+  <text x="110" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="white">User Query</text>
+  <text x="110" y="146" text-anchor="middle" font-size="9" fill="#9CA3AF">"Calculate 15% of 2500..."</text>
+
+  <!-- Arrow: Query → Agent -->
+  <line x1="190" y1="130" x2="235" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Agent -->
+  <rect x="240" y="80" width="200" height="110" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#sh1)"/>
+  <rect x="240" y="80" width="200" height="28" rx="14" fill="#7C3AED"/>
+  <rect x="240" y="94" width="200" height="14" fill="#7C3AED"/>
+  <text x="340" y="99" text-anchor="middle" font-size="12" font-weight="700" fill="white">LLM Agent</text>
+  <text x="255" y="125" font-size="9" fill="#374151">1. Reason about tools needed</text>
+  <text x="255" y="140" font-size="9" fill="#374151">2. Select + call tool(s)</text>
+  <text x="255" y="155" font-size="9" fill="#374151">3. Observe results → repeat</text>
+  <text x="255" y="170" font-size="9" fill="#374151">4. Synthesize final answer</text>
+
+  <!-- MCP Server -->
+  <rect x="530" y="70" width="340" height="400" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="700" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Tool Registry (MCP Server)</text>
+  <text x="700" y="112" text-anchor="middle" font-size="9" fill="#6B7280">8 tools exposed via Model Context Protocol</text>
+
+  <!-- Tools grid -->
+  <rect x="545" y="125" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="620" y="145" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">calculate()</text>
+  <text x="620" y="160" text-anchor="middle" font-size="8" fill="#6B7280">Math expressions</text>
+
+  <rect x="705" y="125" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="780" y="145" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">lookup_knowledge()</text>
+  <text x="780" y="160" text-anchor="middle" font-size="8" fill="#6B7280">Topic knowledge base</text>
+
+  <rect x="545" y="180" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="620" y="200" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">analyze_text()</text>
+  <text x="620" y="215" text-anchor="middle" font-size="8" fill="#6B7280">Words, chars, keywords</text>
+
+  <rect x="705" y="180" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="780" y="200" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">convert_units()</text>
+  <text x="780" y="215" text-anchor="middle" font-size="8" fill="#6B7280">Currency, length, temp</text>
+
+  <rect x="545" y="235" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="620" y="255" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">get_current_date()</text>
+  <text x="620" y="270" text-anchor="middle" font-size="8" fill="#6B7280">Date and time</text>
+
+  <rect x="705" y="235" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="780" y="255" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">format_data()</text>
+  <text x="780" y="270" text-anchor="middle" font-size="8" fill="#6B7280">JSON, CSV, Markdown</text>
+
+  <rect x="545" y="290" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="620" y="310" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">search_documents()</text>
+  <text x="620" y="325" text-anchor="middle" font-size="8" fill="#6B7280">Full-text search</text>
+
+  <rect x="705" y="290" width="150" height="45" rx="8" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="780" y="310" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">validate_json()</text>
+  <text x="780" y="325" text-anchor="middle" font-size="8" fill="#6B7280">JSON schema validation</text>
+
+  <!-- Arrows: Agent ↔ Tools -->
+  <line x1="440" y1="120" x2="525" y2="148" stroke="#059669" stroke-width="1.8" marker-end="url(#arr2)"/>
+  <line x1="440" y1="150" x2="525" y2="203" stroke="#059669" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <text x="485" y="120" text-anchor="middle" font-size="9" fill="#059669">MCP call</text>
+
+  <!-- Loop arrow -->
+  <path d="M 340 190 L 340 240 Q 340 255 325 255 L 260 255 Q 245 255 245 240 L 245 195" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="292" y="265" text-anchor="middle" font-size="8" fill="#7C3AED">observe → reason → call next</text>
+
+  <!-- Final Answer -->
+  <rect x="240" y="290" width="200" height="50" rx="12" fill="#059669" filter="url(#sh1)"/>
+  <text x="340" y="320" text-anchor="middle" font-size="12" font-weight="700" fill="white">Final Answer</text>
+
+  <!-- MCP Protocol Label -->
+  <rect x="545" y="350" width="310" height="40" rx="8" fill="#F0FDF4" stroke="#059669" stroke-width="1"/>
+  <text x="700" y="375" text-anchor="middle" font-size="10" font-weight="600" fill="#065F46">Model Context Protocol (MCP) — JSON-RPC over stdio</text>
+
+  <!-- Framework comparison -->
+  <rect x="545" y="400" width="310" height="60" rx="8" fill="#F3F4F6"/>
+  <text x="700" y="420" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Framework Integration:</text>
+  <text x="620" y="440" font-size="9" fill="#3B82F6">Pydantic AI: native MCP</text>
+  <text x="620" y="455" font-size="9" fill="#7C3AED">LangGraph: manual dispatch</text>
+  <rect x="780" y="433" width="60" height="16" rx="3" fill="#DCFCE7"/>
+  <text x="810" y="445" text-anchor="middle" font-size="8" fill="#065F46">smolagents</text>
+
+  <!-- Langfuse Scoring -->
+  <rect x="30" y="420" width="480" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="50" y="445" font-size="10" font-weight="700" fill="#5B21B6">Langfuse:</text>
+  <text x="120" y="445" font-size="9" fill="#374151">tool-count (NUM)</text>
+  <text x="240" y="445" font-size="9" fill="#374151">tool-selection-accuracy (NUM)</text>
+  <text x="410" y="445" font-size="9" fill="#374151">answer-quality (NUM)</text>
+</svg>

@@ -1,6 +1,6 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 7 agentic architecture patterns across 3 frameworks with Langfuse observability. 66 runnable scripts total (21 standard + 21 barebone + 12 OCR standard + 12 OCR barebone).
+Hands-on labs implementing 9 agentic architecture patterns across 3 frameworks with Langfuse observability. 79 runnable scripts total (27 standard + 27 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
 
 ## Overview
 
@@ -330,6 +330,8 @@ After each run, open Langfuse at `http://localhost:3000` and navigate to **Traci
 | 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` | `*_tools_barebone.py` (×3) | — |
 | 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` | `*_react_barebone.py` (×3) | — |
 | 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) | — |
+| 08 | RAG Agent | Knowledge base Q&A with citations | `pydantic_ai_rag.py`, `langgraph_rag.py`, `smolagents_rag.py` | `*_rag_barebone.py` (×3) | — |
+| 09 | Tool Calling + MCP | Multi-domain tool orchestration | `pydantic_ai_mcp.py`, `langgraph_mcp.py`, `smolagents_mcp.py` + `mcp_server.py` | `*_mcp_barebone.py` (×3) | — |
 
 ---
 
@@ -853,6 +855,138 @@ uv run python labs/lab07_planning_agent/smolagents_planning_barebone.py
 
 ---
 
+## Lab 08: RAG Agent
+
+### Pattern Description
+
+Retrieval-Augmented Generation (RAG) combines information retrieval with text generation. The agent searches a knowledge base for relevant documents, evaluates their relevance, optionally refines the search query, and generates an answer grounded ONLY in the retrieved context with explicit citations. This is the **Corrective RAG** variant — it adds a quality gate between retrieval and generation.
+
+### Use Case
+
+A research assistant answers questions using a 15-document knowledge base covering Python, Docker, Kubernetes, SQL, Machine Learning, RAG architecture, LLM observability, and more. The agent must:
+- Find relevant documents via BM25 keyword search
+- Evaluate whether the retrieved chunks actually answer the question (LLM judge, 0.0-1.0)
+- If relevance < 0.5: refine the search query and re-retrieve (max 2 refinements)
+- Generate a comprehensive answer citing document IDs (e.g., [doc01], [doc10])
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab08_rag.json`:
+- **15 documents** covering software engineering topics (Python, Docker, K8s, SQL, ML, RAG, observability, etc.)
+- **5 queries** of varying difficulty: simple (single-doc), multi-hop (requires 2-3 docs), unanswerable (no relevant docs)
+
+### Architecture
+
+The Corrective RAG pipeline has 4 stages with a conditional refinement loop:
+
+1. **Retrieve**: BM25 keyword search returns top-3 document chunks
+2. **Evaluate Relevance**: LLM judges whether chunks are relevant (score 0.0-1.0)
+3. **Refine Query** (conditional): If relevance < 0.5, LLM rewrites the query and loops back to Retrieve (max 2 iterations)
+4. **Generate**: LLM produces answer grounded in retrieved context with [docXX] citations
+
+### What to Look For in Langfuse
+
+- **Root trace**: `"rag-agent"` with retrieve, evaluate, and generate child spans
+- **Scores**: `retrieval-relevance` (NUMERIC 0.0-1.0), `answer-grounded` (BOOLEAN), `retrieval-iterations` (NUMERIC), `chunk-count` (NUMERIC)
+- **Debugging**: Check retrieval-relevance score — if consistently low, the keyword search isn't matching document vocabulary. Check answer-grounded — if false, the generate prompt isn't enforcing citations.
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| RAG loop | Agent + search/evaluate tools | StateGraph: retrieve → evaluate → conditional → generate | Agent with search + evaluate @tools |
+| Refinement | Agent decides autonomously | Conditional edge: score < 0.5 → refine → loop | Agent decides via ReAct loop |
+| State | Message history + tool results | RAGState TypedDict | agent.memory.steps |
+| Tracing | Auto OTEL spans | Manual @observe per node | Auto OTEL spans |
+
+### Running
+
+```bash
+# Standard
+python labs/lab08_rag/pydantic_ai_rag.py
+python labs/lab08_rag/langgraph_rag.py
+python labs/lab08_rag/smolagents_rag.py
+
+# Barebone (self-contained)
+python labs/lab08_rag/pydantic_ai_rag_barebone.py
+python labs/lab08_rag/langgraph_rag_barebone.py
+python labs/lab08_rag/smolagents_rag_barebone.py
+```
+
+### Tags
+
+`lab-08`, `rag`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
+## Lab 09: Tool Calling + MCP
+
+### Pattern Description
+
+Advanced tool calling with 8 tools spanning multiple domains (math, text analysis, knowledge lookup, date/time, unit conversion, data formatting), plus a standalone MCP (Model Context Protocol) server demonstrating decoupled tool serving. The agent reasons about which tools to chain for complex multi-step queries.
+
+See also: [MCP & Advanced Tool Calling Guide](mcp-tool-calling-guide.md) for protocol details, best practices, and framework integration patterns.
+
+### Use Case
+
+A multi-tool research assistant handles complex queries that require chaining multiple tools. For example:
+- "Calculate 15% of 2500 and convert to EUR" → calculate → convert_units
+- "What is Docker? Also tell me today's date" → lookup_knowledge + get_current_date
+- "Analyze this text for keywords and format as JSON" → analyze_text → format_data
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab09_tool_calling_mcp.json`:
+- **8 tool definitions**: calculate, lookup_knowledge, analyze_text, convert_units, get_current_date, format_data, search_documents, validate_json
+- **5 queries** requiring different tool combinations (single-tool, multi-tool-chain, multi-tool-parallel)
+- **Knowledge base**: 8 topics (Python, Docker, Kubernetes, REST API, Git, ML, Langfuse, RAG)
+
+### Architecture
+
+The lab has two components:
+
+**Component A: MCP Server** (`mcp_server.py`) — Standalone FastMCP server exposing 8 tools via the MCP protocol (stdio transport). Runnable independently: `python labs/lab09_tool_calling_mcp/mcp_server.py`
+
+**Component B: Agent Scripts** — Each framework script defines the same 8 tools directly (no MCP dependency at runtime) so the lab is self-contained. The MCP server demonstrates the protocol as a separate artifact.
+
+### What to Look For in Langfuse
+
+- **Root trace**: `"tool-calling-mcp"` with tool call child spans
+- **Scores**: `tool-count` (NUMERIC), `tool-selection-accuracy` (NUMERIC 0.0-1.0), `answer-quality` (NUMERIC 0.0-1.0)
+- **Debugging**: Check tools_called metadata — are the right tools selected for each query? Check tool spans — do arguments and results look correct? Watch for tool chains where output format doesn't match next tool's input.
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Tool definition | @agent.tool_plain decorators | TOOLS dict + regex dispatch | @tool decorator functions |
+| MCP support | Native (MCPServerStdio) | Manual (mcp SDK) | Adapter (wrapper @tools) |
+| Tool chaining | Agent loop handles naturally | Tool-loop node with history | ReAct loop handles naturally |
+| Tracing | Auto OTEL for agent + tools | Manual @observe on dispatch | Auto OTEL spans |
+
+### Running
+
+```bash
+# Standard
+python labs/lab09_tool_calling_mcp/pydantic_ai_mcp.py
+python labs/lab09_tool_calling_mcp/langgraph_mcp.py
+python labs/lab09_tool_calling_mcp/smolagents_mcp.py
+
+# Barebone (self-contained)
+python labs/lab09_tool_calling_mcp/pydantic_ai_mcp_barebone.py
+python labs/lab09_tool_calling_mcp/langgraph_mcp_barebone.py
+python labs/lab09_tool_calling_mcp/smolagents_mcp_barebone.py
+
+# MCP Server (standalone demo)
+python labs/lab09_tool_calling_mcp/mcp_server.py
+```
+
+### Tags
+
+`lab-09`, `tool-calling`, `mcp`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
 ## Langfuse Monitoring Patterns
 
 ### Cross-Lab Scoring Summary
@@ -949,7 +1083,7 @@ Visual slide decks covering architecture patterns, framework deep dives, and Lan
 - **`langfuse-guide-pydantic-ai.pptx`** (19 slides) — Pydantic AI complete guide: quick-start, core classes, decorators, Langfuse integration, common pitfalls, debugging
 - **`langfuse-guide-langgraph.pptx`** (17 slides) — LangGraph complete guide: quick-start, state management, edge types, graph patterns, pitfalls, debugging
 - **`langfuse-guide-smolagents.pptx`** (15 slides) — smolagents complete guide: quick-start, @tool deep dive, ReAct loop, memory inspection, pitfalls, debugging
-- **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab07-planning_agent.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
+- **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab09-tool_calling_mcp.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
 - **`langfuse-ocr-multimodal.pptx`** (8 slides) — OCR & multimodal document processing: vision-based extraction, 4 OCR labs, synthetic data generation, Langfuse observability for document pipelines
 - **`langfuse-labs-workshop.pptx`** — Labs overview with the 7 patterns × 3 frameworks matrix
 - **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals
