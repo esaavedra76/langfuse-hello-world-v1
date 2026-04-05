@@ -70,7 +70,10 @@ def execute_tool(tool_line: str) -> str:
     if name not in TOOLS:
         return f"Unknown tool '{name}'. Available: {', '.join(TOOLS)}"
     args = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw_args)]
-    langfuse.update_current_span(input={"tool": name, "args": args})
+    langfuse.update_current_span(
+        input={"tool": name, "args": args},
+        metadata={"tool_name": name},
+    )
     result = TOOLS[name](*args)
     langfuse.update_current_span(output=result)
     return result
@@ -83,16 +86,22 @@ def tool_loop_node(state: ToolState) -> dict:
     tool_calls = list(state.get("tool_calls") or [])
     content = traced_llm_call(messages)
 
-    if "ANSWER:" in content:
-        return {"final_answer": content.split("ANSWER:", 1)[-1].strip(),
-                "messages": messages + [{"role": "assistant", "content": content}]}
+    # Check TOOL: first — if the model emits both TOOL: and ANSWER: in one
+    # response, execute the tool (the premature answer didn't use the result).
     if "TOOL:" in content:
-        tool_line = content.split("TOOL:", 1)[-1].strip()
+        tool_line = content.split("TOOL:", 1)[-1].split("\n")[0].strip()
+        langfuse.update_current_span(
+            metadata={"decision": "tool_call", "tool_line": tool_line,
+                      "round": len(tool_calls) + 1},
+        )
         result = execute_tool(tool_line)
         tool_calls.append(tool_line)
         messages += [{"role": "assistant", "content": content},
                      {"role": "user", "content": f"Tool result: {result}"}]
         return {"messages": messages, "tool_calls": tool_calls}
+    if "ANSWER:" in content:
+        return {"final_answer": content.split("ANSWER:", 1)[-1].strip(),
+                "messages": messages + [{"role": "assistant", "content": content}]}
     return {"final_answer": content, "messages": messages + [{"role": "assistant", "content": content}]}
 
 def should_continue(state: ToolState) -> str:
@@ -118,9 +127,11 @@ def answer_query(query: str) -> str:
     elapsed = time.perf_counter() - t0
     tools_used = result.get("tool_calls") or []
     answer = result.get("final_answer") or "(no answer)"
+    tool_names = [m.group(1) for t in tools_used if (m := re.match(r"(\w+)\(", t))]
     score_trace("tool-usage", 1.0 if tools_used else 0.0,
                 comment="Agent used tools" if tools_used else "No tools used")
-    score_trace("tool-count", float(len(tools_used)), comment=f"Tools: {tools_used}")
+    score_trace("tool-count", float(len(tools_used)),
+                comment=f"Sequence: {' → '.join(tool_names)}" if tool_names else "No tools")
     langfuse.update_current_span(
         output=answer,
         metadata={"tools_called": tools_used, "tool_count": len(tools_used), "tool_time_s": round(elapsed, 2)},

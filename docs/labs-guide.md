@@ -675,10 +675,12 @@ Research assistant with three tools:
 
 > **Source:** `synthetic_data/user_inputs/lab05_tool_use.json`
 
-Three multi-step queries requiring combinations of tools:
-- "What is Python and how many characters are in its description?" (knowledge_lookup + text_analyzer)
-- "Calculate 15% of 2500 and tell me about Docker." (calculator + knowledge_lookup)
-- "How many words are in the Rust description? Also, what's 42 * 17?" (knowledge_lookup + text_analyzer + calculator)
+Three multi-step queries — each requires **multiple tools** called sequentially:
+- "What is Python and how many characters are in its description?" → knowledge_lookup → text_analyzer (2 tools)
+- "Calculate 15% of 2500 and tell me about Docker." → calculator → knowledge_lookup (2 tools)
+- "How many words are in the Rust description? Also, what's 42 * 17?" → knowledge_lookup → text_analyzer → calculator (3 tools)
+
+Each query is designed so the agent **must chain tools** — e.g., first look up a description, then analyze it. This is visible in Langfuse as multiple `execute-tool` spans under each `tool-loop` iteration.
 
 Knowledge base includes entries for: python, rust, docker, kubernetes, langfuse.
 
@@ -688,11 +690,13 @@ Knowledge base includes entries for: python, rust, docker, kubernetes, langfuse.
 
 ### What to Look For in Langfuse
 
-- Root trace `"tool-use-agent"` with nested tool call spans
+- Root trace `"tool-use-agent"` with nested `tool-loop` → `execute-tool` spans
+- **Tool selection chain:** Each `tool-loop` span has `metadata.decision` = `"tool_call"` and `metadata.tool_line` showing the exact call the LLM chose
+- **Tool sequence:** The `tool-count` score comment shows the full chain (e.g., `"Sequence: knowledge_lookup → text_analyzer"`)
 - `tool-usage` score (NUMERIC, 0.0 or 1.0) -- did the agent use any tools at all?
-- `tool-count` score (NUMERIC) -- how many tool calls were made
-- Metadata: `tools_called` list, `tool_count`, `tool_time_s`
-- Per-tool spans showing input arguments and return values
+- `tool-count` score (NUMERIC) -- how many tool calls were made (expect 2-3 per query)
+- Per-tool `execute-tool` spans with `input: {"tool": name, "args": [...]}` and `output: result`
+- **Multi-tool queries:** Verify the agent chains tools correctly — e.g., Q1 should first call `knowledge_lookup("Python")`, then feed the result to `text_analyzer(description, "chars")`
 - Compare tool selection accuracy across frameworks
 
 ### Framework Comparison

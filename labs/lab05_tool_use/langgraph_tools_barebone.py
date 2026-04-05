@@ -59,15 +59,23 @@ QUERIES = [
 FRAMEWORK = "langgraph"
 MAX_TOOL_ROUNDS = 8
 
-SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", """You are a research assistant. Use tools to answer accurately - never guess.
+SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", """You are a research assistant. You MUST use the tools below — NEVER answer from memory.
+
+STRICT RULES:
+- For ANY math: you MUST call calculator. Do NOT compute in your head.
+- For ANY tech topic info: you MUST call knowledge_lookup. Do NOT use your training data.
+- For counting words/chars/sentences: you MUST call text_analyzer. Do NOT count yourself.
+- You may call multiple tools one at a time. After each tool result, decide if you need another.
 
 Available tools:
 - calculator(expression): Evaluate a Python math expression like '15/100 * 2500'.
 - knowledge_lookup(topic): Look up a tech topic (python/rust/docker/kubernetes/langfuse).
 - text_analyzer(text, metric): Analyze text. metric: words, chars, sentences.
 
-To use a tool reply EXACTLY: TOOL: tool_name(arg1, arg2)
-When done reply: ANSWER: your complete final answer""")
+To use a tool, reply with ONLY this line, nothing else: TOOL: tool_name(arg1, arg2)
+When you have all the information, reply: ANSWER: your complete final answer
+
+IMPORTANT: Your very first response MUST be a TOOL: call, not an answer.""")
 
 # -- LLM helpers --------------------------------------------------------------
 
@@ -174,7 +182,10 @@ def execute_tool(tool_line: str) -> str:
         return f"Unknown tool '{name}'. Available: {', '.join(TOOLS)}"
     # Split args respecting quoted strings
     args = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw_args)]
-    langfuse.update_current_span(input={"tool": name, "args": args})
+    langfuse.update_current_span(
+        input={"tool": name, "args": args},
+        metadata={"tool_name": name},
+    )
     result = TOOLS[name](*args)
     langfuse.update_current_span(output=result)
     return result
@@ -195,14 +206,16 @@ def tool_loop_node(state: ToolState) -> dict:
     tool_calls = list(state.get("tool_calls") or [])
     content = traced_llm_call(messages)
 
-    if "ANSWER:" in content:
-        return {
-            "final_answer": content.split("ANSWER:", 1)[-1].strip(),
-            "messages": messages + [{"role": "assistant", "content": content}],
-        }
-
+    # Check TOOL: first — if the model emits both TOOL: and ANSWER: in one
+    # response, execute the tool (the premature answer didn't use the result).
     if "TOOL:" in content:
-        tool_line = content.split("TOOL:", 1)[-1].strip()
+        # Extract the first TOOL: line only
+        tool_line = content.split("TOOL:", 1)[-1].split("\n")[0].strip()
+        # Log the LLM's decision so it's visible in the trace
+        langfuse.update_current_span(
+            metadata={"decision": "tool_call", "tool_line": tool_line,
+                      "round": len(tool_calls) + 1},
+        )
         result = execute_tool(tool_line)
         tool_calls.append(tool_line)
         messages += [
@@ -210,6 +223,12 @@ def tool_loop_node(state: ToolState) -> dict:
             {"role": "user", "content": f"Tool result: {result}"},
         ]
         return {"messages": messages, "tool_calls": tool_calls}
+
+    if "ANSWER:" in content:
+        return {
+            "final_answer": content.split("ANSWER:", 1)[-1].strip(),
+            "messages": messages + [{"role": "assistant", "content": content}],
+        }
 
     # No TOOL: or ANSWER: prefix -- treat as final answer
     return {
@@ -257,11 +276,19 @@ def answer_query(query: str) -> str:
     tools_used = result.get("tool_calls") or []
     answer = result.get("final_answer") or "(no answer)"
 
+    # Extract just the tool names from the raw TOOL: lines
+    tool_names = []
+    for t in tools_used:
+        m = re.match(r"(\w+)\(", t)
+        if m:
+            tool_names.append(m.group(1))
+
     score_trace(
         "tool-usage", 1.0 if tools_used else 0.0,
         comment="Agent used tools" if tools_used else "No tools used",
     )
-    score_trace("tool-count", float(len(tools_used)), comment=f"Tools: {tools_used}")
+    score_trace("tool-count", float(len(tools_used)),
+                comment=f"Sequence: {' → '.join(tool_names)}" if tool_names else "No tools")
 
     langfuse.update_current_span(
         output=answer,
