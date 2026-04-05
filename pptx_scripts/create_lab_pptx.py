@@ -29,7 +29,9 @@ TL = RGBColor(0x6E, 0xE7, 0xB7)
 
 CY = RGBColor(0x22, 0xD3, 0xEE)  # cyan for lab 08
 PK = RGBColor(0xF4, 0x72, 0xB6)  # pink for lab 09
-COLORS = [GR, BL, PU, YE, OR, RD, TL, CY, PK]
+IN = RGBColor(0x81, 0x8C, 0xF8)  # indigo for lab 10
+EM = RGBColor(0x34, 0xD3, 0x99)  # emerald for lab 11
+COLORS = [GR, BL, PU, YE, OR, RD, TL, CY, PK, IN, EM]
 
 
 def _bg(s):
@@ -1188,6 +1190,207 @@ LABS = [
             ("Monitor tool selection accuracy", "With 8+ tools, the model WILL pick wrong ones — track and improve"),
             ("Chain validation matters", "When tool A's output feeds tool B, format mismatches break the chain"),
             ("Start with direct tools, add MCP when needed", "MCP adds complexity — use it when you need decoupled tool serving"),
+        ],
+    },
+
+    # ── Lab 10: RAG with Reranking ───────────────────────────────────
+    {
+        "num": "10", "dir_name": "rag_rerank",
+        "title": "RAG with Reranking",
+        "pattern": "Retrieve-then-Rerank RAG",
+        "subtitle": "Broad retrieval → LLM cross-encoder reranking → Reciprocal Rank Fusion",
+        "tagline": "Better ranking = better answers — upgrade RAG with a reranking quality gate",
+        "svg": "10-rag-rerank-lab.svg",
+        "why_subtitle": "When basic keyword search retrieves too much noise and ranking order matters",
+        "what_it_does": [
+            "  BM25 broad retrieval fetches top-8 candidate documents",
+            "  LLM cross-encoder scores each query-document pair (0.0-1.0)",
+            "  Reciprocal Rank Fusion merges BM25 + rerank orderings",
+            "  Top-3 after fusion used to generate grounded answer with citations",
+        ],
+        "use_cases": [
+            "  Enterprise search with large document collections",
+            "  Legal/compliance research where precision matters",
+            "  Technical documentation with overlapping topics",
+            "  Any RAG where top-3 BM25 misses the best documents",
+        ],
+        "strengths": [
+            "  Reranking surfaces semantically relevant docs that keyword search misses",
+            "  RRF combines multiple signals for robust ranking",
+            "  Cross-encoder captures fine-grained query-document interactions",
+        ],
+        "weaknesses": [
+            "  N extra LLM calls for reranking (one per candidate)",
+            "  Latency increases linearly with candidate set size",
+            "  Reranker quality depends on LLM's relevance judgment",
+        ],
+        "best_for": "RAG systems where retrieval precision is critical and the extra latency of reranking is acceptable",
+        "how_subtitle": "Retrieve broadly, rerank precisely, fuse rankings, generate from the best",
+        "how_steps": [
+            ("Broad BM25 Retrieve", "Keyword search returns top-8 candidates (wider net than standard RAG's top-3)"),
+            ("LLM Cross-Encoder Rerank", "Each candidate scored independently by LLM as a query-doc relevance pair"),
+            ("Reciprocal Rank Fusion", "RRF merges BM25 and rerank orderings: RRF(d) = sum(1/(k + rank_i(d)))"),
+            ("Generate Grounded Answer", "Top-3 from fused ranking used as context; LLM produces cited answer"),
+        ],
+        "trace_structure": [
+            '  Root: "rag-rerank-agent"',
+            "    broad-retrieve span (8 candidates)",
+            "    llm-rerank span (8 scoring generations)",
+            "    rank-fusion span (RRF merge + top-3 select)",
+            "    generate-answer span (grounded answer)",
+            "  Tags: lab-10, rag-rerank, {framework}",
+        ],
+        "key_scores": [
+            "  rerank-precision (NUMERIC 0.0-1.0)",
+            "    — Fraction of expected docs in final top-K",
+            "  mrr (NUMERIC 0.0-1.0)",
+            "    — Mean Reciprocal Rank of first expected doc",
+            "  answer-grounded (BOOLEAN)",
+            "    — Does the answer contain expected terms?",
+            "  rank-shift (NUMERIC) — avg rank change",
+            "  candidate-count (NUMERIC) — BM25 candidates",
+        ],
+        "debug_items": [
+            ("Reranker scores all docs similarly", "Query too generic — reranker can't differentiate without specific terms"),
+            ("Good doc dropped after fusion", "BM25 ranked it low AND reranker missed it — check both signals"),
+            ("High latency from reranking", "Reduce candidate set (8→5) or batch reranking calls"),
+            ("RRF doesn't improve over BM25 alone", "Reranker not discriminative enough — tune rerank prompt"),
+        ],
+        "fw_comparison": [
+            ("Pipeline", "Agent + search_and_rerank tool", "StateGraph: retrieve → rerank → fusion → generate", "Agent + search_and_rerank tool"),
+            ("Reranking", "Inside tool (traced_llm_call per doc)", "Dedicated rerank_node with per-doc scoring", "Inside tool (traced_llm_call per doc)"),
+            ("RRF fusion", "Inside tool function", "Dedicated fusion_node", "Inside tool function"),
+            ("Rank tracking", "Global _last_rerank_info dict", "State: bm25_rank_map, rerank_rank_map", "Global _last_rerank_info dict"),
+            ("Tracing", "Auto OTEL for agent + tools", "Manual @observe per node", "Auto OTEL spans"),
+            ("Best for", "Clean tool-based rerank", "Explicit multi-stage graph", "Quick ReAct-style rerank"),
+        ],
+        "prod_issues": [
+            ("Reranking latency too high", "8 sequential LLM calls per query", "Reduce candidate set or parallelize reranking; monitor latency P95"),
+            ("Reranker disagrees with BM25", "Semantic vs keyword mismatch", "Track rank-shift; investigate high-shift docs for prompt tuning"),
+            ("Precision drops on ambiguous queries", "Reranker scores multiple topics equally", "Add query classification; tune rerank prompt for specificity"),
+            ("Cost scales with candidate count", "More candidates = more reranking calls", "Monitor candidate-count; find optimal broad_top_k for your corpus"),
+        ],
+        "run_commands": [
+            "python labs/lab10_rag_rerank/pydantic_ai_rag_rerank.py",
+            "python labs/lab10_rag_rerank/langgraph_rag_rerank.py",
+            "python labs/lab10_rag_rerank/smolagents_rag_rerank.py",
+        ],
+        "tags": ["lab-10", "rag-rerank", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"rag-rerank-agent"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'rag-rerank-agent' — verify broad-retrieve + llm-rerank + rank-fusion + generate spans",
+            "2. Rerank: Click llm-rerank span — see 8 generation sub-spans, each scoring one document",
+            "3. Scores: Check rerank-precision >= 0.5 and mrr > 0 for multi-hop queries",
+            "4. Rank Shift: Compare BM25 vs rerank ordering — did reranking surface better docs?",
+            "5. Fusion: Verify rank-fusion output has the right top-3 after merging signals",
+            "6. Compare: Run same query with Lab 08 (basic RAG) — does reranking improve results?",
+        ],
+        "takeaways": [
+            ("Reranking is the highest-ROI RAG upgrade", "A cross-encoder reranker catches what keyword search misses — add it first before embeddings"),
+            ("Reciprocal Rank Fusion is robust", "RRF merges multiple ranked lists without tuning — works out of the box"),
+            ("Rank shift reveals reranker value", "If reranker never changes the order, it's not helping — monitor this metric"),
+            ("Latency is the tradeoff", "Each reranking call adds latency — choose candidate set size carefully"),
+            ("LLM-as-reranker is zero-shot", "No training needed — just a well-crafted scoring prompt serves as a cross-encoder"),
+        ],
+    },
+
+    # ── Lab 11: GraphRAG ─────────────────────────────────────────────
+    {
+        "num": "11", "dir_name": "graphrag",
+        "title": "GraphRAG",
+        "pattern": "GraphRAG (Knowledge Graph RAG)",
+        "subtitle": "Entity extraction → knowledge graph → graph traversal → grounded generation",
+        "tagline": "Connect the dots — when answers require multi-hop reasoning across documents",
+        "svg": "11-graphrag-lab.svg",
+        "why_subtitle": "When questions require connecting information scattered across multiple documents",
+        "what_it_does": [
+            "  LLM extracts entities + relationships from each document",
+            "  Builds an in-memory knowledge graph (entities as nodes, relationships as edges)",
+            "  Detects communities of related entities via connected components",
+            "  BFS traversal from query entities collects relevant source documents",
+        ],
+        "use_cases": [
+            "  Multi-hop Q&A across large document corpora",
+            "  Research questions connecting concepts across papers",
+            "  Enterprise knowledge management with interconnected topics",
+            "  Any scenario where relationships between entities matter more than keywords",
+        ],
+        "strengths": [
+            "  Excels at multi-hop reasoning across documents",
+            "  Graph structure captures relationships keyword search cannot",
+            "  Community detection reveals topic clusters",
+        ],
+        "weaknesses": [
+            "  Expensive upfront graph construction (LLM call per document)",
+            "  Entity extraction quality limits graph completeness",
+            "  Graph traversal may retrieve too many or too few docs",
+        ],
+        "best_for": "Multi-hop questions where the answer requires connecting information from multiple documents via entity relationships",
+        "how_subtitle": "Build a knowledge graph offline, traverse it online for each query",
+        "how_steps": [
+            ("Entity Extraction (offline)", "LLM extracts entities (Person, Tech, Concept) and relationships from each document"),
+            ("Graph Construction (offline)", "Build graph: entities as nodes, relationships as edges, with source doc IDs"),
+            ("Query Entity Extraction", "Extract key entities from the user's question to use as graph entry points"),
+            ("Graph Traversal + Generate", "BFS from query entities (2 hops), collect source docs, generate grounded answer"),
+        ],
+        "trace_structure": [
+            '  Root: "graphrag-agent"',
+            "    build-knowledge-graph span (offline, once)",
+            "    extract-query-entities span",
+            "    graph-traverse span (BFS traversal)",
+            "    generate-answer span (grounded answer)",
+            "  Tags: lab-11, graphrag, {framework}",
+        ],
+        "key_scores": [
+            "  entity-coverage (NUMERIC 0.0-1.0)",
+            "    — Fraction of expected docs found via graph",
+            "  graph-depth (NUMERIC)",
+            "    — Entities traversed in knowledge graph",
+            "  answer-grounded (BOOLEAN)",
+            "    — Does the answer contain expected terms?",
+            "  doc-count (NUMERIC) — docs via traversal",
+        ],
+        "debug_items": [
+            ("Entity extraction misses key entities", "Document too dense or entity names ambiguous — tune extraction prompt"),
+            ("Graph traversal returns too many docs", "Reduce max_hops from 2 to 1 or add relevance filtering post-traversal"),
+            ("Query entities not found in graph", "Entity resolution gap — add fuzzy matching or synonym expansion"),
+            ("Communities too large or too fragmented", "Entity extraction granularity mismatch — adjust what counts as an entity"),
+        ],
+        "fw_comparison": [
+            ("Graph build", "Shared build_knowledge_graph()", "Dedicated @observe build node", "Shared build_knowledge_graph()"),
+            ("Query entities", "Agent extracts via tool calls", "StateGraph: extract_entities node", "Agent extracts via tool calls"),
+            ("Graph traversal", "query_knowledge_graph tool", "graph_traverse node (BFS)", "query_knowledge_graph tool"),
+            ("Communities", "list_graph_communities tool", "Computed at build time", "list_graph_communities tool"),
+            ("Tracing", "Auto OTEL for agent + tools", "Manual @observe per node", "Auto OTEL spans"),
+            ("Best for", "Exploratory graph queries", "Explicit traverse-then-generate", "Simple graph tool use"),
+        ],
+        "prod_issues": [
+            ("Graph construction is expensive", "LLM call per document for entity extraction", "Build graph offline; cache and reload; monitor entity/edge counts"),
+            ("Entity resolution failures", "Same concept has different names across docs", "Add fuzzy matching; LLM-based entity resolution; track unmatched queries"),
+            ("Graph too dense or too sparse", "Over/under-extraction of entities", "Monitor entity-coverage trends; tune extraction prompt specificity"),
+            ("Stale graph after document updates", "New docs not in graph", "Implement incremental graph update; track graph build timestamps"),
+        ],
+        "run_commands": [
+            "python labs/lab11_graphrag/pydantic_ai_graphrag.py",
+            "python labs/lab11_graphrag/langgraph_graphrag.py",
+            "python labs/lab11_graphrag/smolagents_graphrag.py",
+        ],
+        "tags": ["lab-11", "graphrag", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"graphrag-agent"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'build-knowledge-graph' — verify entity extraction spans for each document",
+            "2. Graph Stats: Check metadata — entity_count, edge_count, community_count look reasonable",
+            "3. Query: Find 'graphrag-agent' — verify extract-entities + graph-traverse + generate spans",
+            "4. Scores: Check entity-coverage >= 0.5 for multi-hop queries",
+            "5. Traversal: Click graph-traverse span — verify doc_ids and traversed entities make sense",
+            "6. Compare: Run same multi-hop query in Lab 08 (basic RAG) — does GraphRAG find more relevant docs?",
+        ],
+        "takeaways": [
+            ("GraphRAG shines at multi-hop reasoning", "When the answer spans 3+ documents, graph traversal outperforms keyword search"),
+            ("Entity extraction quality is everything", "Bad entities = bad graph = bad retrieval; invest in extraction prompt quality"),
+            ("Community detection reveals topic structure", "Useful for summarization, topic modeling, and understanding corpus organization"),
+            ("Build offline, query online", "Graph construction is expensive but amortized; keep the graph warm and updated"),
+            ("Start with basic RAG, add graph when needed", "GraphRAG adds complexity — use it when multi-hop queries prove basic RAG insufficient"),
         ],
     },
 ]

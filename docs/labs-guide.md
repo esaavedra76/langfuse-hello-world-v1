@@ -1,10 +1,10 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 9 agentic architecture patterns across 3 frameworks with Langfuse observability. 79 runnable scripts total (27 standard + 27 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
+Hands-on labs implementing 11 agentic architecture patterns across 3 frameworks with Langfuse observability. 91 runnable scripts total (33 standard + 33 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
 
 ## Overview
 
-These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, and advanced tool calling with MCP. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
+These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, and advanced tool calling with MCP. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
 > **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
 
@@ -73,6 +73,10 @@ Each lab also includes **OCR-sourced examples** — text extracted from scanned 
 | 05 | `lab05_tool_use.json` | Knowledge base + research queries |
 | 06 | `lab06_react_claims.json` | Fact claims + fact database (including OCR-extracted claim) |
 | 07 | `lab07_planning.json` | Research goals + database (including OCR pipeline design) |
+| 08 | `lab08_rag.json` | 15-doc knowledge base + 5 queries (simple, multi-hop, unanswerable) |
+| 09 | `lab09_tool_calling_mcp.json` | 8 tool definitions + 5 queries (single-tool, multi-tool) |
+| 10 | `lab10_rag_rerank.json` | 18-doc knowledge base + 6 queries (with ranking/IR evaluation docs) |
+| 11 | `lab11_graphrag.json` | 18-doc knowledge base + 6 queries (with knowledge graph + entity extraction docs) |
 
 To add your own test data, edit the JSON files directly — all labs pick up changes on next run.
 
@@ -987,6 +991,145 @@ python labs/lab09_tool_calling_mcp/mcp_server.py
 
 ---
 
+## Lab 10: RAG with Reranking
+
+### Pattern Description
+
+RAG with Reranking extends basic RAG by adding a **retrieve-then-rerank** pipeline. Instead of using the top-3 results from BM25 directly, the system retrieves a broad set of candidates (top-8), scores each one using an LLM cross-encoder reranker, then applies **Reciprocal Rank Fusion (RRF)** to merge the BM25 and rerank orderings. The top-3 after fusion are used for answer generation.
+
+### Use Case
+
+A research assistant answers questions about search ranking, information retrieval, and RAG architecture using an 18-document knowledge base. The reranking pipeline surfaces semantically relevant documents that keyword search alone would rank lower. Key concepts demonstrated:
+- BM25 broad retrieval (wider net than standard RAG)
+- LLM-as-reranker (zero-shot cross-encoder via prompt)
+- Reciprocal Rank Fusion: `RRF(d) = sum(1/(k + rank_i(d)))` where k=60
+- Rank shift analysis (how much reranking changes the order)
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab10_rag_rerank.json`:
+- **18 documents** (original 15 + search ranking, cross-encoder reranking, IR evaluation)
+- **6 queries** of varying difficulty: multi-hop, synthesis, unanswerable
+
+### Architecture
+
+The retrieve-then-rerank pipeline has 4 stages:
+
+1. **Broad Retrieve**: BM25 keyword search returns top-8 candidates (wider net)
+2. **LLM Rerank**: Cross-encoder scores each query-document pair (0.0-1.0)
+3. **RRF Fusion**: Merge BM25 and rerank orderings via Reciprocal Rank Fusion, select top-3
+4. **Generate**: LLM produces answer grounded in top-ranked context with [docXX] citations
+
+![Lab 10 Architecture](images/10-rag-rerank-lab.svg)
+
+### What to Look For in Langfuse
+
+- **Root trace**: `"rag-rerank-agent"` with broad-retrieve, llm-rerank, rank-fusion, and generate child spans
+- **Scores**: `rerank-precision` (NUMERIC 0.0-1.0), `mrr` (NUMERIC 0.0-1.0), `answer-grounded` (BOOLEAN), `rank-shift` (NUMERIC), `candidate-count` (NUMERIC)
+- **Debugging**: Compare the BM25 ordering vs rerank ordering in the llm-rerank span metadata. If rank-shift is 0, reranking isn't helping. If precision is low, the reranker is surfacing wrong documents.
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Pipeline | Agent + search_and_rerank tool | StateGraph: retrieve → rerank → fusion → generate | Agent + search_and_rerank tool |
+| Reranking | Inside tool (traced_llm_call per doc) | Dedicated rerank_node | Inside tool (traced_llm_call per doc) |
+| RRF fusion | Inside tool function | Dedicated fusion_node | Inside tool function |
+| Tracing | Auto OTEL spans | Manual @observe per node | Auto OTEL spans |
+
+### Running
+
+```bash
+# Standard
+python labs/lab10_rag_rerank/pydantic_ai_rag_rerank.py
+python labs/lab10_rag_rerank/langgraph_rag_rerank.py
+python labs/lab10_rag_rerank/smolagents_rag_rerank.py
+
+# Barebone (self-contained)
+python labs/lab10_rag_rerank/pydantic_ai_rag_rerank_barebone.py
+python labs/lab10_rag_rerank/langgraph_rag_rerank_barebone.py
+python labs/lab10_rag_rerank/smolagents_rag_rerank_barebone.py
+```
+
+### Tags
+
+`lab-10`, `rag-rerank`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
+## Lab 11: GraphRAG
+
+### Pattern Description
+
+GraphRAG extends traditional RAG by building a **knowledge graph** from the document corpus and using **graph traversal** for retrieval instead of (or in addition to) keyword search. The pipeline has two phases: an **offline** phase that extracts entities and relationships from each document to build the graph, and an **online** phase that extracts entities from the query, traverses the graph, and generates an answer from the connected documents.
+
+### Use Case
+
+A research assistant answers multi-hop questions about interconnected topics using an 18-document knowledge base enhanced with knowledge graph, entity extraction, and Graph RAG documents. The graph-based retrieval excels at questions that require connecting information across multiple documents. Key concepts demonstrated:
+- LLM-based entity extraction (Person, Technology, Concept, Framework)
+- Knowledge graph construction (entities as nodes, relationships as edges)
+- Community detection (connected components)
+- BFS graph traversal (up to 2 hops from query entities)
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab11_graphrag.json`:
+- **18 documents** (original 15 + knowledge graphs, Graph RAG, entity extraction)
+- **6 queries** of varying difficulty: multi-hop, graph-traversal, synthesis, unanswerable
+
+### Architecture
+
+The GraphRAG pipeline has two phases:
+
+**Offline (build once):**
+1. **Entity Extraction**: LLM extracts entities + relationships from each document
+2. **Graph Construction**: Build graph with entities as nodes, relationships as edges, source doc IDs
+3. **Community Detection**: Cluster related entities via connected components
+
+**Online (per query):**
+1. **Extract Query Entities**: LLM identifies key entities from the user's question
+2. **Graph Traverse**: BFS from query entities (2 hops), collect source document IDs
+3. **Generate**: LLM produces answer grounded in graph-retrieved context with [docXX] citations
+
+![Lab 11 Architecture](images/11-graphrag-lab.svg)
+
+### What to Look For in Langfuse
+
+- **Root trace**: `"graphrag-agent"` with extract-query-entities, graph-traverse, and generate child spans
+- **Build trace**: `"build-knowledge-graph"` — check entity_count, edge_count, community_count in metadata
+- **Scores**: `entity-coverage` (NUMERIC 0.0-1.0), `graph-depth` (NUMERIC), `answer-grounded` (BOOLEAN), `doc-count` (NUMERIC)
+- **Debugging**: If entity-coverage is low, query entities aren't matching graph entities — check entity resolution. If graph-depth is very high, traversal is too broad — reduce max_hops.
+
+### Framework Comparison
+
+| Aspect | Pydantic AI | LangGraph | smolagents |
+|--------|-------------|-----------|------------|
+| Graph build | Shared build_knowledge_graph() | Dedicated @observe build node | Shared build_knowledge_graph() |
+| Query entities | Agent extracts via tool calls | StateGraph: extract_entities node | Agent extracts via tool calls |
+| Graph traversal | query_knowledge_graph tool | graph_traverse node (BFS) | query_knowledge_graph tool |
+| Communities | list_graph_communities tool | Computed at build time | list_graph_communities tool |
+| Tracing | Auto OTEL spans | Manual @observe per node | Auto OTEL spans |
+
+### Running
+
+```bash
+# Standard
+python labs/lab11_graphrag/pydantic_ai_graphrag.py
+python labs/lab11_graphrag/langgraph_graphrag.py
+python labs/lab11_graphrag/smolagents_graphrag.py
+
+# Barebone (self-contained)
+python labs/lab11_graphrag/pydantic_ai_graphrag_barebone.py
+python labs/lab11_graphrag/langgraph_graphrag_barebone.py
+python labs/lab11_graphrag/smolagents_graphrag_barebone.py
+```
+
+### Tags
+
+`lab-11`, `graphrag`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
 ## Langfuse Monitoring Patterns
 
 ### Cross-Lab Scoring Summary
@@ -1018,6 +1161,15 @@ python labs/lab09_tool_calling_mcp/mcp_server.py
 | 09 | `tool-count` | NUMERIC | Total number of tool calls made per query |
 | 09 | `tool-selection-accuracy` | NUMERIC (0.0-1.0) | Were the expected tools selected for the query? |
 | 09 | `answer-quality` | NUMERIC (0.0-1.0) | Quality of the synthesized answer |
+| 10 | `rerank-precision` | NUMERIC (0.0-1.0) | Fraction of expected docs in final top-K after reranking |
+| 10 | `mrr` | NUMERIC (0.0-1.0) | Mean Reciprocal Rank of first expected doc in fused ranking |
+| 10 | `answer-grounded` | BOOLEAN | Does the generated answer contain expected terms? |
+| 10 | `rank-shift` | NUMERIC | Avg absolute rank change from BM25 to rerank ordering |
+| 10 | `candidate-count` | NUMERIC | Number of BM25 candidates before reranking |
+| 11 | `entity-coverage` | NUMERIC (0.0-1.0) | Fraction of expected docs found via graph traversal |
+| 11 | `graph-depth` | NUMERIC | Number of entities traversed in knowledge graph |
+| 11 | `answer-grounded` | BOOLEAN | Does the generated answer contain expected terms? |
+| 11 | `doc-count` | NUMERIC | Number of documents retrieved via graph traversal |
 
 ### Trace Names by Lab
 
@@ -1032,6 +1184,9 @@ python labs/lab09_tool_calling_mcp/mcp_server.py
 | 07 | `planning-agent` | create-plan, execute-step (repeats), summarize-results |
 | 08 | `rag-agent` | retrieve, evaluate-relevance, refine-query (optional), generate |
 | 09 | `tool-calling-mcp` | tool calls: calculate, lookup_knowledge, analyze_text, convert_units, etc. |
+| 10 | `rag-rerank-agent` | broad-retrieve, llm-rerank, rank-fusion, generate-answer |
+| 11 | `graphrag-agent` | extract-query-entities, graph-traverse, generate-answer |
+| 11 | `build-knowledge-graph` | (offline) entity extraction per document |
 
 ### Tips for Comparing Frameworks
 
