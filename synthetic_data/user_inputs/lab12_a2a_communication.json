@@ -1,0 +1,61 @@
+{
+  "agents": [
+    {
+      "name": "researcher",
+      "description": "Searches knowledge bases and synthesizes factual information from multiple sources.",
+      "capabilities": ["research", "search", "fact-finding", "summarization"]
+    },
+    {
+      "name": "coder",
+      "description": "Writes, reviews, and explains code snippets in Python and other languages.",
+      "capabilities": ["coding", "code-review", "debugging", "python", "explanation"]
+    },
+    {
+      "name": "analyst",
+      "description": "Analyzes data, compares options, and provides structured evaluations with pros/cons.",
+      "capabilities": ["analysis", "comparison", "evaluation", "recommendation"]
+    }
+  ],
+  "knowledge_base": [
+    {"id": "kb01", "title": "Python asyncio", "content": "Python asyncio provides infrastructure for writing single-threaded concurrent code using coroutines, multiplexing I/O access over sockets and other resources. Key components: event loop, coroutines (async def), tasks, futures. asyncio.gather() runs multiple coroutines concurrently. Use await to suspend until a result is ready."},
+    {"id": "kb02", "title": "FastAPI Framework", "content": "FastAPI is a modern Python web framework for building APIs. It uses Pydantic for validation and type hints for auto-documentation. Key features: automatic OpenAPI docs, async support, dependency injection, middleware. Performance comparable to NodeJS and Go thanks to Starlette and uvicorn."},
+    {"id": "kb03", "title": "Docker Compose", "content": "Docker Compose defines multi-container applications in a YAML file. Key directives: services, volumes, networks, ports, environment, depends_on. Use 'docker compose up -d' to start, 'docker compose down' to stop. Compose v2 is the current standard with improved networking and build features."},
+    {"id": "kb04", "title": "REST API Design", "content": "REST APIs use HTTP methods (GET, POST, PUT, DELETE) on resource URLs. Best practices: use nouns not verbs in URLs, version APIs (v1/v2), return proper status codes (200, 201, 404, 500), paginate large collections, use HATEOAS for discoverability. Authentication: API keys, OAuth 2.0, JWT."},
+    {"id": "kb05", "title": "LangGraph Patterns", "content": "LangGraph models workflows as directed graphs with nodes (Python functions) and edges (transitions). StateGraph is the main class. Key patterns: sequential chains, conditional routing, cyclic loops (evaluate-optimize), parallel fan-out/fan-in. Compile with graph.compile(), execute with graph.invoke()."},
+    {"id": "kb06", "title": "Pydantic AI Agents", "content": "Pydantic AI builds LLM agents with type-safe structured output. Agent class takes a model and system prompt. Tools defined with @agent.tool_plain or @agent.tool. Supports retries, structured output via result_type, and dependency injection. Uses OTEL for auto-tracing with Langfuse."},
+    {"id": "kb07", "title": "A2A Protocol", "content": "Google's Agent-to-Agent (A2A) protocol enables interoperability between AI agents. Core concepts: Agent Cards (capability discovery at /.well-known/agent.json), Tasks (units of work with lifecycle: submitted→working→completed), Artifacts (results), and Streaming (push notifications). A2A complements MCP — MCP connects agents to tools, A2A connects agents to agents."},
+    {"id": "kb08", "title": "Multi-Agent Architectures", "content": "Multi-agent systems organize multiple LLM agents for collaboration. Three topologies: Supervisor (central coordinator delegates to specialists), Peer-to-Peer/Swarm (agents hand off directly), Hierarchical (tiered management). Key challenges: 40% of pilots fail within 6 months, 3-5x debugging time, 200-500ms coordination delays compound across agents."}
+  ],
+  "queries": [
+    {
+      "query": "Research how FastAPI and asyncio work together, then write a simple async endpoint example.",
+      "expected_agents": ["researcher", "coder"],
+      "expected_terms": ["async", "FastAPI", "await", "endpoint"],
+      "difficulty": "multi-agent"
+    },
+    {
+      "query": "Compare LangGraph and Pydantic AI for building agents — analyze the tradeoffs.",
+      "expected_agents": ["researcher", "analyst"],
+      "expected_terms": ["LangGraph", "Pydantic AI", "tradeoffs"],
+      "difficulty": "multi-agent"
+    },
+    {
+      "query": "Explain the A2A protocol and write a Python example of an agent card.",
+      "expected_agents": ["researcher", "coder"],
+      "expected_terms": ["A2A", "Agent Card", "capabilities"],
+      "difficulty": "multi-agent"
+    },
+    {
+      "query": "What are the risks of multi-agent architectures in production?",
+      "expected_agents": ["researcher"],
+      "expected_terms": ["fail", "debugging", "coordination"],
+      "difficulty": "single-agent"
+    },
+    {
+      "query": "Design a Docker Compose setup for a REST API with a database, and evaluate whether it should use async.",
+      "expected_agents": ["researcher", "coder", "analyst"],
+      "expected_terms": ["Docker", "REST", "async", "evaluation"],
+      "difficulty": "multi-agent-complex"
+    }
+  ]
+}

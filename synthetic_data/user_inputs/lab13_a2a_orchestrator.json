@@ -1,0 +1,36 @@
+{
+  "knowledge_base": [
+    {"id": "kb01", "title": "Python Performance", "content": "Python performance optimization techniques include: profiling with cProfile and line_profiler, using list comprehensions over loops, leveraging built-in functions (map, filter), avoiding global variable lookups, using __slots__ in classes, employing generators for large datasets, and utilizing multiprocessing for CPU-bound tasks. PyPy can provide 5-10x speedup for compatible code."},
+    {"id": "kb02", "title": "Database Design", "content": "Database design principles: normalize to 3NF to reduce redundancy, denormalize strategically for read-heavy workloads, use proper indexing (B-tree for equality, GIN for full-text, BRIN for sorted data), implement connection pooling, use EXPLAIN ANALYZE to optimize queries, partition large tables, and implement proper migration strategies. PostgreSQL and MySQL are the most common choices."},
+    {"id": "kb03", "title": "API Security", "content": "API security best practices: use HTTPS everywhere, implement rate limiting (token bucket or sliding window), validate all inputs (Pydantic, JSON Schema), use OAuth 2.0 with PKCE for authentication, implement CORS properly, use API keys for service-to-service auth, log all access attempts, rotate secrets regularly, and scan for OWASP API Top 10 vulnerabilities."},
+    {"id": "kb04", "title": "Cloud Architecture", "content": "Cloud architecture patterns: microservices for independent deployment, event-driven for loose coupling, CQRS for read/write separation, saga pattern for distributed transactions, circuit breaker for fault tolerance, sidecar for cross-cutting concerns. AWS, GCP, and Azure all support containerized deployments with Kubernetes or managed services."},
+    {"id": "kb05", "title": "Testing Strategies", "content": "Testing pyramid: unit tests (fast, isolated, 70% of tests), integration tests (component boundaries, 20%), end-to-end tests (full workflows, 10%). Key practices: test behavior not implementation, use fixtures and factories, mock external dependencies, run tests in CI/CD, measure coverage but don't worship it. Tools: pytest, unittest, hypothesis for property-based testing."},
+    {"id": "kb06", "title": "CI/CD Pipelines", "content": "CI/CD pipeline stages: lint → test → build → deploy. Best practices: run fast checks first, parallelize test suites, use caching for dependencies, implement blue-green or canary deployments, automate rollbacks, use infrastructure as code (Terraform, Pulumi). GitHub Actions, GitLab CI, and Jenkins are popular CI/CD platforms. Deploy frequency correlates with team performance (DORA metrics)."}
+  ],
+  "complex_tasks": [
+    {
+      "task": "Design a production-ready Python API with database, authentication, and deployment pipeline.",
+      "expected_subtasks": ["research", "design", "security", "testing", "deployment"],
+      "expected_terms": ["API", "database", "authentication", "testing", "CI/CD"],
+      "difficulty": "complex"
+    },
+    {
+      "task": "Optimize a slow Python application that processes large datasets and serves results via REST API.",
+      "expected_subtasks": ["performance", "database", "api"],
+      "expected_terms": ["profiling", "indexing", "optimization", "caching"],
+      "difficulty": "complex"
+    },
+    {
+      "task": "Plan a migration from monolith to microservices with proper testing and security.",
+      "expected_subtasks": ["architecture", "security", "testing", "deployment"],
+      "expected_terms": ["microservices", "security", "testing", "deployment"],
+      "difficulty": "complex"
+    },
+    {
+      "task": "What are the best testing strategies for Python projects?",
+      "expected_subtasks": ["research"],
+      "expected_terms": ["unit", "integration", "pytest"],
+      "difficulty": "simple"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 11 agentic architecture patterns across 3 frameworks with Langfuse observability. 91 runnable scripts total (33 standard + 33 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
+Hands-on labs implementing 14 agentic architecture patterns across 3 frameworks with Langfuse observability. 109 runnable scripts total (42 standard + 42 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
 
 ## Overview
 
-These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, and advanced tool calling with MCP. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
+These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, advanced tool calling with MCP, and A2A (Agent-to-Agent) multi-agent communication. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
 > **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
 
@@ -77,6 +77,9 @@ Each lab also includes **OCR-sourced examples** — text extracted from scanned 
 | 09 | `lab09_tool_calling_mcp.json` | 8 tool definitions + 5 queries (single-tool, multi-tool) |
 | 10 | `lab10_rag_rerank.json` | 18-doc knowledge base + 6 queries (with ranking/IR evaluation docs) |
 | 11 | `lab11_graphrag.json` | 18-doc knowledge base + 6 queries (with knowledge graph + entity extraction docs) |
+| 12 | `lab12_a2a_communication.json` | 3 agent definitions + 8-doc KB + 5 queries requiring specialist collaboration |
+| 13 | `lab13_a2a_orchestrator.json` | 6-doc KB + 4 complex tasks requiring dynamic decomposition |
+| 14 | `lab14_a2a_debate.json` | 5 debate topics with 2-3 perspectives each |
 
 To add your own test data, edit the JSON files directly — all labs pick up changes on next run.
 
@@ -1138,6 +1141,147 @@ python labs/lab11_graphrag/smolagents_graphrag_barebone.py
 
 ---
 
+## Lab 12: A2A Agent Communication
+
+### Pattern Description
+
+A2A (Agent-to-Agent) communication implements Google's A2A protocol concepts: Agent Cards for capability discovery, task lifecycle (submitted → working → completed), and artifact-based result passing. A coordinator agent discovers specialist agents via their Agent Cards, routes sub-tasks based on capabilities, and synthesizes specialist outputs into a final answer.
+
+### Use Case
+
+A coordinator routes queries to 3 specialist agents (researcher, coder, analyst) based on their capabilities. Queries may require 1-3 specialists depending on complexity. The coordinator synthesizes specialist artifacts into a coherent response.
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab12_a2a_communication.json`:
+- **3 agent definitions** with distinct capabilities
+- **8-document knowledge base** covering Python, FastAPI, Docker, REST, LangGraph, Pydantic AI, A2A protocol, multi-agent architectures
+- **5 queries** requiring single-agent or multi-agent collaboration
+
+### Architecture
+
+1. **Discover**: Registry exposes Agent Cards describing specialist capabilities
+2. **Route**: Coordinator LLM matches query requirements to agent capabilities (JSON routing output)
+3. **Execute**: Specialists process A2A tasks with KB context
+4. **Synthesize**: Coordinator combines specialist artifacts into final answer
+
+![Lab 12 Architecture](images/12-a2a-communication-lab.svg)
+
+### What to Look For in Langfuse
+
+- **Root trace**: `"a2a-coordinator"` with discover, route, execute, and synthesize spans
+- **Scores**: `routing-accuracy`, `task-completion`, `answer-grounded`, `agent-count`
+- **Debugging**: Check routing decisions — are the right agents selected? Check specialist spans — is each focused on its sub-task?
+
+### Running
+
+```bash
+# Standard
+python labs/lab12_a2a_communication/pydantic_ai_a2a.py
+python labs/lab12_a2a_communication/langgraph_a2a.py
+python labs/lab12_a2a_communication/smolagents_a2a.py
+
+# Barebone (self-contained)
+python labs/lab12_a2a_communication/pydantic_ai_a2a_barebone.py
+python labs/lab12_a2a_communication/langgraph_a2a_barebone.py
+python labs/lab12_a2a_communication/smolagents_a2a_barebone.py
+```
+
+### Tags
+
+`lab-12`, `a2a`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
+## Lab 13: A2A Orchestrator-Worker
+
+### Pattern Description
+
+The orchestrator-worker pattern dynamically decomposes complex tasks into independent sub-tasks at runtime and dispatches them to specialized worker agents. Unlike pre-defined parallelization, the orchestrator decides the decomposition based on each task's requirements.
+
+### Use Case
+
+An orchestrator handles complex system design tasks (e.g., "Design a production-ready Python API with database, auth, and deployment") by decomposing into sub-tasks (research, design, security, testing, deployment) and dispatching to typed worker agents.
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab13_a2a_orchestrator.json`:
+- **6-document knowledge base** covering Python performance, DB design, API security, cloud architecture, testing, CI/CD
+- **4 complex tasks** of varying complexity
+
+### Architecture
+
+1. **Decompose**: Orchestrator LLM breaks task into 2-5 typed sub-tasks
+2. **Dispatch**: Create A2A worker agents per sub-task type
+3. **Execute**: Workers process sub-tasks with KB context
+4. **Synthesize**: Orchestrator combines worker outputs into final deliverable
+
+![Lab 13 Architecture](images/13-a2a-orchestrator-lab.svg)
+
+### Running
+
+```bash
+# Standard
+python labs/lab13_a2a_orchestrator/pydantic_ai_a2a_orchestrator.py
+python labs/lab13_a2a_orchestrator/langgraph_a2a_orchestrator.py
+python labs/lab13_a2a_orchestrator/smolagents_a2a_orchestrator.py
+
+# Barebone (self-contained)
+python labs/lab13_a2a_orchestrator/pydantic_ai_a2a_orchestrator_barebone.py
+python labs/lab13_a2a_orchestrator/langgraph_a2a_orchestrator_barebone.py
+python labs/lab13_a2a_orchestrator/smolagents_a2a_orchestrator_barebone.py
+```
+
+### Tags
+
+`lab-13`, `a2a-orchestrator`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
+## Lab 14: A2A Multi-Agent Debate
+
+### Pattern Description
+
+Multi-agent debate assigns distinct perspectives to agents who argue different sides of a topic. A judge agent evaluates all arguments on reasoning quality, evidence, and counterargument acknowledgment, then synthesizes a balanced verdict. This adversarial approach produces more nuanced outputs than single-agent responses.
+
+### Use Case
+
+Debate topics like "Should Python adopt static typing?" or "GraphRAG vs traditional RAG" are argued by 2-3 perspective agents (advocate, critic, pragmatist). A judge scores arguments and produces a balanced synthesis.
+
+### Test Data
+
+Data is loaded from `synthetic_data/user_inputs/lab14_a2a_debate.json`:
+- **5 debate topics** with 2-3 perspectives each
+- Topics cover Python typing, GraphRAG, microservices, AI autonomy, LLM-as-judge
+
+### Architecture
+
+1. **Propose**: Each perspective agent argues from their assigned viewpoint
+2. **Judge**: Judge scores arguments (reasoning, evidence, counterarguments on 0-1 scale)
+3. **Synthesize**: Judge produces balanced verdict incorporating best points from all sides
+
+![Lab 14 Architecture](images/14-a2a-debate-lab.svg)
+
+### Running
+
+```bash
+# Standard
+python labs/lab14_a2a_debate/pydantic_ai_a2a_debate.py
+python labs/lab14_a2a_debate/langgraph_a2a_debate.py
+python labs/lab14_a2a_debate/smolagents_a2a_debate.py
+
+# Barebone (self-contained)
+python labs/lab14_a2a_debate/pydantic_ai_a2a_debate_barebone.py
+python labs/lab14_a2a_debate/langgraph_a2a_debate_barebone.py
+python labs/lab14_a2a_debate/smolagents_a2a_debate_barebone.py
+```
+
+### Tags
+
+`lab-14`, `a2a-debate`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+
+---
+
 ## Langfuse Monitoring Patterns
 
 ### Cross-Lab Scoring Summary
@@ -1178,6 +1322,18 @@ python labs/lab11_graphrag/smolagents_graphrag_barebone.py
 | 11 | `graph-depth` | NUMERIC | Number of entities traversed in knowledge graph |
 | 11 | `answer-grounded` | BOOLEAN | Does the generated answer contain expected terms? |
 | 11 | `doc-count` | NUMERIC | Number of documents retrieved via graph traversal |
+| 12 | `routing-accuracy` | NUMERIC (0.0-1.0) | Were the right specialist agents selected? |
+| 12 | `task-completion` | NUMERIC (0.0-1.0) | Fraction of specialist tasks completed |
+| 12 | `answer-grounded` | BOOLEAN | Expected terms in synthesized answer |
+| 12 | `agent-count` | NUMERIC | Number of specialist agents used |
+| 13 | `decomposition-quality` | NUMERIC (0.0-1.0) | Did decomposition cover expected sub-task types? |
+| 13 | `worker-completion` | NUMERIC (0.0-1.0) | Fraction of workers that completed |
+| 13 | `answer-grounded` | BOOLEAN | Expected terms in final deliverable |
+| 13 | `worker-count` | NUMERIC | Number of workers spawned |
+| 14 | `debate-coverage` | NUMERIC (0.0-1.0) | Fraction of perspectives that argued |
+| 14 | `judge-quality` | NUMERIC (0.0-1.0) | Avg reasoning score across participants |
+| 14 | `answer-grounded` | BOOLEAN | Expected terms in judge verdict |
+| 14 | `perspective-count` | NUMERIC | Number of perspective agents |
 
 ### Trace Names by Lab
 
@@ -1195,6 +1351,9 @@ python labs/lab11_graphrag/smolagents_graphrag_barebone.py
 | 10 | `rag-rerank-agent` | broad-retrieve, llm-rerank, rank-fusion, generate-answer |
 | 11 | `graphrag-agent` | extract-query-entities, graph-traverse, generate-answer |
 | 11 | `build-knowledge-graph` | (offline) entity extraction per document |
+| 12 | `a2a-coordinator` | discover-agents, route-tasks, execute-tasks (specialist sub-spans), synthesize-answer |
+| 13 | `a2a-orchestrator-worker` | decompose, worker-{type} sub-spans, synthesize |
+| 14 | `a2a-debate` | propose-{perspective} sub-spans, judge-debate |
 
 ### Tips for Comparing Frameworks
 

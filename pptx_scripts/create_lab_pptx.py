@@ -31,7 +31,10 @@ CY = RGBColor(0x22, 0xD3, 0xEE)  # cyan for lab 08
 PK = RGBColor(0xF4, 0x72, 0xB6)  # pink for lab 09
 IN = RGBColor(0x81, 0x8C, 0xF8)  # indigo for lab 10
 EM = RGBColor(0x34, 0xD3, 0x99)  # emerald for lab 11
-COLORS = [GR, BL, PU, YE, OR, RD, TL, CY, PK, IN, EM]
+VT = RGBColor(0x8B, 0x5C, 0xF6)  # violet for lab 12
+RS = RGBColor(0xFB, 0x71, 0x85)  # rose for lab 13
+AM = RGBColor(0xF5, 0x9E, 0x0B)  # amber for lab 14
+COLORS = [GR, BL, PU, YE, OR, RD, TL, CY, PK, IN, EM, VT, RS, AM]
 
 
 def _bg(s):
@@ -1391,6 +1394,301 @@ LABS = [
             ("Community detection reveals topic structure", "Useful for summarization, topic modeling, and understanding corpus organization"),
             ("Build offline, query online", "Graph construction is expensive but amortized; keep the graph warm and updated"),
             ("Start with basic RAG, add graph when needed", "GraphRAG adds complexity — use it when multi-hop queries prove basic RAG insufficient"),
+        ],
+    },
+
+    # ── Lab 12: A2A Agent Communication ──────────────────────────────
+    {
+        "num": "12", "dir_name": "a2a_communication",
+        "title": "A2A Agent Communication",
+        "pattern": "A2A Protocol (Agent-to-Agent)",
+        "subtitle": "Agent Cards, task routing, specialist execution via the A2A protocol",
+        "tagline": "Connect agents to agents — the interoperability layer for multi-agent systems",
+        "svg": "12-a2a-communication-lab.svg",
+        "why_subtitle": "When a single agent can't handle everything and you need specialist collaboration",
+        "what_it_does": [
+            "  Register specialist agents with Agent Cards (capability discovery)",
+            "  Coordinator analyzes queries and routes sub-tasks to matching specialists",
+            "  Specialists execute via A2A task lifecycle (submitted → working → completed)",
+            "  Coordinator synthesizes specialist results into a unified answer",
+        ],
+        "use_cases": [
+            "  Research + coding tasks (researcher finds info, coder writes examples)",
+            "  Analysis requests requiring multiple expertise domains",
+            "  Customer support with specialist escalation",
+            "  Any task requiring heterogeneous agent capabilities",
+        ],
+        "strengths": [
+            "  Agent Cards enable capability-based discovery",
+            "  Loose coupling — specialists don't know about each other",
+            "  Task lifecycle provides clear state tracking",
+        ],
+        "weaknesses": [
+            "  Routing errors compound — wrong specialist = wrong answer",
+            "  Coordinator overhead adds latency and tokens",
+            "  Synthesis quality depends on specialist output format consistency",
+        ],
+        "best_for": "Tasks requiring multiple expertise areas that map to distinct specialist agents",
+        "how_subtitle": "Discover agents → route tasks → execute → synthesize results",
+        "how_steps": [
+            ("Discover Agents", "Registry exposes Agent Cards describing each specialist's capabilities"),
+            ("Route Tasks", "Coordinator LLM analyzes query and matches sub-tasks to specialist capabilities"),
+            ("Execute Tasks", "Specialists process A2A tasks (search KB, generate code, analyze tradeoffs)"),
+            ("Synthesize", "Coordinator combines specialist artifacts into a coherent final answer"),
+        ],
+        "trace_structure": [
+            '  Root: "a2a-coordinator"',
+            "    discover-agents span",
+            "    route-tasks span (LLM routing decision)",
+            "    execute-tasks span → specialist-{name} sub-spans",
+            "    synthesize-answer span",
+            "  Tags: lab-12, a2a, {framework}",
+        ],
+        "key_scores": [
+            "  routing-accuracy (NUMERIC 0.0-1.0)",
+            "    — Were the right specialists selected?",
+            "  task-completion (NUMERIC 0.0-1.0)",
+            "    — Fraction of tasks completed successfully",
+            "  answer-grounded (BOOLEAN)",
+            "    — Expected terms in final answer",
+            "  agent-count (NUMERIC) — specialists used",
+        ],
+        "debug_items": [
+            ("Wrong specialist selected", "Agent Card descriptions too vague — improve capability keywords"),
+            ("Specialist produces off-topic output", "Sub-task description too broad — make routing more specific"),
+            ("Synthesis loses specialist insights", "Synthesis prompt not attributing contributions — add explicit attribution"),
+            ("Too many or too few agents routed", "Routing prompt not calibrated — tune with examples"),
+        ],
+        "fw_comparison": [
+            ("Routing", "Agent decides via tool", "StateGraph: discover → route → execute → synthesize", "Agent decides via tool"),
+            ("Agent registry", "Shared A2A registry", "Shared A2A registry", "Shared A2A registry"),
+            ("Task execution", "Tool calls A2A handlers", "execute_node iterates specialists", "Tool calls A2A handlers"),
+            ("Synthesis", "Agent auto-synthesizes", "Dedicated synthesize_node", "Agent auto-synthesizes"),
+            ("Tracing", "Auto OTEL spans", "Manual @observe per node", "Auto OTEL spans"),
+            ("Best for", "Autonomous routing", "Explicit multi-step flow", "ReAct-style delegation"),
+        ],
+        "prod_issues": [
+            ("Routing accuracy degrades with more agents", "Model confuses similar capabilities", "Track per-agent routing accuracy; improve Card descriptions"),
+            ("Specialist failures cascade to coordinator", "One bad specialist poisons synthesis", "Implement fallback and retry logic per specialist"),
+            ("Latency scales linearly with specialists", "Sequential specialist calls add up", "Parallelize independent specialist calls where possible"),
+            ("Token cost from coordinator overhead", "Routing + synthesis = extra LLM calls", "Cache routing decisions for repeated query patterns"),
+        ],
+        "run_commands": [
+            "python labs/lab12_a2a_communication/pydantic_ai_a2a.py",
+            "python labs/lab12_a2a_communication/langgraph_a2a.py",
+            "python labs/lab12_a2a_communication/smolagents_a2a.py",
+        ],
+        "tags": ["lab-12", "a2a", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"a2a-coordinator"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'a2a-coordinator' — verify discover + route + execute + synthesize spans",
+            "2. Routing: Check route-tasks span output — are the right agents selected?",
+            "3. Specialists: Click specialist sub-spans — each should have focused input/output",
+            "4. Scores: Check routing-accuracy >= 0.5 for multi-agent queries",
+            "5. Synthesis: Read final answer — does it integrate specialist outputs coherently?",
+            "6. Compare: Single-agent vs multi-agent queries — does routing add value or overhead?",
+        ],
+        "takeaways": [
+            ("Agent Cards are the API contract for A2A", "Clear capability descriptions determine routing quality — make them excellent"),
+            ("Route narrowly, not broadly", "Focused sub-tasks produce better specialist outputs than vague delegations"),
+            ("A2A task lifecycle enables tracking", "submitted → working → completed/failed gives visibility into multi-agent execution"),
+            ("Synthesis is the hardest part", "Combining heterogeneous specialist outputs into a coherent answer requires explicit instructions"),
+            ("Start with 2-3 specialists, not 10", "More agents = more routing errors — expand gradually based on data"),
+        ],
+    },
+
+    # ── Lab 13: A2A Orchestrator-Worker ──────────────────────────────
+    {
+        "num": "13", "dir_name": "a2a_orchestrator",
+        "title": "A2A Orchestrator-Worker",
+        "pattern": "A2A Orchestrator-Worker",
+        "subtitle": "Dynamic task decomposition, parallel worker dispatch, result synthesis",
+        "tagline": "Divide and conquer — let the orchestrator plan, let workers execute",
+        "svg": "13-a2a-orchestrator-lab.svg",
+        "why_subtitle": "When tasks are too complex for one agent and need dynamic decomposition at runtime",
+        "what_it_does": [
+            "  Orchestrator LLM decomposes complex tasks into 2-5 sub-tasks",
+            "  Creates A2A worker agents on-the-fly per sub-task type",
+            "  Workers execute sub-tasks in parallel with KB access",
+            "  Orchestrator synthesizes worker outputs into final deliverable",
+        ],
+        "use_cases": [
+            "  Complex system design (API + DB + security + testing + deployment)",
+            "  Multi-file code refactoring across a codebase",
+            "  Research reports requiring parallel data gathering",
+            "  Any task where sub-tasks can't be predicted in advance",
+        ],
+        "strengths": [
+            "  Dynamic decomposition adapts to any task complexity",
+            "  Parallel workers reduce total latency for independent sub-tasks",
+            "  Orchestrator maintains global coherence across worker outputs",
+        ],
+        "weaknesses": [
+            "  Poor decomposition = poor results (garbage in, garbage out)",
+            "  Worker outputs may contradict — synthesis must reconcile",
+            "  Higher total token cost (orchestrator + N workers + synthesis)",
+        ],
+        "best_for": "Complex tasks that require multiple independent research/design/implementation streams",
+        "how_subtitle": "Decompose dynamically → dispatch workers → execute in parallel → synthesize",
+        "how_steps": [
+            ("Decompose", "Orchestrator LLM breaks the task into 2-5 independent sub-tasks with types"),
+            ("Dispatch Workers", "Create A2A worker agents per sub-task type, attach relevant KB context"),
+            ("Execute in Parallel", "Workers process sub-tasks via A2A lifecycle, searching KB as needed"),
+            ("Synthesize", "Orchestrator combines worker outputs into a comprehensive final deliverable"),
+        ],
+        "trace_structure": [
+            '  Root: "a2a-orchestrator-worker"',
+            "    decompose span (task breakdown plan)",
+            "    worker-{type} sub-spans (parallel execution)",
+            "    synthesize span (result combination)",
+            "  Tags: lab-13, a2a-orchestrator, {framework}",
+        ],
+        "key_scores": [
+            "  decomposition-quality (NUMERIC 0.0-1.0)",
+            "    — Did decomposition cover expected sub-task types?",
+            "  worker-completion (NUMERIC 0.0-1.0)",
+            "    — Fraction of workers that completed",
+            "  answer-grounded (BOOLEAN)",
+            "  worker-count (NUMERIC) — workers spawned",
+        ],
+        "debug_items": [
+            ("Decomposition misses key aspects", "Orchestrator prompt too vague — add examples of good decompositions"),
+            ("Workers produce redundant outputs", "Sub-tasks overlap — improve decomposition specificity"),
+            ("Synthesis contradicts workers", "Worker outputs conflict — add conflict resolution to synthesis prompt"),
+            ("Too many workers for simple tasks", "Orchestrator over-decomposes — calibrate based on task complexity"),
+        ],
+        "fw_comparison": [
+            ("Decomposition", "Agent decides via tool", "StateGraph: decompose → dispatch → synthesize", "Agent decides via tool"),
+            ("Worker dispatch", "Tool creates A2A workers", "dispatch_workers node", "Tool creates A2A workers"),
+            ("Parallelism", "Sequential tool calls", "Node processes all workers", "Sequential tool calls"),
+            ("Synthesis", "Agent synthesizes", "Dedicated synthesize_node", "Agent synthesizes"),
+            ("Tracing", "Auto OTEL spans", "Manual @observe per node", "Auto OTEL spans"),
+            ("Best for", "Autonomous orchestration", "Explicit decompose-execute-synthesize", "Simple worker dispatch"),
+        ],
+        "prod_issues": [
+            ("Decomposition quality varies by task", "Some tasks decompose badly", "Monitor decomposition-quality trends; add few-shot examples"),
+            ("Worker failures are silent", "Failed workers produce no output", "Track worker-completion; implement retry logic"),
+            ("Token cost explosion for complex tasks", "5 workers × 2K tokens each + orchestrator", "Set worker count limits; monitor total cost per trace"),
+            ("Synthesis hallucination", "Orchestrator adds info not from workers", "Validate synthesis against worker outputs post-hoc"),
+        ],
+        "run_commands": [
+            "python labs/lab13_a2a_orchestrator/pydantic_ai_a2a_orchestrator.py",
+            "python labs/lab13_a2a_orchestrator/langgraph_a2a_orchestrator.py",
+            "python labs/lab13_a2a_orchestrator/smolagents_a2a_orchestrator.py",
+        ],
+        "tags": ["lab-13", "a2a-orchestrator", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"a2a-orchestrator-worker"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'a2a-orchestrator-worker' — verify decompose + worker + synthesize spans",
+            "2. Decomposition: Check decompose span — is the plan reasonable for the task complexity?",
+            "3. Workers: Click each worker span — does input match decomposed sub-task? Is output useful?",
+            "4. Scores: Check decomposition-quality and worker-completion >= 0.5",
+            "5. Synthesis: Compare final answer against individual worker outputs — is everything included?",
+            "6. Cost: Check total tokens — is the multi-worker cost justified by answer quality?",
+        ],
+        "takeaways": [
+            ("Decomposition quality determines everything", "Bad decomposition = bad workers = bad result; invest in decomposition prompt"),
+            ("Dynamic > static task planning", "Runtime decomposition adapts to each query; pre-defined splits miss edge cases"),
+            ("Workers should be independent", "If worker B depends on worker A's output, they can't run in parallel"),
+            ("Synthesis must reconcile conflicts", "Workers may disagree — synthesis prompt needs conflict resolution strategy"),
+            ("3-5 workers is the sweet spot", "Fewer under-covers; more adds cost without proportional quality gains"),
+        ],
+    },
+
+    # ── Lab 14: A2A Multi-Agent Debate ───────────────────────────────
+    {
+        "num": "14", "dir_name": "a2a_debate",
+        "title": "A2A Multi-Agent Debate",
+        "pattern": "A2A Multi-Agent Debate",
+        "subtitle": "Multiple perspectives argue, a judge evaluates and synthesizes",
+        "tagline": "Better answers through adversarial refinement — let agents disagree productively",
+        "svg": "14-a2a-debate-lab.svg",
+        "why_subtitle": "When you need balanced, nuanced answers that consider multiple viewpoints",
+        "what_it_does": [
+            "  Assign distinct perspectives to A2A agents (advocate, critic, pragmatist)",
+            "  Each agent argues from their assigned viewpoint with evidence",
+            "  Judge agent scores arguments on reasoning, evidence, counterargument quality",
+            "  Judge synthesizes a balanced verdict incorporating the best from all sides",
+        ],
+        "use_cases": [
+            "  Technical decision-making (framework X vs Y)",
+            "  Policy analysis requiring multiple stakeholder views",
+            "  Code review with adversarial testing (defender vs attacker)",
+            "  Any scenario where balanced analysis beats a single perspective",
+        ],
+        "strengths": [
+            "  Adversarial perspectives catch blind spots",
+            "  Judge scoring provides quantitative quality metrics",
+            "  Synthesis is more nuanced than single-agent output",
+        ],
+        "weaknesses": [
+            "  3+ LLM calls per topic (one per perspective + judge)",
+            "  Quality depends on perspective assignment",
+            "  Judge may favor one perspective due to prompt bias",
+        ],
+        "best_for": "Complex decisions, trade-off analysis, and any topic where a single viewpoint is insufficient",
+        "how_subtitle": "Propose from multiple perspectives → judge evaluates → synthesize balanced verdict",
+        "how_steps": [
+            ("Assign Perspectives", "Create A2A agents for each perspective (advocate, critic, pragmatist)"),
+            ("Propose Arguments", "Each agent argues from their viewpoint with thesis, evidence, and counterarguments"),
+            ("Judge & Score", "Judge scores each argument on reasoning, evidence, and counterargument quality"),
+            ("Synthesize Verdict", "Judge produces a balanced verdict incorporating the best from all sides"),
+        ],
+        "trace_structure": [
+            '  Root: "a2a-debate"',
+            "    propose-{perspective} sub-spans for each perspective",
+            "    judge-debate span (scoring + synthesis)",
+            "  Tags: lab-14, a2a-debate, {framework}",
+        ],
+        "key_scores": [
+            "  debate-coverage (NUMERIC 0.0-1.0)",
+            "    — Fraction of expected perspectives that argued",
+            "  judge-quality (NUMERIC 0.0-1.0)",
+            "    — Avg reasoning score across all participants",
+            "  answer-grounded (BOOLEAN)",
+            "  perspective-count (NUMERIC)",
+        ],
+        "debug_items": [
+            ("Perspectives argue the same points", "Perspective assignments too similar — differentiate more clearly"),
+            ("Judge always picks one side", "Judge prompt biased — add explicit instruction for balance"),
+            ("Arguments are superficial", "Proposer prompt too short — require specific evidence count"),
+            ("Synthesis ignores minority viewpoint", "Synthesis doesn't mention all perspectives — enforce attribution"),
+        ],
+        "fw_comparison": [
+            ("Debate setup", "Agent calls propose tool per perspective", "StateGraph: propose → judge → output", "Agent calls propose tool per perspective"),
+            ("Perspectives", "A2A agents with different system prompts", "Iterate perspectives in propose_node", "A2A agents with different system prompts"),
+            ("Judging", "Tool processes all arguments", "Dedicated judge_debate node", "Tool processes all arguments"),
+            ("Scoring", "JSON parsing from judge output", "JSON parsing from judge output", "JSON parsing from judge output"),
+            ("Tracing", "Auto OTEL spans", "Manual @observe per node", "Auto OTEL spans"),
+            ("Best for", "Autonomous debate flow", "Explicit propose-judge-synthesize", "Simple debate via tools"),
+        ],
+        "prod_issues": [
+            ("Perspective quality varies with model", "Smaller models struggle with nuanced perspectives", "Track per-perspective scores; increase temperature for diversity"),
+            ("Judge bias toward longer arguments", "Length ≠ quality but models correlate them", "Add explicit length-normalization to judge prompt"),
+            ("Cost scales with perspective count", "3 perspectives + judge = 4 LLM calls", "Use 2 perspectives for simple topics, 3 for complex"),
+            ("Debates on factual topics are wasteful", "No point debating facts — only debate opinions/tradeoffs", "Route factual queries to research agent, not debate"),
+        ],
+        "run_commands": [
+            "python labs/lab14_a2a_debate/pydantic_ai_a2a_debate.py",
+            "python labs/lab14_a2a_debate/langgraph_a2a_debate.py",
+            "python labs/lab14_a2a_debate/smolagents_a2a_debate.py",
+        ],
+        "tags": ["lab-14", "a2a-debate", "pydantic-ai / langgraph / smolagents"],
+        "trace_name": '"a2a-debate"',
+        "langfuse_checklist": [
+            "1. Tracing: Find 'a2a-debate' — verify propose + judge spans",
+            "2. Perspectives: Click each propose span — distinct arguments from each viewpoint?",
+            "3. Judge: Check judge-debate span — scoring JSON + synthesized verdict",
+            "4. Scores: Check debate-coverage = 1.0 (all perspectives participated)",
+            "5. Quality: Compare judge-quality across topics — which topics produce better debates?",
+            "6. Balance: Read synthesis — does it fairly represent all perspectives?",
+        ],
+        "takeaways": [
+            ("Adversarial perspectives catch blind spots", "A single agent misses counterarguments; multiple perspectives find them"),
+            ("Judge scoring quantifies argument quality", "Numeric scores enable tracking debate quality over time"),
+            ("2-3 perspectives is optimal", "More adds diminishing returns; fewer misses important viewpoints"),
+            ("Debate is for opinions, not facts", "Don't debate 'What is Python?' — debate 'Should we use Python for this?'"),
+            ("Synthesis is more valuable than any single argument", "The judge's balanced verdict is the real output, not who 'won'"),
         ],
     },
 ]
