@@ -784,7 +784,7 @@ print(result.format())
 
 ## 5. Lab Guides
 
-Each lab is designed as a standalone exercise implemented in this project with full Langfuse monitoring. Labs 1-7 are implemented in the `labs/` directory with 3 framework variants each (Pydantic AI, LangGraph, smolagents). See [Labs Guide](labs-guide.md) for the full walkthrough.
+Each lab is designed as a standalone exercise implemented in this project with full Langfuse monitoring. Labs 1-14 are implemented in the `labs/` directory with 3 framework variants each (Pydantic AI, LangGraph, smolagents), covering pipeline chains, routing, parallelization, evaluator-optimizer loops, tool use, ReAct, planning, RAG (basic, reranking, GraphRAG), MCP tool calling, and A2A multi-agent patterns (communication, orchestrator-worker, debate). See [Labs Guide](labs-guide.md) for the full walkthrough.
 
 ---
 
