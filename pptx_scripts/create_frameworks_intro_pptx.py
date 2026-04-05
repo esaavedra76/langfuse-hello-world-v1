@@ -131,7 +131,7 @@ cd(s, 8.3, 4.5, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.3, 4.53, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
 tb(s, 1, 5.5, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.85, 11.3, 0.4, "11 labs  |  91 implementations (33 standard + 33 barebone + 24 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.85, 11.3, 0.4, "14 labs  |  109 implementations (42 standard + 42 barebone + 24 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Table of Contents
@@ -146,7 +146,7 @@ sections = [
     ("4", "LangGraph — Deep Dive", "StateGraph, nodes, edge types, graph patterns, compilation", PU, 3.05),
     ("5", "smolagents — Deep Dive", "Agent types, @tool decorator, ReAct loop, memory inspection", TL, 3.7),
     ("6", "Comparison & Architecture Patterns", "Side-by-side, decision guide, patterns × frameworks matrix", YE, 4.35),
-    ("7", "Labs & Wrap-Up", "11 labs overview, key takeaways, references", GR, 5.0),
+    ("7", "Labs & Wrap-Up", "14 labs overview, key takeaways, references", GR, 5.0),
 ]
 for num, title, desc, color, y in sections:
     cd(s, 0.8, y, 11.7, 0.55)
@@ -1533,15 +1533,21 @@ add_svg(s, "intro-architecture-patterns-matrix.svg", 0.8, 1.3, 11.5)
 # SLIDE 36 — Lab Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "7 Labs — 3 Frameworks Each", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks + barebone variants + OCR = 91 runnable scripts", 18, ALIGHT)
+tb(s, 0.8, 0.2, 11.7, 0.6, "14 Labs — 3 Frameworks Each", 36, W, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks + barebone variants + OCR = 109 runnable scripts", 18, ALIGHT)
 
-cd(s, 0.5, 1.2, 12.3, 0.45, ACCENT)
-tb(s, 0.6, 1.22, 0.5, 0.4, "#", 13, W, True)
-tb(s, 1.1, 1.22, 2.2, 0.4, "Pattern", 13, W, True)
-tb(s, 3.4, 1.22, 3.0, 0.4, "Pydantic AI", 13, BL, True)
-tb(s, 6.5, 1.22, 3.0, 0.4, "LangGraph", 13, PU, True)
-tb(s, 9.6, 1.22, 3.0, 0.4, "smolagents", 13, TL, True)
+cd(s, 0.5, 1.2, 12.3, 0.35, ACCENT)
+tb(s, 0.6, 1.21, 0.5, 0.3, "#", 11, W, True)
+tb(s, 1.1, 1.21, 2.2, 0.3, "Pattern", 11, W, True)
+tb(s, 3.4, 1.21, 3.0, 0.3, "Pydantic AI", 11, BL, True)
+tb(s, 6.5, 1.21, 3.0, 0.3, "LangGraph", 11, PU, True)
+tb(s, 9.6, 1.21, 3.0, 0.3, "smolagents", 11, TL, True)
+
+INTRO_COLORS = [GR, BL, PU, YE, OR, RD, TL,
+                RGBColor(0x22, 0xD3, 0xEE), RGBColor(0xF4, 0x72, 0xB6),
+                RGBColor(0x81, 0x8C, 0xF8), RGBColor(0x34, 0xD3, 0x99),
+                RGBColor(0x8B, 0x5C, 0xF6), RGBColor(0xFB, 0x71, 0x85),
+                RGBColor(0xF5, 0x9E, 0x0B)]
 
 labs = [
     ("01", "Pipeline Chain", "3 typed agents, sequential", "StateGraph, 3 nodes, edges", "3 tools in orchestrator agent"),
@@ -1551,18 +1557,25 @@ labs = [
     ("05", "Tool Use", "@tool_plain decorators", "Tool nodes + traced calls", "@tool decorator + agent"),
     ("06", "ReAct Agent", "Agent loop (implicit)", "Graph cycle: think→act→obs", "Native ReAct (built-in!)"),
     ("07", "Planning Agent", "Planner + executor agents", "Plan node → execute nodes", "Planning tool + step tools"),
+    ("08", "RAG Agent", "Retrieval + generation agents", "Retrieve → grade → generate", "RAG tool + search tools"),
+    ("09", "Tool Calling + MCP", "Multi-tool + MCP server", "Tool nodes + MCP bridge", "8 tools + MCP protocol"),
+    ("10", "RAG + Reranking", "Retrieve + rerank agents", "BM25 → LLM rerank → RRF", "Rerank tool + search"),
+    ("11", "GraphRAG", "Entity extraction + graph", "Extract → build → traverse", "Graph tools + search"),
+    ("12", "A2A Communication", "Coordinator + specialists", "Agent Cards → route → synth", "A2A protocol agents"),
+    ("13", "A2A Orchestrator", "Orchestrator + workers", "Decompose → dispatch → merge", "Dynamic worker agents"),
+    ("14", "A2A Debate", "Proposer + judge agents", "Argue → judge → converge", "Debate loop + scoring"),
 ]
 
 for i, (num, pattern, pyd, lg, sma) in enumerate(labs):
-    y = 1.75 + i * 0.72
+    y = 1.6 + i * 0.37
     bgc = CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
-    cd(s, 0.5, y, 12.3, 0.65, bgc)
-    color = [GR, BL, PU, YE, OR, RD, TL][i]
-    tb(s, 0.6, y + 0.07, 0.5, 0.35, num, 14, color, True)
-    tb(s, 1.1, y + 0.07, 2.2, 0.35, pattern, 13, W, True)
-    tb(s, 3.4, y + 0.07, 3.0, 0.5, pyd, 11, G)
-    tb(s, 6.5, y + 0.07, 3.0, 0.5, lg, 11, G)
-    tb(s, 9.6, y + 0.07, 3.0, 0.5, sma, 11, G)
+    cd(s, 0.5, y, 12.3, 0.35, bgc)
+    color = INTRO_COLORS[i]
+    tb(s, 0.6, y + 0.03, 0.5, 0.3, num, 11, color, True)
+    tb(s, 1.1, y + 0.03, 2.2, 0.3, pattern, 11, W, True)
+    tb(s, 3.4, y + 0.03, 3.0, 0.3, pyd, 10, G)
+    tb(s, 6.5, y + 0.03, 3.0, 0.3, lg, 10, G)
+    tb(s, 9.6, y + 0.03, 3.0, 0.3, sma, 10, G)
 
 cd(s, 0.5, 6.9, 12.3, 0.4, RGBColor(0x20, 0x30, 0x20))
 tb(s, 0.8, 6.93, 12, 0.35,
@@ -1580,7 +1593,7 @@ takeaways = [
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
     ("All three trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
-    ("91 runnable implementations", "11 patterns × 3 frameworks × 2 variants + 24 OCR + 1 MCP — run, compare, learn", YE),
+    ("109 runnable implementations", "14 patterns × 3 frameworks × 2 variants + 24 OCR + 1 MCP — run, compare, learn", YE),
 ]
 
 for i, (title, desc, color) in enumerate(takeaways):

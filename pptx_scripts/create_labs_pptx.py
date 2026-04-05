@@ -78,9 +78,9 @@ def card(slide, left, top, width, height, color=BG_CARD):
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Agentic Architecture Labs", 44, WHITE, True, PP_ALIGN.CENTER)
-tb(s, 1, 2.5, 11.3, 0.8, "9 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
+tb(s, 1, 2.5, 11.3, 0.8, "14 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
 tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "91 runnable lab scripts (33 standard + 33 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "109 runnable lab scripts (42 standard + 42 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
 tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -88,7 +88,7 @@ tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  d
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-tb(s, 0.8, 0.3, 11.7, 0.7, "7 Architecture Pattern Labs", 36, WHITE, True)
+tb(s, 0.8, 0.3, 11.7, 0.7, "14 Architecture Pattern Labs", 36, WHITE, True)
 tb(s, 0.8, 0.9, 11.7, 0.4, "Each lab: same use case, 3 implementations + OCR variants for labs 01-04, full Langfuse traces + scores", 18, ACCENT_LIGHT)
 
 labs = [
@@ -99,29 +99,36 @@ labs = [
     ("05", "Tool Use", "Research assistant: calculator, lookup, analyzer", "Tool selection & execution spans", "tool-use-agent"),
     ("06", "ReAct Agent", "Fact verification: think > act > observe cycle", "Iteration count, reasoning depth", "react-agent"),
     ("07", "Planning Agent", "Tech research: plan steps, execute each", "Plan completion ratio, per-step", "planning-agent"),
+    ("08", "RAG Agent", "Knowledge base Q&A with citations", "Retrieval relevance, groundedness", "rag-pipeline"),
+    ("09", "Tool Calling + MCP", "Multi-domain tool orchestration (8 tools)", "Tool selection, chaining, MCP", "tool-calling-mcp"),
+    ("10", "RAG + Reranking", "Multi-strategy retrieval + LLM reranking", "Rerank scores, RRF fusion", "rag-rerank"),
+    ("11", "GraphRAG", "Knowledge graph retrieval + traversal", "Entity extraction, graph connectivity", "graphrag"),
+    ("12", "A2A Communication", "Agent-to-Agent specialist routing", "Agent discovery, task routing", "a2a-communication"),
+    ("13", "A2A Orchestrator", "Dynamic task decomposition + workers", "Sub-task creation, dispatch", "a2a-orchestrator"),
+    ("14", "A2A Debate", "Multi-perspective argumentation + judge", "Argument quality, consensus", "a2a-debate"),
 ]
 
 # Header
-card(s, 0.5, 1.45, 12.3, 0.45, ACCENT)
-tb(s, 0.7, 1.47, 0.6, 0.4, "Lab", 12, WHITE, True)
-tb(s, 1.4, 1.47, 2.0, 0.4, "Pattern", 12, WHITE, True)
-tb(s, 3.5, 1.47, 3.2, 0.4, "Use Case", 12, WHITE, True)
-tb(s, 6.9, 1.47, 3.2, 0.4, "Langfuse Focus", 12, WHITE, True)
-tb(s, 10.3, 1.47, 2.3, 0.4, "Root Trace", 12, WHITE, True)
+card(s, 0.5, 1.45, 12.3, 0.38, ACCENT)
+tb(s, 0.7, 1.46, 0.6, 0.3, "Lab", 11, WHITE, True)
+tb(s, 1.4, 1.46, 2.0, 0.3, "Pattern", 11, WHITE, True)
+tb(s, 3.5, 1.46, 3.2, 0.3, "Use Case", 11, WHITE, True)
+tb(s, 6.9, 1.46, 3.2, 0.3, "Langfuse Focus", 11, WHITE, True)
+tb(s, 10.3, 1.46, 2.3, 0.3, "Root Trace", 11, WHITE, True)
 
 for i, (num, pat, uc, lf, trace) in enumerate(labs):
-    y = 1.98 + i * 0.62
+    y = 1.88 + i * 0.34
     bg = BG_CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
-    card(s, 0.5, y, 12.3, 0.55, bg)
-    tb(s, 0.7, y + 0.05, 0.6, 0.4, num, 14, ACCENT_LIGHT, True)
-    tb(s, 1.4, y + 0.05, 2.0, 0.4, pat, 13, WHITE, True)
-    tb(s, 3.5, y + 0.05, 3.2, 0.4, uc, 12, GRAY)
-    tb(s, 6.9, y + 0.05, 3.2, 0.4, lf, 12, GREEN)
-    tb(s, 10.3, y + 0.05, 2.3, 0.4, trace, 11, ACCENT_LIGHT)
+    card(s, 0.5, y, 12.3, 0.32, bg)
+    tb(s, 0.7, y + 0.02, 0.6, 0.3, num, 11, ACCENT_LIGHT, True)
+    tb(s, 1.4, y + 0.02, 2.0, 0.3, pat, 11, WHITE, True)
+    tb(s, 3.5, y + 0.02, 3.2, 0.3, uc, 10, GRAY)
+    tb(s, 6.9, y + 0.02, 3.2, 0.3, lf, 10, GREEN)
+    tb(s, 10.3, y + 0.02, 2.3, 0.3, trace, 10, ACCENT_LIGHT)
 
-card(s, 0.5, 6.4, 12.3, 0.7, RGBColor(0x20, 0x20, 0x35))
-tb(s, 0.8, 6.45, 12, 0.3, "Run any lab:", 14, YELLOW, True)
-tb(s, 0.8, 6.7, 12, 0.3, "Standard: python labs/lab01_.../pydantic_ai_pipeline.py  |  Barebone: python labs/lab01_.../pydantic_ai_pipeline_barebone.py", 12, GRAY)
+card(s, 0.5, 6.7, 12.3, 0.5, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.8, 6.72, 12, 0.25, "Run any lab:", 13, YELLOW, True)
+tb(s, 0.8, 6.92, 12, 0.25, "Standard: python labs/lab01_.../pydantic_ai_pipeline.py  |  Barebone: python labs/lab01_.../pydantic_ai_pipeline_barebone.py", 11, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 3 — Three Frameworks
@@ -265,20 +272,22 @@ patterns = [
     ("Cyclic", "Lab 04", "evaluate > optimize > evaluate", "Eval-opt loop"),
     ("Think-Act", "Lab 06", "think > act > (loop or end)", "ReAct agent"),
     ("Plan-Execute", "Lab 07", "plan > execute (loop) > summarize", "Planning agent"),
+    ("Retrieve-Generate", "Lab 08-11", "retrieve > (rerank) > generate", "RAG / GraphRAG"),
+    ("Multi-Agent", "Lab 12-14", "discover > route > specialist > synthesize", "A2A patterns"),
 ]
 
-card(s, 0.5, 5.2, 12.3, 0.35, ACCENT)
-tb(s, 0.7, 5.22, 2.0, 0.3, "Pattern", 11, WHITE, True)
-tb(s, 2.8, 5.22, 1.0, 0.3, "Lab", 11, WHITE, True)
-tb(s, 3.9, 5.22, 4.5, 0.3, "Edge Type", 11, WHITE, True)
-tb(s, 8.5, 5.22, 4.0, 0.3, "Use Case", 11, WHITE, True)
+card(s, 0.5, 5.2, 12.3, 0.3, ACCENT)
+tb(s, 0.7, 5.21, 2.0, 0.28, "Pattern", 10, WHITE, True)
+tb(s, 2.8, 5.21, 1.0, 0.28, "Lab", 10, WHITE, True)
+tb(s, 3.9, 5.21, 4.5, 0.28, "Edge Type", 10, WHITE, True)
+tb(s, 8.5, 5.21, 4.0, 0.28, "Use Case", 10, WHITE, True)
 
 for i, (pat, lab, edge, uc) in enumerate(patterns):
-    y = 5.6 + i * 0.3
-    tb(s, 0.7, y, 2.0, 0.3, pat, 11, WHITE, True)
-    tb(s, 2.8, y, 1.0, 0.3, lab, 11, ACCENT_LIGHT)
-    tb(s, 3.9, y, 4.5, 0.3, edge, 11, GRAY)
-    tb(s, 8.5, y, 4.0, 0.3, uc, 11, GREEN)
+    y = 5.52 + i * 0.24
+    tb(s, 0.7, y, 2.0, 0.23, pat, 10, WHITE, True)
+    tb(s, 2.8, y, 1.0, 0.23, lab, 10, ACCENT_LIGHT)
+    tb(s, 3.9, y, 4.5, 0.23, edge, 10, GRAY)
+    tb(s, 8.5, y, 4.0, 0.23, uc, 10, GREEN)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 6 — smolagents Deep Dive
@@ -355,16 +364,23 @@ scores = [
     ("05", "tool-usage / tool-count", "NUMERIC", "Agent used tools?"),
     ("06", "verification-accuracy", "BOOLEAN", "Correct verdict?"),
     ("07", "plan-completion", "NUMERIC", "Steps completed / planned"),
+    ("08", "answer-groundedness", "NUMERIC", "Answer grounded in docs?"),
+    ("09", "tool-selection", "NUMERIC", "Correct tools selected?"),
+    ("10", "rerank-precision", "NUMERIC", "Reranking improved retrieval?"),
+    ("11", "graph-connectivity", "NUMERIC", "Graph traversal quality?"),
+    ("12", "task-routing", "NUMERIC", "Specialist routing accuracy?"),
+    ("13", "decomposition", "NUMERIC", "Sub-tasks well-decomposed?"),
+    ("14", "consensus-quality", "NUMERIC", "Debate converged well?"),
 ]
 
 for i, (lab, score, dtype, desc) in enumerate(scores):
-    y = 1.95 + i * 0.42
+    y = 1.95 + i * 0.32
     bg = BG_CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
-    card(s, 0.5, y, 6.2, 0.38, bg)
-    tb(s, 0.6, y + 0.02, 0.5, 0.3, lab, 11, ACCENT_LIGHT, True)
-    tb(s, 1.2, y + 0.02, 2.5, 0.3, score, 11, GREEN)
-    tb(s, 3.8, y + 0.02, 1.1, 0.3, dtype, 10, GRAY)
-    tb(s, 5.0, y + 0.02, 1.6, 0.3, desc, 10, GRAY)
+    card(s, 0.5, y, 6.2, 0.30, bg)
+    tb(s, 0.6, y + 0.01, 0.5, 0.28, lab, 10, ACCENT_LIGHT, True)
+    tb(s, 1.2, y + 0.01, 2.5, 0.28, score, 10, GREEN)
+    tb(s, 3.8, y + 0.01, 1.1, 0.28, dtype, 9, GRAY)
+    tb(s, 5.0, y + 0.01, 1.6, 0.28, desc, 9, GRAY)
 
 tb(s, 7.2, 1.5, 5.5, 0.4, "Comparing Frameworks", 22, GREEN, True)
 bullets(s, 7.2, 1.95, 5.5, 4.5, [
@@ -372,7 +388,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
     "    pydantic-ai | langgraph | smolagents",
     "",
     "  Filter by lab:",
-    "    lab-01 | lab-02 | ... | lab-07",
+    "    lab-01 | lab-02 | ... | lab-14",
     "",
     "  What to compare:",
     "    Latency: which adds least overhead?",
@@ -391,7 +407,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 91 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 109 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [
@@ -423,7 +439,7 @@ for i, (fn, desc) in enumerate(exports_right):
 
 tb(s, 0.8, 4.8, 12, 0.4, "Prompts", 22, ORANGE, True)
 bullets(s, 0.8, 5.2, 12, 1.0, [
-    "  All system prompts stored in prompts/labNN_*.txt (28 files)",
+    "  All system prompts stored in prompts/labNN_*.txt (65 files)",
     "  Loaded via: from prompt_loader import load_prompt",
     "  Shared across frameworks: lab01_extract_issues.txt used by pydantic_ai, langgraph, and smolagents variants",
     "  Optional: upload to Langfuse with python scripts/upload_prompts.py, then set PROMPT_SOURCE=langfuse in .env",
@@ -447,14 +463,15 @@ tb(s, 0.8, 0.9, 11.7, 0.4,
 card(s, 0.5, 1.5, 5.8, 3.2, RGBColor(0x1A, 0x30, 0x55))
 tb(s, 0.7, 1.6, 5.4, 0.5, "User Inputs (synthetic_data/user_inputs/)", 18, BLUE, True)
 bullets(s, 0.7, 2.1, 5.4, 2.5, [
-    "  lab01_feedback_samples.json — customer feedback + OCR letter",
-    "  lab02_support_queries.json — support tickets + OCR invoice",
-    "  lab03_reviews.json — product reviews + OCR report",
-    "  lab04_questions.json — tech Q&A (easy→hard, 6 total) + OCR challenges",
-    "  lab05_tool_use.json — knowledge base + queries",
-    "  lab06_react_claims.json — fact claims + OCR-extracted claim",
-    "  lab07_planning.json — research goals + OCR pipeline design",
-    "  ocr_samples.json — OCR ground-truth data for multimodal image labs",
+    "  lab01-07 — feedback, tickets, reviews, Q&A, tools, claims, planning",
+    "  lab08_rag.json — 15-doc KB + 5 queries (simple, multi-hop)",
+    "  lab09_tool_calling_mcp.json — 8 tool defs + 5 queries",
+    "  lab10_rag_rerank.json — 18-doc KB + 6 queries + reranking",
+    "  lab11_graphrag.json — 18-doc KB + 6 queries + entity extraction",
+    "  lab12_a2a_communication.json — 3 agents + 8-doc KB + 5 queries",
+    "  lab13_a2a_orchestrator.json — 6-doc KB + 4 complex tasks",
+    "  lab14_a2a_debate.json — 5 debate topics, 2-3 perspectives each",
+    "  ocr_samples.json — OCR ground-truth for multimodal image labs",
 ], 13)
 
 # Right column: Image Generation
@@ -525,7 +542,7 @@ add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Documentation & Resources", 36, WHITE, True)
 
 docs = [
-    ("Labs Guide", "docs/labs-guide.md", "Full walkthrough of all 11 labs"),
+    ("Labs Guide", "docs/labs-guide.md", "Full walkthrough of all 14 labs"),
     ("Pydantic AI Guide", "docs/guide-pydantic-ai.md", "Agents, tools, OTEL, Langfuse patterns"),
     ("LangGraph Guide", "docs/guide-langgraph.md", "State graphs, edges, cycles, tracing"),
     ("smolagents Guide", "docs/guide-smolagents.md", "ToolCallingAgent, @tool, step logs"),

@@ -180,7 +180,16 @@
       "Bash(timeout 300 bash -c 'LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py 2>&1')",
       "Bash(.venv/Scripts/python)",
       "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$file\" ])",
-      "Bash(find /d/Documents/PycharmProjects/langfuse-hello-world-v1 -type f \\\\\\( -name \"*.md\" -o -name \"*.py\" -o -name \"*.svg\" -o -name \"*.json\" \\\\\\) ! -path \"*/.venv/*\" ! -path \"*/.git/*\" ! -path \"*/pptx/*\" -exec grep -l \"lab04_questions\\\\|evaluator-optimizer\" {} \\\\;)"
+      "Bash(find /d/Documents/PycharmProjects/langfuse-hello-world-v1 -type f \\\\\\( -name \"*.md\" -o -name \"*.py\" -o -name \"*.svg\" -o -name \"*.json\" \\\\\\) ! -path \"*/.venv/*\" ! -path \"*/.git/*\" ! -path \"*/pptx/*\" -exec grep -l \"lab04_questions\\\\|evaluator-optimizer\" {} \\\\;)",
+      "Bash(find labs/lab*/ -name \"*.py\")",
+      "Bash(find labs/lab*/ -name \"*.py\" ! -name \"*barebone*\" ! -name \"*ocr*\")",
+      "Bash(find labs/lab*/ -name \"*barebone*\" ! -name \"*ocr*\")",
+      "Bash(find labs/lab*/ -name \"*ocr*\" ! -name \"*barebone*\")",
+      "Bash(find labs/lab*/ -name \"*ocr*barebone*\" -o -name \"*barebone*ocr*\")",
+      "Bash(find labs/lab*/ -name \"mcp_server*\")",
+      "Bash(find labs/lab*/ -name \"*.py\" ! -path \"*__pycache__*\")",
+      "Bash(find labs/lab*/ -name \"*ocr*.py\" ! -path \"*__pycache__*\")",
+      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")"
     ]
   }
 }

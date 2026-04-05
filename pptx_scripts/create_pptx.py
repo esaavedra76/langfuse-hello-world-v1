@@ -598,7 +598,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "11 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 91 lab scripts", 18, ACCENT_LIGHT)
+             "14 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 109 lab scripts", 18, ACCENT_LIGHT)
 
 labs_data = [
     ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),
@@ -608,29 +608,36 @@ labs_data = [
     ("05", "Tool Use", "Research assistant", "Tool selection tracking"),
     ("06", "ReAct Agent", "Fact verification", "Iteration depth"),
     ("07", "Planning Agent", "Technology research planner", "Plan completion ratio"),
+    ("08", "RAG Agent", "Knowledge base Q&A", "Retrieval relevance"),
+    ("09", "Tool Calling + MCP", "Multi-domain tool orchestration", "Tool chaining, MCP"),
+    ("10", "RAG + Reranking", "Multi-strategy retrieval", "Rerank precision"),
+    ("11", "GraphRAG", "Knowledge graph retrieval", "Graph connectivity"),
+    ("12", "A2A Communication", "Agent-to-Agent routing", "Task routing"),
+    ("13", "A2A Orchestrator", "Dynamic task decomposition", "Sub-task dispatch"),
+    ("14", "A2A Debate", "Multi-perspective argumentation", "Consensus quality"),
 ]
 
 # Table header
-add_card(slide, 0.8, 1.5, 11.7, 0.5, ACCENT)
-add_text_box(slide, 1.0, 1.52, 1.0, 0.4, "Lab", 14, WHITE, True)
-add_text_box(slide, 2.1, 1.52, 2.5, 0.4, "Pattern", 14, WHITE, True)
-add_text_box(slide, 4.7, 1.52, 3.5, 0.4, "Use Case", 14, WHITE, True)
-add_text_box(slide, 8.5, 1.52, 3.8, 0.4, "Langfuse Focus", 14, WHITE, True)
+add_card(slide, 0.8, 1.5, 11.7, 0.4, ACCENT)
+add_text_box(slide, 1.0, 1.51, 1.0, 0.35, "Lab", 11, WHITE, True)
+add_text_box(slide, 2.1, 1.51, 2.5, 0.35, "Pattern", 11, WHITE, True)
+add_text_box(slide, 4.7, 1.51, 3.5, 0.35, "Use Case", 11, WHITE, True)
+add_text_box(slide, 8.5, 1.51, 3.8, 0.35, "Langfuse Focus", 11, WHITE, True)
 
 for i, (num, pattern, use_case, lf_focus) in enumerate(labs_data):
-    y = 2.1 + i * 0.6
+    y = 1.95 + i * 0.33
     bg = BG_CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
-    add_card(slide, 0.8, y, 11.7, 0.55, bg)
-    add_text_box(slide, 1.0, y + 0.05, 1.0, 0.4, num, 14, ACCENT_LIGHT, True)
-    add_text_box(slide, 2.1, y + 0.05, 2.5, 0.4, pattern, 14, WHITE, True)
-    add_text_box(slide, 4.7, y + 0.05, 3.5, 0.4, use_case, 13, GRAY)
-    add_text_box(slide, 8.5, y + 0.05, 3.8, 0.4, lf_focus, 13, GREEN)
+    add_card(slide, 0.8, y, 11.7, 0.31, bg)
+    add_text_box(slide, 1.0, y + 0.02, 1.0, 0.28, num, 11, ACCENT_LIGHT, True)
+    add_text_box(slide, 2.1, y + 0.02, 2.5, 0.28, pattern, 11, WHITE, True)
+    add_text_box(slide, 4.7, y + 0.02, 3.5, 0.28, use_case, 10, GRAY)
+    add_text_box(slide, 8.5, y + 0.02, 3.8, 0.28, lf_focus, 10, GREEN)
 
-add_card(slide, 0.8, 6.4, 11.7, 0.8, RGBColor(0x20, 0x20, 0x35))
-add_text_box(slide, 1.1, 6.45, 11, 0.35, "Running Labs", 18, YELLOW, True)
-add_text_box(slide, 1.1, 6.8, 11, 0.35,
+add_card(slide, 0.8, 6.65, 11.7, 0.6, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 1.1, 6.68, 11, 0.28, "Running Labs", 16, YELLOW, True)
+add_text_box(slide, 1.1, 6.95, 11, 0.28,
              "python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py   |   "
-             "...langgraph_pipeline.py   |   ...smolagents_pipeline.py", 13, GRAY)
+             "...langgraph_pipeline.py   |   ...smolagents_pipeline.py", 12, GRAY)
 
 # ==========================================================================
 # SLIDE — Frameworks Comparison
@@ -644,7 +651,7 @@ add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
 # Pydantic AI
 add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
 add_text_box(slide, 0.7, 1.8, 3.6, 0.5, "Pydantic AI", 24, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
-add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 11 labs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 14 labs", 14, GRAY, False, PP_ALIGN.CENTER)
 add_bullet_slide(slide, 0.7, 2.8, 3.6, 3.0, [
     "  Type-safe agents with run_sync()",
     "  @tool_plain / @tool decorators",
@@ -717,7 +724,7 @@ refs = [
     ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
-    ("Agentic Labs (11 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
+    ("Agentic Labs (14 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
 ]
 
 for i, (name, url) in enumerate(refs):

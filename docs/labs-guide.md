@@ -341,6 +341,9 @@ After each run, open Langfuse at `http://localhost:3000` and navigate to **Traci
 | 09 | Tool Calling + MCP | Multi-domain tool orchestration | `pydantic_ai_mcp.py`, `langgraph_mcp.py`, `smolagents_mcp.py` + `mcp_server.py` | `*_mcp_barebone.py` (×3) | — |
 | 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | `pydantic_ai_rag_rerank.py`, `langgraph_rag_rerank.py`, `smolagents_rag_rerank.py` | `*_rag_rerank_barebone.py` (×3) | — |
 | 11 | GraphRAG | Knowledge graph-based retrieval | `pydantic_ai_graphrag.py`, `langgraph_graphrag.py`, `smolagents_graphrag.py` | `*_graphrag_barebone.py` (×3) | — |
+| 12 | A2A Communication | Agent-to-Agent specialist routing | `pydantic_ai_a2a.py`, `langgraph_a2a.py`, `smolagents_a2a.py` | `*_a2a_barebone.py` (×3) | — |
+| 13 | A2A Orchestrator | Dynamic task decomposition | `pydantic_ai_a2a_orchestrator.py`, `langgraph_a2a_orchestrator.py`, `smolagents_a2a_orchestrator.py` | `*_a2a_orchestrator_barebone.py` (×3) | — |
+| 14 | A2A Debate | Multi-perspective argumentation | `pydantic_ai_a2a_debate.py`, `langgraph_a2a_debate.py`, `smolagents_a2a_debate.py` | `*_a2a_debate_barebone.py` (×3) | — |
 
 ---
 

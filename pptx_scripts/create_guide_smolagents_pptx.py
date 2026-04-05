@@ -316,7 +316,7 @@ tb(s, 0.8, 0.3, 11.7, 0.6, "References", 36, W, True)
 refs = [
     ("Full Guide", "docs/guide-smolagents.md", "Complete reference with all code examples", TL),
     ("smolagents Docs", "huggingface.co/docs/smolagents", "Official documentation", GR),
-    ("Labs", "labs/lab01-11/smolagents_*.py", "11 patterns × standard + barebone + OCR variants", YE),
+    ("Labs", "labs/lab01-14/smolagents_*.py", "14 patterns × standard + barebone + OCR variants", YE),
     ("Implementation Notes", "docs/implementation-notes.md", "agent.memory.steps (was step_log), provider workarounds", OR),
 ]
 for i, (name, path, desc, color) in enumerate(refs):

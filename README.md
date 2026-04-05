@@ -487,7 +487,7 @@ This project supports two modes out of the box, controlled by one env var:
 ### Step 1: Upload prompts to Langfuse
 
 ```bash
-# Upload all 28 lab prompts + 7 demo prompts with "production" label
+# Upload all 65 lab prompts + 15 demo prompts with "production" label
 python scripts/upload_prompts.py
 
 # Preview without uploading
@@ -691,11 +691,11 @@ Once the basics work, try adding:
 |-----------|---------|
 | `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
 | `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR + 1 MCP server) |
-| `prompts/` | 65+ agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
+| `prompts/` | 80 agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
 | `synthetic_data/config.json` | Configurable settings for image generation (document types, degradation effects) |
-| `docs/` | Labs guide, framework guides, architecture reports, 100+ SVG diagrams |
+| `docs/` | Labs guide, framework guides, architecture reports, 125+ SVG diagrams |
 
 ---
 
@@ -785,6 +785,11 @@ See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and w
 | 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans | — |
 | 08 | RAG Agent | Knowledge base Q&A with corrective retrieval | Retrieval relevance, answer groundedness, citations | — |
 | 09 | Tool Calling + MCP | Multi-domain tool orchestration (8 tools, MCP server) | Tool selection accuracy, tool chaining, MCP protocol | — |
+| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | Retrieval precision, rerank score distribution, RRF fusion | — |
+| 11 | GraphRAG | Knowledge graph-based retrieval + graph traversal | Entity extraction, graph connectivity, answer groundedness | — |
+| 12 | A2A Communication | Agent-to-Agent specialist routing via Agent Cards | Agent discovery, task routing, specialist coordination | — |
+| 13 | A2A Orchestrator | Dynamic task decomposition with worker agents | Sub-task creation, worker dispatch, result synthesis | — |
+| 14 | A2A Debate | Multi-perspective argumentation with judge | Argument quality, perspective diversity, consensus scoring | — |
 
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
@@ -811,7 +816,7 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 
 ## Architecture & Research Documents
 
-- [Labs Guide](docs/labs-guide.md) — Full guide for the 9 agentic architecture labs
+- [Labs Guide](docs/labs-guide.md) — Full guide for the 14 agentic architecture labs
 - [MCP & Tool Calling Guide](docs/mcp-tool-calling-guide.md) — Model Context Protocol, advanced tool calling, Langfuse observability
 - [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
 - [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams
