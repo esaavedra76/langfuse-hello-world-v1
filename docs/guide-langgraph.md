@@ -1359,7 +1359,7 @@ From `labs/lab04_evaluator_optimizer/langgraph_eval_opt.py`:
 
 ```python
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.7
+QUALITY_THRESHOLD = 0.8
 
 def _parse_overall(text: str) -> float:
     """Extract numeric score from LLM evaluation text."""

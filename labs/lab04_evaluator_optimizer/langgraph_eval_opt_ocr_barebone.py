@@ -55,7 +55,7 @@ OCR_SAMPLES = [
      "expected_fields": ["CORNER MARKET", "04/01/2026", "Organic Milk", "Whole Wheat Bread", "Free Range Eggs", "$23.25", "VISA **** 4821"]},
 ]
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.7
+QUALITY_THRESHOLD = 0.8
 
 
 def load_image_b64(filename):

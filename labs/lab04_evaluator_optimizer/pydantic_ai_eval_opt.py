@@ -27,7 +27,7 @@ QUESTIONS = load_user_inputs("lab04_questions.json")
 
 FRAMEWORK = "pydantic-ai"
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.7
+QUALITY_THRESHOLD = 0.8
 
 model = get_pydantic_model()
 settings = pydantic_model_settings()

@@ -28,7 +28,7 @@ OCR_SAMPLES = OCR_DATA["samples"]
 
 FRAMEWORK = "langgraph"
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.7
+QUALITY_THRESHOLD = 0.8
 
 SYS_EXTRACT = load_prompt("lab04_ocr_extractor.txt")
 SYS_EVAL = load_prompt("lab04_ocr_evaluator.txt")

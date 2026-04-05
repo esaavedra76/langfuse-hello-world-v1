@@ -56,12 +56,22 @@ QUESTIONS = [
     "certain legacy algorithms were removed.",
 ]
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.7
+QUALITY_THRESHOLD = 0.8
 
 # -- Inline prompts ------------------------------------------------------------
 
 GENERATOR_PROMPT = _load_prompt("lab04_generator", "You are a technical expert. Provide clear, accurate, comprehensive answers to technical questions. Include examples where helpful.")
-EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", "You evaluate technical answers. Score each dimension 0.0-1.0. Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\nOverall: X.X\nFeedback: one line of specific improvement suggestions")
+EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", (
+    "You are a strict technical evaluator. Score each dimension 0.0-1.0 using these rubrics:\n\n"
+    "Accuracy: 1.0=all correct, 0.7=minor inaccuracies, 0.4=significant errors, 0.0=wrong\n"
+    "Completeness: 1.0=every asked aspect covered with examples, 0.7=misses 1-2 dimensions, "
+    "0.4=superficial/missing major areas, 0.0=barely addresses question\n"
+    "Clarity: 1.0=well-structured+precise, 0.7=some vague sections, 0.4=confusing, 0.0=incoherent\n\n"
+    "Overall: weighted average (Accuracy 0.4, Completeness 0.4, Clarity 0.2). "
+    "Be strict — a generic answer that lacks specifics should score below 0.7.\n\n"
+    "Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\n"
+    "Overall: X.X\nFeedback: one line of specific improvement suggestions"
+))
 OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve technical answers based on evaluator feedback. Rewrite the answer to address the specific feedback while keeping what was good.")
 
 # -- Framework setup -----------------------------------------------------------
