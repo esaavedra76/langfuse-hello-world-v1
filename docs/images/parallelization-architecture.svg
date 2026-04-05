@@ -20,15 +20,15 @@
     <!-- Tasks -->
     <rect x="50" y="100" width="140" height="50" rx="5" class="task" />
     <text x="120" y="125" class="text">Subtask A:</text>
-    <text x="120" y="140" class="text" style="font-size: 12px;">Content analysis</text>
+    <text x="120" y="140" class="text" style="font-size: 12px;">Sentiment analysis</text>
 
     <rect x="230" y="100" width="140" height="50" rx="5" class="task" />
     <text x="300" y="125" class="text">Subtask B:</text>
-    <text x="300" y="140" class="text" style="font-size: 12px;">Safety screening</text>
+    <text x="300" y="140" class="text" style="font-size: 12px;">Feature extraction</text>
 
     <rect x="410" y="100" width="140" height="50" rx="5" class="task" />
     <text x="480" y="125" class="text">Subtask C:</text>
-    <text x="480" y="140" class="text" style="font-size: 12px;">Sentiment analysis</text>
+    <text x="480" y="140" class="text" style="font-size: 12px;">Recommendations</text>
 
     <!-- Results -->
     <rect x="70" y="190" width="100" height="30" rx="5" class="box" />

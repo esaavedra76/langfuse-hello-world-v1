@@ -18,24 +18,24 @@
   <text x="80" y="132" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Input</text>
 
   <!-- Fan-out arrows -->
-  <path d="M130,115 L205,95" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
-  <line x1="130" y1="127" x2="205" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
-  <path d="M130,140 L205,160" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M130,115 L210,97" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="130" y1="127" x2="210" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M130,140 L210,193" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
 
   <!-- Parallel tasks -->
   <rect x="210" y="78" width="180" height="38" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow3)"/>
   <text x="300" y="102" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">Sentiment Analysis</text>
 
   <rect x="210" y="126" width="180" height="38" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5" filter="url(#shadow3)"/>
-  <text x="300" y="150" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">Topic Extraction</text>
+  <text x="300" y="150" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">Feature Extraction</text>
 
   <rect x="210" y="174" width="180" height="38" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadow3)"/>
-  <text x="300" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Safety Screening</text>
+  <text x="300" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">Recommendations</text>
 
   <!-- Fan-in arrows -->
-  <path d="M390,97 L465,115" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
-  <line x1="390" y1="145" x2="465" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
-  <path d="M390,193 L465,140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M390,97 L470,115" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <line x1="390" y1="145" x2="470" y2="127" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <path d="M390,193 L470,140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr3)"/>
 
   <!-- Aggregate -->
   <rect x="470" y="105" width="130" height="45" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow3)"/>
