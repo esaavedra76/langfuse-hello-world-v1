@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+    <title>A2A Orchestrator-Worker Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .llm { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .orchestrator { fill: #fff3e6; stroke: #cc6600; stroke-width: 1.5; }
+        .worker { fill: #f3e6ff; stroke: #6600cc; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .text-sm { font-family: sans-serif; font-size: 12px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Complex Task -->
+    <rect x="200" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="300" y="30" class="text">Complex Task</text>
+
+    <!-- Orchestrator Decompose -->
+    <rect x="150" y="80" width="300" height="40" rx="5" class="orchestrator" />
+    <text x="300" y="100" class="text">Orchestrator Decomposes Task</text>
+
+    <!-- Workers -->
+    <rect x="25" y="170" width="130" height="50" rx="5" class="worker" />
+    <text x="90" y="188" class="text-sm">Worker A</text>
+    <text x="90" y="205" class="text-sm" font-size="10">(Research)</text>
+
+    <rect x="175" y="170" width="130" height="50" rx="5" class="worker" />
+    <text x="240" y="188" class="text-sm">Worker B</text>
+    <text x="240" y="205" class="text-sm" font-size="10">(Analysis)</text>
+
+    <rect x="325" y="170" width="130" height="50" rx="5" class="worker" />
+    <text x="390" y="188" class="text-sm">Worker C</text>
+    <text x="390" y="205" class="text-sm" font-size="10">(Coding)</text>
+
+    <rect x="475" y="170" width="115" height="50" rx="5" class="worker" />
+    <text x="532" y="188" class="text-sm">Worker D</text>
+    <text x="532" y="205" class="text-sm" font-size="10">(Review)</text>
+
+    <!-- Progress Tracking -->
+    <rect x="150" y="270" width="300" height="40" rx="5" class="orchestrator" />
+    <text x="300" y="290" class="text">Orchestrator Tracks Progress</text>
+
+    <!-- Quality Check -->
+    <rect x="175" y="340" width="250" height="40" rx="5" class="llm" />
+    <text x="300" y="360" class="text">Quality Check / Retry</text>
+
+    <!-- Synthesize -->
+    <rect x="175" y="400" width="250" height="40" rx="5" class="llm" />
+    <text x="300" y="420" class="text">Synthesize Final Output</text>
+
+    <!-- Arrows -->
+    <line x1="300" y1="50" x2="300" y2="80" class="arrow-line" />
+    <path d="M 300 120 C 300 145, 90 145, 90 170" class="arrow-line" />
+    <path d="M 300 120 C 300 145, 240 145, 240 170" class="arrow-line" />
+    <path d="M 300 120 C 300 145, 390 145, 390 170" class="arrow-line" />
+    <path d="M 300 120 C 300 145, 532 145, 532 170" class="arrow-line" />
+    <path d="M 90 220 C 90 245, 200 245, 200 270" class="arrow-line" />
+    <path d="M 240 220 C 240 245, 260 245, 260 270" class="arrow-line" />
+    <path d="M 390 220 C 390 245, 340 245, 340 270" class="arrow-line" />
+    <path d="M 532 220 C 532 245, 400 245, 400 270" class="arrow-line" />
+    <line x1="300" y1="310" x2="300" y2="340" class="arrow-line" />
+    <line x1="300" y1="380" x2="300" y2="400" class="arrow-line" />
+
+    <!-- Retry loop -->
+    <path d="M 175 360 C 130 360, 130 290, 150 290" stroke="#888" stroke-width="1.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow)" />
+</svg>
