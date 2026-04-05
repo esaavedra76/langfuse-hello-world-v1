@@ -69,7 +69,7 @@ Each lab also includes **OCR-sourced examples** — text extracted from scanned 
 | 01 | `lab01_feedback_samples.json` | Customer feedback (text + OCR-extracted letter) |
 | 02 | `lab02_support_queries.json` | Support queries with expected routes (text + OCR invoice dispute) |
 | 03 | `lab03_reviews.json` | Product reviews (text + OCR-extracted report) |
-| 04 | `lab04_questions.json` | Technical questions (including OCR challenges) |
+| 04 | `lab04_questions.json` | Technical questions: easy → hard (6 total, including OCR challenges) |
 | 05 | `lab05_tool_use.json` | Knowledge base + research queries |
 | 06 | `lab06_react_claims.json` | Fact claims + fact database (including OCR-extracted claim) |
 | 07 | `lab07_planning.json` | Research goals + database (including OCR pipeline design) |
@@ -595,11 +595,13 @@ Technical Q&A refinement: given a technical question, iteratively improve the an
 
 > **Source:** `synthetic_data/user_inputs/lab04_questions.json`
 
-Four technical questions:
+Six technical questions (easy → hard, so later questions are more likely to require multiple iterations):
 - "Explain the difference between REST and GraphQL APIs. When should you use each?"
 - "What is a database index and how does it improve query performance?"
 - "How does garbage collection work in Python?"
 - "What are the main challenges in OCR for degraded document images, and what techniques help improve accuracy?"
+- "Compare event-driven architecture vs. request-response for a real-time analytics pipeline handling 50K events/sec. Cover throughput, latency, failure recovery, back-pressure handling, and operational complexity trade-offs with concrete examples."
+- "Explain how TLS 1.3 differs from TLS 1.2 in its handshake, cipher suite negotiation, and forward secrecy guarantees. Include the specific round-trip reduction and why certain legacy algorithms were removed."
 
 ### Architecture
 

@@ -38,7 +38,7 @@
   <!-- Pass path (right, up) -->
   <path d="M530,150 L580,150" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arr4g)"/>
   <text x="555" y="142" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">PASS</text>
-  <text x="555" y="170" text-anchor="middle" font-size="9" fill="#059669">score &#x2265; 0.8</text>
+  <text x="555" y="170" text-anchor="middle" font-size="9" fill="#059669">score &#x2265; 0.7</text>
 
   <!-- Output -->
   <rect x="590" y="130" width="120" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow4)"/>
@@ -52,7 +52,7 @@
   <text x="370" y="283" text-anchor="middle" font-size="11" font-weight="600" fill="#5B21B6">+ Feedback</text>
 
   <text x="480" y="235" font-size="10" font-weight="600" fill="#7C3AED">FAIL</text>
-  <text x="480" y="250" font-size="9" fill="#7C3AED">score &lt; 0.8</text>
+  <text x="480" y="250" font-size="9" fill="#7C3AED">score &lt; 0.7</text>
 
   <!-- Iteration indicators -->
   <text x="355" y="330" text-anchor="middle" font-size="11" fill="#9CA3AF">Max 3 iterations</text>

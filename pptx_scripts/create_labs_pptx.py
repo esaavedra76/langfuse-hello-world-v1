@@ -450,7 +450,7 @@ bullets(s, 0.7, 2.1, 5.4, 2.5, [
     "  lab01_feedback_samples.json — customer feedback + OCR letter",
     "  lab02_support_queries.json — support tickets + OCR invoice",
     "  lab03_reviews.json — product reviews + OCR report",
-    "  lab04_questions.json — tech Q&A + OCR challenges",
+    "  lab04_questions.json — tech Q&A (easy→hard, 6 total) + OCR challenges",
     "  lab05_tool_use.json — knowledge base + queries",
     "  lab06_react_claims.json — fact claims + OCR-extracted claim",
     "  lab07_planning.json — research goals + OCR pipeline design",

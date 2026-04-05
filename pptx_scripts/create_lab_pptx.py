@@ -618,8 +618,8 @@ LABS = [
         ],
         "use_cases": [
             "  Q&A quality: generate → evaluate accuracy/completeness → refine",
+            "  Hard multi-dimensional questions (e.g. architecture trade-offs, protocol details)",
             "  Code generation: write → run tests → fix failures → iterate",
-            "  Compliance content: draft → evaluate policy adherence → revise",
             "  OCR extraction: extract → evaluate field quality → re-extract",
         ],
         "strengths": [
@@ -686,7 +686,7 @@ LABS = [
             "1. Tracing: Find 'eval-opt-loop' — count generate/evaluate/optimize cycles",
             "2. Scores: Plot iteration-{n}-quality progression — should trend upward",
             "3. Final Score: Check final-quality meets your threshold (>= 0.7)",
-            "4. Iteration Count: Lower is better — most queries should converge in 1-2 cycles",
+            "4. Iteration Count: Easy questions converge in 1 cycle; harder ones (trade-offs, protocols) need 2-3",
             "5. Cost: Total tokens = iterations × (generate + evaluate + optimize) tokens",
             "6. Convergence Rate: What % of queries converge vs. hit max iterations?",
         ],

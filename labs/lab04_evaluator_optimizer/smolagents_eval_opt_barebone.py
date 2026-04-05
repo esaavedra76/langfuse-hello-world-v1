@@ -42,6 +42,14 @@ QUESTIONS = [
     "Explain the difference between REST and GraphQL APIs. When should you use each?",
     "What is a database index and how does it improve query performance?",
     "How does garbage collection work in Python?",
+    # Multi-dimensional trade-off -- easy to miss edge cases or give a shallow comparison
+    "Compare event-driven architecture vs. request-response for a real-time analytics "
+    "pipeline handling 50K events/sec. Cover throughput, latency, failure recovery, "
+    "back-pressure handling, and operational complexity trade-offs with concrete examples.",
+    # Requires precise technical depth across multiple domains -- first drafts are often vague
+    "Explain how TLS 1.3 differs from TLS 1.2 in its handshake, cipher suite negotiation, "
+    "and forward secrecy guarantees. Include the specific round-trip reduction and why "
+    "certain legacy algorithms were removed.",
 ]
 MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.7

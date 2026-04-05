@@ -179,7 +179,8 @@
       "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py)",
       "Bash(timeout 300 bash -c 'LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py 2>&1')",
       "Bash(.venv/Scripts/python)",
-      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$file\" ])"
+      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$file\" ])",
+      "Bash(find /d/Documents/PycharmProjects/langfuse-hello-world-v1 -type f \\\\\\( -name \"*.md\" -o -name \"*.py\" -o -name \"*.svg\" -o -name \"*.json\" \\\\\\) ! -path \"*/.venv/*\" ! -path \"*/.git/*\" ! -path \"*/pptx/*\" -exec grep -l \"lab04_questions\\\\|evaluator-optimizer\" {} \\\\;)"
     ]
   }
 }
