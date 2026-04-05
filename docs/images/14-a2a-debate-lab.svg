@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh14" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr14" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr14p" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+    <marker id="arr14g" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Lab 14: A2A Multi-Agent Debate — Adversarial Quality Improvement</text>
+  <text x="450" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Multiple Perspectives → Judge Evaluation → Synthesized Verdict</text>
+
+  <!-- Debate Topic -->
+  <rect x="310" y="70" width="280" height="50" rx="12" fill="#1F2937" filter="url(#sh14)"/>
+  <text x="450" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="white">Debate Topic</text>
+  <text x="450" y="110" text-anchor="middle" font-size="8" fill="#D1D5DB">"Should Python adopt static typing as default?"</text>
+
+  <!-- Fan-out to perspectives -->
+  <path d="M 380 120 L 130 170" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arr14p)"/>
+  <path d="M 450 120 L 450 170" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arr14p)"/>
+  <path d="M 520 120 L 720 170" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arr14p)"/>
+
+  <!-- Advocate -->
+  <rect x="40" y="170" width="190" height="80" rx="12" fill="#D1FAE5" stroke="#059669" stroke-width="1.5" filter="url(#sh14)"/>
+  <text x="135" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">Advocate Agent</text>
+  <text x="135" y="213" text-anchor="middle" font-size="9" fill="#374151">Argues FOR the position</text>
+  <text x="135" y="228" text-anchor="middle" font-size="8" fill="#6B7280">3-4 supporting arguments</text>
+  <text x="135" y="241" text-anchor="middle" font-size="8" fill="#6B7280">+ evidence + conclusion</text>
+
+  <!-- Critic -->
+  <rect x="355" y="170" width="190" height="80" rx="12" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5" filter="url(#sh14)"/>
+  <text x="450" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">Critic Agent</text>
+  <text x="450" y="213" text-anchor="middle" font-size="9" fill="#374151">Argues AGAINST the position</text>
+  <text x="450" y="228" text-anchor="middle" font-size="8" fill="#6B7280">Counterarguments + risks</text>
+  <text x="450" y="241" text-anchor="middle" font-size="8" fill="#6B7280">+ alternative approaches</text>
+
+  <!-- Pragmatist -->
+  <rect x="670" y="170" width="190" height="80" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#sh14)"/>
+  <text x="765" y="195" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">Pragmatist Agent</text>
+  <text x="765" y="213" text-anchor="middle" font-size="9" fill="#374151">Balanced middle ground</text>
+  <text x="765" y="228" text-anchor="middle" font-size="8" fill="#6B7280">Context-dependent advice</text>
+  <text x="765" y="241" text-anchor="middle" font-size="8" fill="#6B7280">+ practical recommendations</text>
+
+  <!-- Fan-in to judge -->
+  <path d="M 135 250 L 370 310" stroke="#059669" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr14g)"/>
+  <path d="M 450 250 L 430 310" stroke="#059669" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr14g)"/>
+  <path d="M 765 250 L 510 310" stroke="#059669" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr14g)"/>
+
+  <text x="250" y="285" font-size="8" fill="#059669">A2A Artifacts</text>
+  <text x="600" y="285" font-size="8" fill="#059669">A2A Artifacts</text>
+
+  <!-- Judge -->
+  <rect x="310" y="310" width="260" height="75" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#sh14)"/>
+  <text x="440" y="335" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Judge Agent</text>
+  <text x="440" y="355" text-anchor="middle" font-size="9" fill="#374151">Score: reasoning, evidence, counterargs</text>
+  <text x="440" y="370" text-anchor="middle" font-size="9" fill="#374151">Synthesize balanced verdict</text>
+
+  <!-- Scoring rubric -->
+  <rect x="30" y="310" width="250" height="75" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="155" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#5B21B6">Judge Scoring Rubric</text>
+  <text x="155" y="348" text-anchor="middle" font-size="8" fill="#374151">Reasoning quality (0.0-1.0)</text>
+  <text x="155" y="363" text-anchor="middle" font-size="8" fill="#374151">Evidence quality (0.0-1.0)</text>
+  <text x="155" y="378" text-anchor="middle" font-size="8" fill="#374151">Counterargument acknowledgment (0.0-1.0)</text>
+
+  <!-- Final verdict -->
+  <rect x="350" y="410" width="180" height="40" rx="12" fill="#059669" filter="url(#sh14)"/>
+  <text x="440" y="435" text-anchor="middle" font-size="11" font-weight="700" fill="white">Synthesized Verdict</text>
+  <line x1="440" y1="385" x2="440" y2="410" stroke="#059669" stroke-width="1.5" marker-end="url(#arr14g)"/>
+
+  <!-- Langfuse Scores -->
+  <rect x="600" y="405" width="270" height="65" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="735" y="423" text-anchor="middle" font-size="10" font-weight="700" fill="#5B21B6">Langfuse Scores</text>
+  <text x="735" y="440" text-anchor="middle" font-size="9" fill="#374151">debate-coverage · judge-quality · answer-grounded</text>
+  <text x="735" y="458" text-anchor="middle" font-size="9" fill="#374151">perspective-count (NUMERIC)</text>
+</svg>
