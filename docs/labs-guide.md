@@ -336,6 +336,8 @@ After each run, open Langfuse at `http://localhost:3000` and navigate to **Traci
 | 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) | — |
 | 08 | RAG Agent | Knowledge base Q&A with citations | `pydantic_ai_rag.py`, `langgraph_rag.py`, `smolagents_rag.py` | `*_rag_barebone.py` (×3) | — |
 | 09 | Tool Calling + MCP | Multi-domain tool orchestration | `pydantic_ai_mcp.py`, `langgraph_mcp.py`, `smolagents_mcp.py` + `mcp_server.py` | `*_mcp_barebone.py` (×3) | — |
+| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | `pydantic_ai_rag_rerank.py`, `langgraph_rag_rerank.py`, `smolagents_rag_rerank.py` | `*_rag_rerank_barebone.py` (×3) | — |
+| 11 | GraphRAG | Knowledge graph-based retrieval | `pydantic_ai_graphrag.py`, `langgraph_graphrag.py`, `smolagents_graphrag.py` | `*_graphrag_barebone.py` (×3) | — |
 
 ---
 
@@ -1247,7 +1249,7 @@ Visual slide decks covering architecture patterns, framework deep dives, and Lan
 - **`langfuse-guide-pydantic-ai.pptx`** (19 slides) — Pydantic AI complete guide: quick-start, core classes, decorators, Langfuse integration, common pitfalls, debugging
 - **`langfuse-guide-langgraph.pptx`** (17 slides) — LangGraph complete guide: quick-start, state management, edge types, graph patterns, pitfalls, debugging
 - **`langfuse-guide-smolagents.pptx`** (15 slides) — smolagents complete guide: quick-start, @tool deep dive, ReAct loop, memory inspection, pitfalls, debugging
-- **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab09-tool_calling_mcp.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
+- **`langfuse-lab01-pipeline_chain.pptx`** through **`langfuse-lab11-graphrag.pptx`** (11 slides each) — Per-lab presentations: architecture pattern, Langfuse observability, framework comparison, production issues, Langfuse UI walkthrough (where to click, what to check), debugging checklist
 - **`langfuse-ocr-multimodal.pptx`** (8 slides) — OCR & multimodal document processing: vision-based extraction, 4 OCR labs, synthetic data generation, Langfuse observability for document pipelines
-- **`langfuse-labs-workshop.pptx`** — Labs overview with the 9 patterns × 3 frameworks matrix
+- **`langfuse-labs-workshop.pptx`** — Labs overview with the 11 patterns × 3 frameworks matrix
 - **`langfuse-hello-world-workshop.pptx`** — Introductory workshop on LLM observability fundamentals

@@ -80,7 +80,7 @@ add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Agentic Architecture Labs", 44, WHITE, True, PP_ALIGN.CENTER)
 tb(s, 1, 2.5, 11.3, 0.8, "9 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
 tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "79 runnable lab scripts (27 standard + 27 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "91 runnable lab scripts (33 standard + 33 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
 tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -391,7 +391,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 66 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 91 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [
@@ -525,7 +525,7 @@ add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Documentation & Resources", 36, WHITE, True)
 
 docs = [
-    ("Labs Guide", "docs/labs-guide.md", "Full walkthrough of all 9 labs"),
+    ("Labs Guide", "docs/labs-guide.md", "Full walkthrough of all 11 labs"),
     ("Pydantic AI Guide", "docs/guide-pydantic-ai.md", "Agents, tools, OTEL, Langfuse patterns"),
     ("LangGraph Guide", "docs/guide-langgraph.md", "State graphs, edges, cycles, tracing"),
     ("smolagents Guide", "docs/guide-smolagents.md", "ToolCallingAgent, @tool, step logs"),

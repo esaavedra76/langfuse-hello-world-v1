@@ -468,7 +468,7 @@ tb(s, 0.8, 0.3, 11.7, 0.6, "References", 36, W, True)
 refs = [
     ("Full Guide", "docs/guide-pydantic-ai.md", "Complete reference with all code examples", BL),
     ("Pydantic AI Docs", "ai.pydantic.dev", "Official documentation", GR),
-    ("Labs", "labs/lab01-09/pydantic_ai_*.py", "9 patterns × standard + barebone + OCR variants", YE),
+    ("Labs", "labs/lab01-11/pydantic_ai_*.py", "11 patterns × standard + barebone + OCR variants", YE),
     ("Framework Comparison", "docs/agentic-framework-comparison.md", "Pydantic AI vs LangGraph vs smolagents", PU),
     ("Implementation Notes", "docs/implementation-notes.md", "Provider workarounds and compatibility", OR),
 ]

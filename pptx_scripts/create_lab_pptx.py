@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate individual PPTX presentations for each of the 9 labs.
+"""Generate individual PPTX presentations for each of the 11 labs.
 
 Each presentation focuses on:
 - Why this architecture pattern matters for production agents

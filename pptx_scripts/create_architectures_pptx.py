@@ -504,7 +504,7 @@ for i, (fw, patterns, strength, color) in enumerate(fws):
 
 cd(s, 0.5, 6.7, 12.3, 0.5, RGBColor(0x20, 0x30, 0x20))
 tb(s, 0.8, 6.75, 12, 0.4,
-   "This project uses Pydantic AI + LangGraph + smolagents — see labs/ for 79 runnable implementations (27 standard + 27 barebone + 24 OCR + 1 MCP)",
+   "This project uses Pydantic AI + LangGraph + smolagents — see labs/ for 91 runnable implementations (33 standard + 33 barebone + 24 OCR + 1 MCP)",
    14, GR)
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -539,7 +539,7 @@ refs = [
     ("Full Reference Guide", "docs/agentic-architectures-reference.md", "15 patterns with diagrams, data flows, and observability"),
     ("Architecture Report", "docs/agentic-architectures-report.md", "In-depth analysis with lab exercises"),
     ("Framework Comparison", "docs/agentic-framework-comparison.md", "12 frameworks evaluated across 10 dimensions"),
-    ("Labs Guide", "docs/labs-guide.md", "9 hands-on labs implementing these patterns"),
+    ("Labs Guide", "docs/labs-guide.md", "11 hands-on labs implementing these patterns"),
     ("Pydantic AI Guide", "docs/guide-pydantic-ai.md", "Framework guide with Langfuse integration"),
     ("LangGraph Guide", "docs/guide-langgraph.md", "State graphs, edges, and Langfuse tracing"),
     ("smolagents Guide", "docs/guide-smolagents.md", "ToolCallingAgent and Langfuse observability"),

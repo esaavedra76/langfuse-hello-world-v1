@@ -690,7 +690,7 @@ Once the basics work, try adding:
 | Directory | Purpose |
 |-----------|---------|
 | `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
-| `labs/` | 9 agentic architecture labs, each with 3 framework implementations (27 standard + 27 barebone + 24 OCR + 1 MCP server) |
+| `labs/` | 11 agentic architecture labs, each with 3 framework implementations (33 standard + 33 barebone + 24 OCR + 1 MCP server) |
 | `prompts/` | 50+ agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
@@ -766,7 +766,7 @@ python scripts/create_ocr_sample.py --type form --variant dirty
 
 ## Agentic Architecture Labs
 
-After completing the demos, explore 9 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
+After completing the demos, explore 11 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
 
 - **Standard** (21 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
 - **Barebone** (21 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
@@ -785,6 +785,8 @@ See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and w
 | 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans | — |
 | 08 | RAG Agent | Knowledge base Q&A with corrective retrieval | Retrieval relevance, answer groundedness, citations | — |
 | 09 | Tool Calling + MCP | Multi-domain tool orchestration (8 tools, MCP server) | Tool selection accuracy, tool chaining, MCP protocol | — |
+| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking + rank fusion | Rerank precision, MRR, rank fusion quality | — |
+| 11 | GraphRAG | Knowledge graph-based retrieval with entity extraction | Entity coverage, graph depth, relationship accuracy | — |
 
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
@@ -811,7 +813,7 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 
 ## Architecture & Research Documents
 
-- [Labs Guide](docs/labs-guide.md) — Full guide for the 9 agentic architecture labs
+- [Labs Guide](docs/labs-guide.md) — Full guide for the 11 agentic architecture labs
 - [MCP & Tool Calling Guide](docs/mcp-tool-calling-guide.md) — Model Context Protocol, advanced tool calling, Langfuse observability
 - [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
 - [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams

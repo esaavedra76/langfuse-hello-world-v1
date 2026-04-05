@@ -178,7 +178,8 @@
       "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab02_router/langgraph_router_ocr.py)",
       "Bash(LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py)",
       "Bash(timeout 300 bash -c 'LLM_PROVIDER=gcp .venv/Scripts/python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py 2>&1')",
-      "Bash(.venv/Scripts/python)"
+      "Bash(.venv/Scripts/python)",
+      "Bash([ -f \"/d/Documents/PycharmProjects/langfuse-hello-world-v1/$file\" ])"
     ]
   }
 }

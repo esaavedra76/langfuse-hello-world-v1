@@ -147,6 +147,8 @@ FRAMEWORKS_SVGS = [
     "intro-architecture-patterns-matrix.svg",
     "08-rag-lab.svg",
     "09-tool-calling-mcp-lab.svg",
+    "10-rag-rerank-lab.svg",
+    "11-graphrag-lab.svg",
     "guide-pydantic-ai-quickstart.svg",
     "guide-langgraph-quickstart.svg",
     "guide-smolagents-quickstart.svg",

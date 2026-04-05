@@ -460,7 +460,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Switching Providers & Models", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "Two env vars control everything — zero code changes across all 8 demos and 66 lab scripts", 18, ACCENT_LIGHT)
+             "Two env vars control everything — zero code changes across all 8 demos and 91 lab scripts", 18, ACCENT_LIGHT)
 
 add_card(slide, 0.8, 1.5, 5.2, 1.2, RGBColor(0x20, 0x30, 0x20))
 add_text_box(slide, 1.1, 1.55, 4.8, 0.4, ".env — the two key variables:", 16, GREEN, True)
@@ -598,7 +598,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "9 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 79 lab scripts", 18, ACCENT_LIGHT)
+             "11 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 91 lab scripts", 18, ACCENT_LIGHT)
 
 labs_data = [
     ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),
@@ -644,7 +644,7 @@ add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
 # Pydantic AI
 add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
 add_text_box(slide, 0.7, 1.8, 3.6, 0.5, "Pydantic AI", 24, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
-add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 9 labs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 11 labs", 14, GRAY, False, PP_ALIGN.CENTER)
 add_bullet_slide(slide, 0.7, 2.8, 3.6, 3.0, [
     "  Type-safe agents with run_sync()",
     "  @tool_plain / @tool decorators",
@@ -717,7 +717,7 @@ refs = [
     ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
-    ("Agentic Labs (9 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
+    ("Agentic Labs (11 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
 ]
 
 for i, (name, url) in enumerate(refs):
