@@ -42,30 +42,39 @@ QUESTIONS = [
     "Explain the difference between REST and GraphQL APIs. When should you use each?",
     "What is a database index and how does it improve query performance?",
     "How does garbage collection work in Python?",
-    # Multi-dimensional trade-off -- easy to miss edge cases or give a shallow comparison
+    # 8 explicit requirements -- hard to nail all of them in one pass
     "Compare event-driven architecture vs. request-response for a real-time analytics "
-    "pipeline handling 50K events/sec. Cover throughput, latency, failure recovery, "
-    "back-pressure handling, and operational complexity trade-offs with concrete examples.",
-    # Requires precise technical depth across multiple domains -- first drafts are often vague
-    "Explain how TLS 1.3 differs from TLS 1.2 in its handshake, cipher suite negotiation, "
-    "and forward secrecy guarantees. Include the specific round-trip reduction and why "
-    "certain legacy algorithms were removed.",
+    "pipeline handling 50K events/sec. You MUST cover ALL of these: "
+    "(1) throughput comparison with numbers, (2) p99 latency analysis, "
+    "(3) failure recovery mechanisms for each, (4) back-pressure strategies for each, "
+    "(5) operational complexity comparison, (6) a concrete Kafka vs REST example, "
+    "(7) cost implications at scale, and (8) when to use a hybrid approach.",
+    # 7 explicit requirements -- needs precise protocol-level detail
+    "Explain how TLS 1.3 differs from TLS 1.2. You MUST cover ALL of these: "
+    "(1) the exact number of round trips for each handshake, "
+    "(2) how 0-RTT resumption works and its replay attack risk, "
+    "(3) which specific cipher suites were removed and why each was dropped, "
+    "(4) how forward secrecy is mandatory vs optional, "
+    "(5) the role of HKDF in key derivation, "
+    "(6) how server certificate encryption changed, and "
+    "(7) performance benchmarks comparing the two versions.",
 ]
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.8
+QUALITY_THRESHOLD = 0.95
 
 # -- Inline prompts ------------------------------------------------------------
 
 GENERATOR_PROMPT = _load_prompt("lab04_generator", "You are a technical expert. Provide clear, accurate, comprehensive answers to technical questions. Include examples where helpful.")
 EVALUATOR_PROMPT = _load_prompt("lab04_evaluator", (
-    "You are a strict technical evaluator. Score each dimension 0.0-1.0 using these rubrics:\n\n"
-    "Accuracy: 1.0=all correct, 0.7=minor inaccuracies, 0.4=significant errors, 0.0=wrong\n"
-    "Completeness: 1.0=every asked aspect covered with examples, 0.7=misses 1-2 dimensions, "
-    "0.4=superficial/missing major areas, 0.0=barely addresses question\n"
-    "Clarity: 1.0=well-structured+precise, 0.7=some vague sections, 0.4=confusing, 0.0=incoherent\n\n"
-    "Overall: weighted average (Accuracy 0.4, Completeness 0.4, Clarity 0.2). "
-    "Be strict — a generic answer that lacks specifics should score below 0.7.\n\n"
-    "Output EXACTLY this format:\nAccuracy: X.X\nCompleteness: X.X\nClarity: X.X\n"
+    "You evaluate technical answers. Score each dimension 0.0-1.0.\n\n"
+    "Accuracy: 1.0=all correct, 0.7=minor inaccuracies, 0.4=significant errors\n"
+    "Completeness: 1.0=every asked aspect covered with concrete detail. "
+    "Deduct 0.1 for each requirement that is missing or only vaguely mentioned. "
+    "If the question lists N specific requirements, only give 1.0 if ALL N "
+    "are covered in depth.\n"
+    "Clarity: 1.0=well-structured and precise, 0.7=some vague sections\n\n"
+    "Output EXACTLY this format:\n"
+    "Accuracy: X.X\nCompleteness: X.X\nClarity: X.X\n"
     "Overall: X.X\nFeedback: one line of specific improvement suggestions"
 ))
 OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve technical answers based on evaluator feedback. Rewrite the answer to address the specific feedback while keeping what was good.")
@@ -75,7 +84,7 @@ AGENT_PROMPT = (
     "{question}\n\nProcess:\n"
     "1. generate_answer to produce an initial answer\n"
     "2. evaluate_answer to score it\n"
-    "3. If Overall < 0.7, optimize_answer with feedback, then evaluate again\n"
+    "3. If Overall < 0.95, optimize_answer with feedback, then evaluate again\n"
     "4. Max {max_iter} evaluation cycles. Return the FINAL answer text."
 )
 
@@ -156,12 +165,41 @@ def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
     return content
 
 
-def _parse_overall(eval_text):
+import re as _re
+
+
+def _parse_score(eval_text, dimension):
+    """Extract a single numeric score for a dimension from evaluator output."""
     for line in eval_text.split("\n"):
-        if "overall" in line.lower():
+        low = line.lower()
+        if low.startswith(dimension) and "met" not in low and "missing" not in low:
             try: return float(line.split(":")[-1].strip())
             except ValueError: pass
-    return 0.5
+    return None
+
+
+def _parse_completeness_from_verdicts(eval_text):
+    """Count FULLY MET / PARTIALLY MET / MISSING verdicts and compute completeness."""
+    fully = len(_re.findall(r"FULLY MET", eval_text, _re.IGNORECASE))
+    partial = len(_re.findall(r"PARTIALLY MET", eval_text, _re.IGNORECASE))
+    missing = len(_re.findall(r"\bMISSING\b", eval_text, _re.IGNORECASE))
+    total = fully + partial + missing
+    if total == 0:
+        return None
+    return round((fully + 0.5 * partial) / total, 2)
+
+
+def _parse_overall(eval_text):
+    """Compute overall from sub-scores: Accuracy×0.4 + Completeness×0.4 + Clarity×0.2."""
+    acc = _parse_score(eval_text, "accuracy")
+    comp = _parse_completeness_from_verdicts(eval_text)
+    if comp is None:
+        comp = _parse_score(eval_text, "completeness")
+    clar = _parse_score(eval_text, "clarity")
+    if acc is not None and comp is not None and clar is not None:
+        return round(acc * 0.4 + comp * 0.4 + clar * 0.2, 2)
+    stated = _parse_score(eval_text, "overall")
+    return stated if stated is not None else 0.5
 
 
 # -- Tools ---------------------------------------------------------------------
@@ -189,7 +227,8 @@ def evaluate_answer(question: str, answer: str) -> str:
         Scores and one line of feedback.
     """
     return traced_llm_call([{"role": "system", "content": EVALUATOR_PROMPT},
-                            {"role": "user", "content": f"Question: {question}\n\nAnswer: {answer}"}])
+                            {"role": "user", "content": f"Question: {question}\n\nAnswer: {answer}"}],
+                           temperature=0.0, max_tokens=1024)
 
 
 @tool

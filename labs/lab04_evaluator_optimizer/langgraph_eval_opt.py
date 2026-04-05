@@ -21,7 +21,7 @@ QUESTIONS = load_user_inputs("lab04_questions.json")
 
 FRAMEWORK = "langgraph"
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.8
+QUALITY_THRESHOLD = 0.95
 
 SYS_GEN = load_prompt("lab04_generator.txt")
 SYS_EVAL = load_prompt("lab04_evaluator.txt")

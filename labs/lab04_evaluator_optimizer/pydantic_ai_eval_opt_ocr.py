@@ -28,7 +28,7 @@ OCR_SAMPLES = OCR_DATA["samples"]
 
 FRAMEWORK = "pydantic-ai"
 MAX_ITERATIONS = 3
-QUALITY_THRESHOLD = 0.8
+QUALITY_THRESHOLD = 0.95
 
 model = get_pydantic_model_multimodal()
 settings = pydantic_model_settings()

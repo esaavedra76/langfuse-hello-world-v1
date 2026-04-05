@@ -613,7 +613,7 @@ LABS = [
         "what_it_does": [
             "  Generator LLM produces an initial answer",
             "  Evaluator LLM scores it on multiple dimensions (0.0-1.0)",
-            "  If score < 0.8 threshold, optimizer rewrites with feedback",
+            "  If score < 0.95 threshold, optimizer rewrites with feedback",
             "  Loop repeats until convergence or max iterations",
         ],
         "use_cases": [
@@ -637,7 +637,7 @@ LABS = [
         "how_steps": [
             ("Generate Initial Answer", "Generator LLM produces a first-draft answer to the question"),
             ("Evaluate on Dimensions", "Evaluator LLM scores the answer on Accuracy, Completeness, and Clarity (0.0-1.0 each)"),
-            ("Check Convergence", "If Overall score >= 0.8 or max iterations reached → stop. Otherwise → optimize"),
+            ("Check Convergence", "If Overall score >= 0.95 or max iterations reached → stop. Otherwise → optimize"),
             ("Optimize with Feedback", "Optimizer LLM rewrites the answer incorporating the evaluator's specific feedback"),
         ],
         "trace_structure": [
@@ -685,7 +685,7 @@ LABS = [
         "langfuse_checklist": [
             "1. Tracing: Find 'eval-opt-loop' — count generate/evaluate/optimize cycles",
             "2. Scores: Plot iteration-{n}-quality progression — should trend upward",
-            "3. Final Score: Check final-quality meets your threshold (>= 0.8)",
+            "3. Final Score: Check final-quality meets your threshold (>= 0.95)",
             "4. Iteration Count: Easy questions converge in 1 cycle; harder ones (trade-offs, protocols) need 2-3",
             "5. Cost: Total tokens = iterations × (generate + evaluate + optimize) tokens",
             "6. Convergence Rate: What % of queries converge vs. hit max iterations?",

@@ -589,7 +589,7 @@ Technical Q&A refinement: given a technical question, iteratively improve the an
 - **Generator** -- produces a comprehensive technical answer
 - **Evaluator** -- scores on Accuracy, Completeness, and Clarity (0.0-1.0 each) plus an Overall score
 - **Optimizer** -- rewrites the answer addressing the evaluator's specific feedback
-- **Threshold** -- Overall >= 0.8 triggers convergence; max 3 iterations
+- **Threshold** -- Overall >= 0.95 triggers convergence; max 3 iterations
 
 ### Test Data
 
