@@ -38,8 +38,11 @@ def classify_node(state: RouterState) -> dict:
     return {"route": "general"}
 
 
+@observe(name="route_decision")
 def route_decision(state: RouterState) -> str:
-    return state["route"]
+    result = state["route"]
+    langfuse.update_current_span(output=result, metadata={"route": result})
+    return result
 
 
 HANDLER_PROMPTS = {

@@ -88,8 +88,14 @@ def act_node(state: ReActState) -> dict:
         obs = f"Concluded: {state.get('verdict', 'unknown')}"
     return {"observations": list(state["observations"]) + [obs], "iteration": state["iteration"] + 1}
 
+@observe(name="should_continue")
 def should_continue(state: ReActState) -> str:
-    return END if state.get("verdict") or state["iteration"] >= MAX_ITERATIONS else "think"
+    result = END if state.get("verdict") or state["iteration"] >= MAX_ITERATIONS else "think"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"verdict": state.get("verdict"), "iteration": state["iteration"]},
+    )
+    return result
 
 graph = StateGraph(ReActState)
 graph.add_node("think", think_node)

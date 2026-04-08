@@ -178,8 +178,11 @@ pipeline = graph.compile()
 ### Conditional routing
 
 ```python
+@observe(name="route_decision")
 def route_decision(state: RouterState) -> str:
-    return state["route"]  # must match a key in the mapping
+    result = state["route"]  # must match a key in the mapping
+    langfuse.update_current_span(output=result, metadata={"route": result})
+    return result
 
 graph.add_conditional_edges(
     "classify",
@@ -188,7 +191,7 @@ graph.add_conditional_edges(
 )
 ```
 
-**Critical:** The routing function must return a string that exactly matches a key in the mapping dict.
+**Critical:** The routing function must return a string that exactly matches a key in the mapping dict. Always decorate with `@observe` so the routing decision is visible in Langfuse traces.
 
 ### Fan-out / fan-in (parallelization)
 
@@ -210,10 +213,18 @@ Each parallel node should write to a different state key to avoid conflicts. In 
 ### Cyclic graphs (evaluate-optimize loops)
 
 ```python
+@observe(name="should_continue")
 def should_continue(state: EvalOptState) -> str:
     if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-        return "done"
-    return "optimize"
+        result = "done"
+    else:
+        result = "optimize"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"score": state["score"], "iteration": state["iteration"],
+                  "converged": state["converged"]},
+    )
+    return result
 
 graph.add_edge("generate", "evaluate")
 graph.add_conditional_edges(
@@ -223,7 +234,7 @@ graph.add_conditional_edges(
 graph.add_edge("optimize", "evaluate")  # loop back
 ```
 
-Always include an `iteration` counter and max limit to prevent infinite loops.
+Always include an `iteration` counter and max limit to prevent infinite loops. Always decorate routing functions with `@observe` so the decision and relevant state are visible in Langfuse.
 
 ### Dynamic node creation
 

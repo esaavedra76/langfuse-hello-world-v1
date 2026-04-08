@@ -963,18 +963,19 @@ code_block(s, 0.7, 1.8, 5.6, 2.3, [
 cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
 tb(s, 6.9, 1.35, 5.6, 0.35, "Conditional Routing (Lab 02)", 18, GR, True)
 code_block(s, 6.9, 1.8, 5.6, 2.3, [
+    "@observe(name='route_decision')",
     "def route_decision(state: RouterState):",
-    "    return state['route']  # str key",
+    "    result = state['route']",
+    "    langfuse.update_current_span(",
+    "        output=result, metadata={'route': result})",
+    "    return result",
     "",
-    "graph.add_edge(START, 'classify')",
     "graph.add_conditional_edges(",
     "    'classify',",
     "    route_decision,",
-    "    {",
-    "        'technical': 'technical',",
-    "        'billing': 'billing',",
-    "        'general': 'general',",
-    "    },",
+    "    {'technical': 'technical',",
+    "     'billing': 'billing',",
+    "     'general': 'general'},",
     ")",
 ])
 
@@ -1014,36 +1015,38 @@ tb(s, 0.8, 0.75, 11.7, 0.4, "Unique to LangGraph: explicit cycles enable evaluat
 cd(s, 0.5, 1.3, 6.0, 3.0, CARD)
 tb(s, 0.7, 1.35, 5.6, 0.35, "Evaluator-Optimizer Loop (Lab 04)", 18, RD, True)
 code_block(s, 0.7, 1.8, 5.6, 2.3, [
+    "@observe(name='should_continue')",
     "def should_continue(state):",
     "    if state['converged'] or \\",
     "       state['iteration'] >= MAX_ITER:",
-    "        return 'done'",
-    "    return 'optimize'",
+    "        result = 'done'",
+    "    else: result = 'optimize'",
+    "    langfuse.update_current_span(",
+    "        output=result, metadata={...})",
+    "    return result",
     "",
-    "graph.add_edge(START, 'generate')",
-    "graph.add_edge('generate', 'evaluate')",
     "graph.add_conditional_edges(",
     "    'evaluate', should_continue,",
     "    {'optimize': 'optimize', 'done': END})",
-    "graph.add_edge('optimize', 'evaluate')  # CYCLE!",
 ])
 
 # Plan-Execute
 cd(s, 6.7, 1.3, 6.0, 3.0, CARD)
 tb(s, 6.9, 1.35, 5.6, 0.35, "Plan-Execute Loop (Lab 07)", 18, TL, True)
 code_block(s, 6.9, 1.8, 5.6, 2.3, [
+    "@observe(name='should_continue')",
     "def should_continue(state):",
-    "    if state['current_step'] >= len(state['plan']):",
-    "        return 'summarize'",
-    "    return 'execute'",
+    "    result = 'summarize' if \\",
+    "      state['current_step'] >= len(state['plan'])",
+    "      else 'execute'",
+    "    langfuse.update_current_span(",
+    "        output=result, metadata={...})",
+    "    return result",
     "",
-    "graph.add_edge(START, 'plan')",
-    "graph.add_edge('plan', 'execute')",
     "graph.add_conditional_edges(",
     "    'execute', should_continue,",
     "    {'execute': 'execute',       # CYCLE!",
     "     'summarize': 'summarize'})",
-    "graph.add_edge('summarize', END)",
 ])
 
 # Key insight

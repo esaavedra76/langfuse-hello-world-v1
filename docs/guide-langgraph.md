@@ -371,11 +371,15 @@ handler nodes.
 
 ![Conditional Routing](images/guide-langgraph-conditional.svg)
 
-The routing function reads the `route` field set by the classify node:
+The routing function reads the `route` field set by the classify node and logs the
+decision to Langfuse:
 
 ```python
+@observe(name="route_decision")
 def route_decision(state: RouterState) -> str:
-    return state["route"]
+    result = state["route"]
+    langfuse.update_current_span(output=result, metadata={"route": result})
+    return result
 ```
 
 Graph construction with `add_conditional_edges`:
@@ -497,10 +501,18 @@ This is what makes LangGraph special -- explicit cycles in the graph. The
 back to evaluate:
 
 ```python
+@observe(name="should_continue")
 def should_continue(state: EvalOptState) -> str:
     if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-        return "done"
-    return "optimize"
+        result = "done"
+    else:
+        result = "optimize"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"score": state["score"], "iteration": state["iteration"],
+                  "converged": state["converged"]},
+    )
+    return result
 
 graph = StateGraph(EvalOptState)
 graph.add_node("generate", generate_node)
@@ -572,11 +584,17 @@ graph.add_conditional_edges(
 react_agent = graph.compile()
 ```
 
-The conditional edge function:
+The conditional edge function logs the routing decision to Langfuse:
 
 ```python
+@observe(name="should_continue")
 def should_continue(state: ReActState) -> str:
-    return END if state.get("verdict") or state["iteration"] >= MAX_ITERATIONS else "think"
+    result = END if state.get("verdict") or state["iteration"] >= MAX_ITERATIONS else "think"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"verdict": state.get("verdict"), "iteration": state["iteration"]},
+    )
+    return result
 ```
 
 The think node parses the LLM output to extract an action (search, verify, or conclude):
@@ -635,8 +653,14 @@ a time. When all steps are done, a summarizer produces the final output.
 ![Plan-Execute Loop](images/guide-langgraph-plan-execute.svg)
 
 ```python
+@observe(name="should_continue")
 def should_continue(state: PlanState) -> str:
-    return "summarize" if state["current_step"] >= len(state["plan"]) else "execute"
+    result = "summarize" if state["current_step"] >= len(state["plan"]) else "execute"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"current_step": state["current_step"], "total_steps": len(state["plan"])},
+    )
+    return result
 
 graph = StateGraph(PlanState)
 graph.add_node("plan", plan_node)
@@ -724,15 +748,25 @@ def _dispatch_step(step: str, state: PlanState) -> str:
    Wrap your top-level call in `propagate_attributes(tags=[...], metadata={...})` to make
    traces filterable in the Langfuse UI.
 
-8. **Track loop iterations in state.**
+8. **Track loop iterations in state and trace routing decisions.**
    For cyclic graphs, always include an `iteration` counter and a maximum iteration limit
-   to prevent infinite loops:
+   to prevent infinite loops. Decorate routing functions with `@observe` so the decision
+   is visible in Langfuse:
    ```python
    MAX_ITERATIONS = 3
+
+   @observe(name="should_continue")
    def should_continue(state) -> str:
        if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-           return "done"
-       return "optimize"
+           result = "done"
+       else:
+           result = "optimize"
+       langfuse.update_current_span(
+           output=result,
+           metadata={"score": state["score"], "iteration": state["iteration"],
+                     "converged": state["converged"]},
+       )
+       return result
    ```
 
 9. **Use `score_trace()` to attach evaluation scores.**
@@ -892,15 +926,22 @@ def should_continue(state) -> str:
 This manifests as the script hanging, burning tokens indefinitely, or eventually hitting
 a system-level timeout.
 
-**Fix:** Always include a `MAX_ITERATIONS` guard.
+**Fix:** Always include a `MAX_ITERATIONS` guard and `@observe` for traceability.
 
 ```python
 MAX_ITERATIONS = 3
 
+@observe(name="should_continue")
 def should_continue(state) -> str:
     if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-        return "done"
-    return "optimize"
+        result = "done"
+    else:
+        result = "optimize"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"iteration": state["iteration"], "converged": state["converged"]},
+    )
+    return result
 ```
 
 Every cyclic graph in this project (Labs 04, 06, 07) includes this pattern. Lab 04 uses
@@ -1075,6 +1116,7 @@ processing node.
 
 ```python
 # Debug wrapper you can drop into any routing function
+@observe(name="route_decision")
 def route_decision(state: RouterState) -> str:
     route = state["route"]
     valid = {"technical", "billing", "general"}
@@ -1083,6 +1125,7 @@ def route_decision(state: RouterState) -> str:
         print(f"[WARN] Full state: {state}")
         route = "general"
     print(f"[DEBUG] Routing to: {route!r}")
+    langfuse.update_current_span(output=route, metadata={"route": route})
     return route
 ```
 
@@ -1385,15 +1428,24 @@ def evaluate_node(state: EvalOptState) -> dict:
         "converged": overall >= QUALITY_THRESHOLD,
     }
 
+@observe(name="should_continue")
 def should_continue(state: EvalOptState) -> str:
     if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-        return "done"
-    return "optimize"
+        result = "done"
+    else:
+        result = "optimize"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"score": state["score"], "iteration": state["iteration"],
+                  "converged": state["converged"]},
+    )
+    return result
 ```
 
-The pattern has three parts: (1) a parser that extracts a numeric signal from the LLM
-output, (2) a state field (`converged`) that records whether the threshold was met, and
-(3) a routing function that checks both convergence and the iteration guard.
+The pattern has four parts: (1) a parser that extracts a numeric signal from the LLM
+output, (2) a state field (`converged`) that records whether the threshold was met,
+(3) a routing function that checks both convergence and the iteration guard, and
+(4) `@observe` tracing so the routing decision is visible in Langfuse.
 
 ### 3. Action dispatch in ReAct (Lab 06)
 

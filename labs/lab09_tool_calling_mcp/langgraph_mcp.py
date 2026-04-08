@@ -219,10 +219,20 @@ def tool_loop_node(state: ToolState) -> dict:
     return {"final_answer": content, "messages": messages + [{"role": "assistant", "content": content}]}
 
 
+@observe(name="should_continue")
 def should_continue(state: ToolState) -> str:
+    tool_calls = len(state.get("tool_calls") or [])
     if state.get("final_answer"):
-        return END
-    return END if len(state.get("tool_calls") or []) >= MAX_TOOL_ROUNDS else "tool_loop"
+        result = END
+    elif tool_calls >= MAX_TOOL_ROUNDS:
+        result = END
+    else:
+        result = "tool_loop"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"has_final_answer": bool(state.get("final_answer")), "tool_calls": tool_calls},
+    )
+    return result
 
 
 graph = StateGraph(ToolState)

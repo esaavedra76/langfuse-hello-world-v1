@@ -271,12 +271,19 @@ def generate_node(state: RAGState) -> dict:
 
 # ── Conditional edges ────────────────────────────────────────────────────
 
+@observe(name="after_evaluate")
 def after_evaluate(state: RAGState) -> str:
     if state.get("converged", False):
-        return "generate"
-    if state.get("iteration", 0) >= MAX_REFINEMENTS:
-        return "generate"
-    return "refine_query"
+        result = "generate"
+    elif state.get("iteration", 0) >= MAX_REFINEMENTS:
+        result = "generate"
+    else:
+        result = "refine_query"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"converged": state.get("converged", False), "iteration": state.get("iteration", 0)},
+    )
+    return result
 
 
 # ── Build graph ──────────────────────────────────────────────────────────

@@ -213,10 +213,17 @@ def optimize_node(state: EvalOptState) -> dict:
     ])}
 
 
+@observe(name="should_continue")
 def should_continue(state: EvalOptState) -> str:
     if state["converged"] or state["iteration"] >= MAX_ITERATIONS:
-        return "done"
-    return "optimize"
+        result = "done"
+    else:
+        result = "optimize"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"score": state["score"], "iteration": state["iteration"], "converged": state["converged"]},
+    )
+    return result
 
 
 # Build the cyclic graph

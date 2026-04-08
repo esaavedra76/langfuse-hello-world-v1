@@ -104,8 +104,14 @@ def _dispatch_step(step: str, state: PlanState) -> str:
     ])
 
 
+@observe(name="should_continue")
 def should_continue(state: PlanState) -> str:
-    return "summarize" if state["current_step"] >= len(state["plan"]) else "execute"
+    result = "summarize" if state["current_step"] >= len(state["plan"]) else "execute"
+    langfuse.update_current_span(
+        output=result,
+        metadata={"current_step": state["current_step"], "total_steps": len(state["plan"])},
+    )
+    return result
 
 
 @observe(name="summarize-results")
