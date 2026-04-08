@@ -53,7 +53,7 @@ services:
       # Langfuse observability — traces flow executions to the local Langfuse instance
       LANGFUSE_SECRET_KEY: sk-lf-hello-world
       LANGFUSE_PUBLIC_KEY: pk-lf-hello-world
-      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_HOST: http://langfuse-web:3000
 
       # Ollama — makes local models available inside Langflow components
       OLLAMA_BASE_URL: http://ollama:11434
