@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+    <marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">Learning Path — 8 Progressive Demos</text>
+  <text x="450" y="48" text-anchor="middle" font-size="11" fill="#6B7280">Each script builds on concepts from the previous one</text>
+
+  <!-- Row 1: demos 0-3 -->
+  <!-- Demo 0 -->
+  <rect x="20" y="75" width="190" height="110" rx="10" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="75" width="190" height="28" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <rect x="20" y="90" width="190" height="13" fill="#DCFCE7"/>
+  <text x="115" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">00  Setup</text>
+  <text x="115" y="120" text-anchor="middle" font-size="10" fill="#374151">Pull Ollama model</text>
+  <text x="115" y="135" text-anchor="middle" font-size="10" fill="#374151">Verify connectivity</text>
+  <text x="115" y="155" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Foundation</text>
+
+  <!-- Arrow 0→1 -->
+  <line x1="210" y1="130" x2="235" y2="130" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 1 -->
+  <rect x="240" y="75" width="190" height="110" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="240" y="75" width="190" height="28" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="240" y="90" width="190" height="13" fill="#DBEAFE"/>
+  <text x="335" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">01  Tracing</text>
+  <text x="335" y="120" text-anchor="middle" font-size="10" fill="#374151">@observe decorator</text>
+  <text x="335" y="135" text-anchor="middle" font-size="10" fill="#374151">Nested spans &amp; generations</text>
+  <text x="335" y="155" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">The backbone</text>
+
+  <!-- Arrow 1→2 -->
+  <line x1="430" y1="130" x2="455" y2="130" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 2 -->
+  <rect x="460" y="75" width="190" height="110" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="460" y="75" width="190" height="28" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="460" y="90" width="190" height="13" fill="#DBEAFE"/>
+  <text x="555" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">02  Prompts</text>
+  <text x="555" y="120" text-anchor="middle" font-size="10" fill="#374151">Version &amp; label prompts</text>
+  <text x="555" y="135" text-anchor="middle" font-size="10" fill="#374151">Chat prompts &amp; config</text>
+  <text x="555" y="155" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Prompt as code</text>
+
+  <!-- Arrow 2→3 -->
+  <line x1="650" y1="130" x2="675" y2="130" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 3 -->
+  <rect x="680" y="75" width="190" height="110" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="680" y="75" width="190" height="28" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <rect x="680" y="90" width="190" height="13" fill="#DBEAFE"/>
+  <text x="775" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">03  Sessions</text>
+  <text x="775" y="120" text-anchor="middle" font-size="10" fill="#374151">Multi-turn conversations</text>
+  <text x="775" y="135" text-anchor="middle" font-size="10" fill="#374151">User tracking</text>
+  <text x="775" y="155" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Real-world context</text>
+
+  <!-- Connector row 1 → row 2 -->
+  <line x1="775" y1="185" x2="775" y2="220" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="775" y1="220" x2="115" y2="220" stroke="#94A3B8" stroke-width="1.5"/>
+  <line x1="115" y1="220" x2="115" y2="245" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Row 2: demos 4-7 -->
+  <!-- Demo 4 -->
+  <rect x="20" y="250" width="190" height="110" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="250" width="190" height="28" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="20" y="265" width="190" height="13" fill="#EDE9FE"/>
+  <text x="115" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">04  Datasets</text>
+  <text x="115" y="295" text-anchor="middle" font-size="10" fill="#374151">Golden test sets</text>
+  <text x="115" y="310" text-anchor="middle" font-size="10" fill="#374151">Experiment runs</text>
+  <text x="115" y="330" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Regression testing</text>
+
+  <!-- Arrow 4→5 -->
+  <line x1="210" y1="305" x2="235" y2="305" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 5 -->
+  <rect x="240" y="250" width="190" height="110" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="240" y="250" width="190" height="28" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="240" y="265" width="190" height="13" fill="#EDE9FE"/>
+  <text x="335" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">05  Scores</text>
+  <text x="335" y="295" text-anchor="middle" font-size="10" fill="#374151">User feedback</text>
+  <text x="335" y="310" text-anchor="middle" font-size="10" fill="#374151">Programmatic checks</text>
+  <text x="335" y="330" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Quality signals</text>
+
+  <!-- Arrow 5→6 -->
+  <line x1="430" y1="305" x2="455" y2="305" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 6 -->
+  <rect x="460" y="250" width="190" height="110" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="460" y="250" width="190" height="28" rx="10" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="460" y="265" width="190" height="13" fill="#FDE68A"/>
+  <text x="555" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">06  LLM Judge</text>
+  <text x="555" y="295" text-anchor="middle" font-size="10" fill="#374151">Automated evals</text>
+  <text x="555" y="310" text-anchor="middle" font-size="10" fill="#374151">Relevance &amp; factuality</text>
+  <text x="555" y="330" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Evaluation at scale</text>
+
+  <!-- Arrow 6→7 -->
+  <line x1="650" y1="305" x2="675" y2="305" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Demo 7 -->
+  <rect x="680" y="250" width="190" height="110" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="680" y="250" width="190" height="28" rx="10" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="680" y="265" width="190" height="13" fill="#FDE68A"/>
+  <text x="775" y="270" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">07  Costs</text>
+  <text x="775" y="295" text-anchor="middle" font-size="10" fill="#374151">Token usage tracking</text>
+  <text x="775" y="310" text-anchor="middle" font-size="10" fill="#374151">Per-user cost breakdown</text>
+  <text x="775" y="330" text-anchor="middle" font-size="9" font-style="italic" fill="#6B7280">Budget optimization</text>
+</svg>

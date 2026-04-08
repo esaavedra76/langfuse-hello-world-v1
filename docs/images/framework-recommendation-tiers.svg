@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowFR" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <linearGradient id="gradPrimary" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="gradSecondary" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="gradSupp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <marker id="arrFR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <text x="480" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1F2937">Framework Recommendation: Three-Tier Approach</text>
+  <text x="480" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Optimized for educational transparency, Langfuse integration, and pattern coverage</text>
+
+  <!-- PRIMARY TIER -->
+  <rect x="30" y="75" width="900" height="130" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowFR)"/>
+  <rect x="30" y="75" width="6" height="130" rx="3" fill="url(#gradPrimary)"/>
+
+  <rect x="55" y="88" width="80" height="24" rx="12" fill="url(#gradPrimary)"/>
+  <text x="95" y="105" text-anchor="middle" font-size="11" font-weight="700" fill="white">PRIMARY</text>
+
+  <text x="150" y="105" font-size="18" font-weight="700" fill="#1E40AF">Pydantic AI</text>
+  <text x="305" y="105" font-size="12" fill="#6B7280">v1.74.0</text>
+
+  <text x="55" y="130" font-size="11" fill="#374151">6 of 10 labs: Prompt Chaining, Routing, Parallelization, Tool Use, Evaluator-Optimizer, Multi-Agent Delegation</text>
+
+  <!-- Primary features -->
+  <rect x="55" y="148" width="140" height="28" rx="6" fill="white" stroke="#93C5FD" stroke-width="1"/>
+  <text x="125" y="167" text-anchor="middle" font-size="10" fill="#1E40AF">No magic / transparent</text>
+
+  <rect x="205" y="148" width="130" height="28" rx="6" fill="white" stroke="#93C5FD" stroke-width="1"/>
+  <text x="270" y="167" text-anchor="middle" font-size="10" fill="#1E40AF">Type-safe Python</text>
+
+  <rect x="345" y="148" width="120" height="28" rx="6" fill="white" stroke="#93C5FD" stroke-width="1"/>
+  <text x="405" y="167" text-anchor="middle" font-size="10" fill="#1E40AF">25+ LLM providers</text>
+
+  <rect x="475" y="148" width="175" height="28" rx="6" fill="white" stroke="#93C5FD" stroke-width="1"/>
+  <text x="562" y="167" text-anchor="middle" font-size="10" fill="#1E40AF">Agent.instrument_all() OTEL</text>
+
+  <rect x="660" y="148" width="130" height="28" rx="6" fill="white" stroke="#93C5FD" stroke-width="1"/>
+  <text x="725" y="167" text-anchor="middle" font-size="10" fill="#1E40AF">V1 API stability</text>
+
+  <text x="880" y="105" text-anchor="middle" font-size="28" font-weight="700" fill="#2563EB">9/10</text>
+  <text x="880" y="120" text-anchor="middle" font-size="9" fill="#6B7280">transparency</text>
+
+  <!-- SECONDARY TIER -->
+  <rect x="30" y="225" width="900" height="130" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowFR)"/>
+  <rect x="30" y="225" width="6" height="130" rx="3" fill="url(#gradSecondary)"/>
+
+  <rect x="55" y="238" width="110" height="24" rx="12" fill="url(#gradSecondary)"/>
+  <text x="110" y="255" text-anchor="middle" font-size="11" font-weight="700" fill="white">SECONDARY</text>
+
+  <text x="180" y="255" font-size="18" font-weight="700" fill="#5B21B6">LangGraph</text>
+  <text x="310" y="255" font-size="12" fill="#6B7280">v0.3.x</text>
+
+  <text x="55" y="280" font-size="11" fill="#374151">3 of 10 labs: ReAct Agent, Planning Agent, Multi-Agent Supervisor</text>
+
+  <!-- Secondary features -->
+  <rect x="55" y="298" width="155" height="28" rx="6" fill="white" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="132" y="317" text-anchor="middle" font-size="10" fill="#5B21B6">Graph visualization</text>
+
+  <rect x="220" y="298" width="165" height="28" rx="6" fill="white" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="302" y="317" text-anchor="middle" font-size="10" fill="#5B21B6">Checkpoint pause/resume</text>
+
+  <rect x="395" y="298" width="150" height="28" rx="6" fill="white" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="470" y="317" text-anchor="middle" font-size="10" fill="#5B21B6">200+ online courses</text>
+
+  <rect x="555" y="298" width="175" height="28" rx="6" fill="white" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="642" y="317" text-anchor="middle" font-size="10" fill="#5B21B6">CallbackHandler Langfuse</text>
+
+  <text x="880" y="255" text-anchor="middle" font-size="28" font-weight="700" fill="#7C3AED">8/10</text>
+  <text x="880" y="270" text-anchor="middle" font-size="9" fill="#6B7280">transparency</text>
+
+  <!-- SUPPLEMENTARY TIER -->
+  <rect x="30" y="375" width="900" height="130" rx="12" fill="#F0FDF4" stroke="#059669" stroke-width="2" filter="url(#shadowFR)"/>
+  <rect x="30" y="375" width="6" height="130" rx="3" fill="url(#gradSupp)"/>
+
+  <rect x="55" y="388" width="145" height="24" rx="12" fill="url(#gradSupp)"/>
+  <text x="127" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="white">SUPPLEMENTARY</text>
+
+  <text x="215" y="405" font-size="18" font-weight="700" fill="#065F46">smolagents</text>
+  <text x="355" y="405" font-size="12" fill="#6B7280">HuggingFace</text>
+
+  <text x="55" y="430" font-size="11" fill="#374151">1 lab + reference: Agent Fundamentals ("What IS an agent?")</text>
+
+  <!-- Supplementary features -->
+  <rect x="55" y="448" width="175" height="28" rx="6" fill="white" stroke="#6EE7B7" stroke-width="1"/>
+  <text x="142" y="467" text-anchor="middle" font-size="10" fill="#065F46">~1,000 lines total source</text>
+
+  <rect x="240" y="448" width="150" height="28" rx="6" fill="white" stroke="#6EE7B7" stroke-width="1"/>
+  <text x="315" y="467" text-anchor="middle" font-size="10" fill="#065F46">Code-as-action agent</text>
+
+  <rect x="400" y="448" width="155" height="28" rx="6" fill="white" stroke="#6EE7B7" stroke-width="1"/>
+  <text x="477" y="467" text-anchor="middle" font-size="10" fill="#065F46">Build agent in &lt;10 lines</text>
+
+  <rect x="565" y="448" width="175" height="28" rx="6" fill="white" stroke="#6EE7B7" stroke-width="1"/>
+  <text x="652" y="467" text-anchor="middle" font-size="10" fill="#065F46">SmolagentsInstrumentor</text>
+
+  <text x="880" y="405" text-anchor="middle" font-size="28" font-weight="700" fill="#059669">9/10</text>
+  <text x="880" y="420" text-anchor="middle" font-size="9" fill="#6B7280">transparency</text>
+</svg>

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#DC2626"/>
+    </marker>
+    <marker id="arr3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Lab 08: RAG Agent — Corrective Retrieval-Augmented Generation</text>
+  <text x="450" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Retrieve → Evaluate Relevance → Refine Query (if needed) → Generate Grounded Answer</text>
+
+  <!-- Document Store -->
+  <rect x="30" y="80" width="160" height="180" rx="14" fill="#F3F4F6" stroke="#6B7280" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="110" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">Document Store</text>
+  <text x="110" y="125" text-anchor="middle" font-size="9" fill="#6B7280">15 documents</text>
+  <rect x="45" y="135" width="130" height="18" rx="4" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="110" y="148" text-anchor="middle" font-size="8" fill="#374151">Python, Docker, K8s...</text>
+  <rect x="45" y="158" width="130" height="18" rx="4" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="110" y="171" text-anchor="middle" font-size="8" fill="#374151">RAG, ML, SQL, Git...</text>
+  <rect x="45" y="181" width="130" height="18" rx="4" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="110" y="194" text-anchor="middle" font-size="8" fill="#374151">LangGraph, Pydantic...</text>
+  <rect x="45" y="204" width="130" height="18" rx="4" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="110" y="217" text-anchor="middle" font-size="8" fill="#374151">Observability, Agents...</text>
+
+  <!-- User Query -->
+  <rect x="30" y="290" width="160" height="50" rx="12" fill="#1F2937" filter="url(#sh1)"/>
+  <text x="110" y="320" text-anchor="middle" font-size="11" font-weight="700" fill="white">User Query</text>
+
+  <!-- Arrow: Query → Retrieve -->
+  <line x1="190" y1="315" x2="235" y2="200" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Retrieve -->
+  <rect x="240" y="140" width="160" height="80" rx="14" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="320" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Retrieve</text>
+  <text x="320" y="190" text-anchor="middle" font-size="9" fill="#374151">BM25 keyword search</text>
+  <text x="320" y="205" text-anchor="middle" font-size="9" fill="#374151">Return top-K chunks</text>
+
+  <!-- Arrow: Retrieve → Evaluate -->
+  <line x1="400" y1="180" x2="445" y2="180" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- Evaluate Relevance -->
+  <rect x="450" y="140" width="180" height="80" rx="14" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="540" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Evaluate Relevance</text>
+  <text x="540" y="190" text-anchor="middle" font-size="9" fill="#374151">LLM judges: are chunks</text>
+  <text x="540" y="205" text-anchor="middle" font-size="9" fill="#374151">relevant? (score 0.0-1.0)</text>
+
+  <!-- Decision diamond -->
+  <polygon points="540,240 570,265 540,290 510,265" fill="white" stroke="#D97706" stroke-width="1.5"/>
+  <text x="540" y="269" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">≥0.5?</text>
+
+  <!-- YES → Generate -->
+  <line x1="570" y1="265" x2="670" y2="265" stroke="#059669" stroke-width="1.8" marker-end="url(#arr3)"/>
+  <text x="620" y="258" text-anchor="middle" font-size="9" fill="#059669">YES</text>
+
+  <!-- NO → Refine Query -->
+  <line x1="540" y1="290" x2="540" y2="340" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr2)"/>
+  <text x="555" y="318" font-size="9" fill="#DC2626">NO</text>
+
+  <!-- Refine Query -->
+  <rect x="460" y="345" width="160" height="60" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="540" y="370" text-anchor="middle" font-size="11" font-weight="700" fill="#991B1B">Refine Query</text>
+  <text x="540" y="388" text-anchor="middle" font-size="9" fill="#374151">LLM rewrites query (max 2×)</text>
+
+  <!-- Loop back: Refine → Retrieve -->
+  <path d="M 460 375 L 320 375 L 320 225" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+  <text x="380" y="368" text-anchor="middle" font-size="8" fill="#DC2626">retry</text>
+
+  <!-- Generate -->
+  <rect x="675" y="230" width="190" height="80" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="770" y="260" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">Generate Answer</text>
+  <text x="770" y="280" text-anchor="middle" font-size="9" fill="#374151">LLM generates grounded</text>
+  <text x="770" y="295" text-anchor="middle" font-size="9" fill="#374151">answer with citations [docXX]</text>
+
+  <!-- Arrow: Generate → Answer -->
+  <line x1="770" y1="310" x2="770" y2="345" stroke="#059669" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <!-- Final Answer -->
+  <rect x="675" y="350" width="190" height="50" rx="12" fill="#059669" filter="url(#sh1)"/>
+  <text x="770" y="380" text-anchor="middle" font-size="12" font-weight="700" fill="white">Grounded Answer</text>
+
+  <!-- Langfuse Scoring -->
+  <rect x="30" y="420" width="840" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="60" y="445" font-size="10" font-weight="700" fill="#5B21B6">Langfuse Scores:</text>
+  <text x="200" y="445" font-size="9" fill="#374151">retrieval-relevance (0.0-1.0)</text>
+  <text x="390" y="445" font-size="9" fill="#374151">answer-grounded (BOOL)</text>
+  <text x="550" y="445" font-size="9" fill="#374151">retrieval-iterations (NUM)</text>
+  <text x="720" y="445" font-size="9" fill="#374151">chunk-count (NUM)</text>
+</svg>

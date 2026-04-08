@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate the Langfuse Hello World workshop presentation."""
 
+from pathlib import Path
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -184,7 +185,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
 ], 16, GRAY)
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "What to look for in the UI:", 22, GREEN, True)
-add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
+add_bullet_slide(slide, 7, 2.1, 5.8, 2.5, [
     "  Tracing (sidebar) > click a trace > waterfall view",
     "  See the full execution: retrieve > generate",
     "  Click a generation to see exact prompt + response",
@@ -349,7 +350,7 @@ add_text_box(slide, 1.1, 5.3, 11, 0.4, "Production Pattern + Server-Side Evals",
 add_text_box(slide, 1.1, 5.75, 11, 1.2,
              "SDK: store judge rubrics as versioned prompts, track via Linked Generations.\n"
              "Server-side: Settings > LLM Connections (OpenAI provider, http://ollama:11434/v1,\n"
-             "model: qwen3.5:9b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
+             "model: gemma4:26b or gemma4:e2b). Set Output token limit to 4096+ for thinking models.", 16, WHITE)
 
 # ==========================================================================
 # SLIDE 11 — Demo 07: Cost Tracking
@@ -383,7 +384,52 @@ add_text_box(slide, 1.1, 5.35, 11, 1.0,
              "You can't optimize what you don't measure.", 16, WHITE)
 
 # ==========================================================================
-# SLIDE 12 — Quick Start Summary
+# SLIDE 12 — Configuring Model Costs
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 8, 0.7, "Configuring Model Costs", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11, 0.5,
+             "Popular models (OpenAI, Anthropic, Google) have built-in pricing. Custom models need manual setup.", 18, ACCENT_LIGHT)
+
+add_text_box(slide, 0.8, 1.6, 5.5, 0.5, "Option A: Via the UI", 22, YELLOW, True)
+add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.0, [
+    "  Settings (sidebar) > Models tab",
+    "  Click + Add model definition",
+    "  Set model name, match pattern (regex),",
+    "    input price, output price, tokenizer",
+    "  Match pattern maps model names in traces",
+    "    to this pricing definition",
+], 16, GRAY)
+
+add_text_box(slide, 7, 1.6, 5.5, 0.5, "Option B: Via the API", 22, GREEN, True)
+add_bullet_slide(slide, 7, 2.1, 5.8, 3.0, [
+    "  from langfuse.api import LangfuseAPI",
+    "  rest_api.models.create(",
+    "    model_name, match_pattern,",
+    "    unit=\"TOKENS\",",
+    "    input_price, output_price,",
+    "    tokenizer_id, tokenizer_config)",
+    "  See 07_cost_tracking.py for full example",
+], 15, GRAY)
+
+# Model definition fields table
+fields = [
+    ("Model name", "Display name", "gemini-3.1-flash-lite-preview"),
+    ("Match pattern", "Regex against model param in traces", r"gemini-3\.1-flash-lite.*"),
+    ("Input / Output price", "Cost per token", "$0.10 / $0.40 per 1M tokens"),
+    ("Tokenizer", "How Langfuse counts tokens", "openai (tokenizerModel: gpt-4o)"),
+]
+
+add_text_box(slide, 0.8, 5.2, 11.7, 0.4, "Fields to configure:", 18, WHITE, True)
+for i, (field, desc, example) in enumerate(fields):
+    y = 5.65 + i * 0.45
+    add_text_box(slide, 1.0, y, 2.8, 0.4, field, 14, ORANGE, True)
+    add_text_box(slide, 3.9, y, 3.5, 0.4, desc, 14, GRAY)
+    add_text_box(slide, 7.5, y, 4.8, 0.4, example, 13, ACCENT_LIGHT)
+
+# ==========================================================================
+# SLIDE 13 — Quick Start Summary
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
@@ -406,6 +452,109 @@ for i, (num, cmd, desc) in enumerate(steps):
 
 add_text_box(slide, 0.8, 6.8, 11.7, 0.5,
              "Login:  admin@example.com  /  admin123", 18, YELLOW, False, PP_ALIGN.CENTER)
+
+# ==========================================================================
+# SLIDE — Switching Providers & Models
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Switching Providers & Models", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "Two env vars control everything — zero code changes across all 8 demos and 91 lab scripts", 18, ACCENT_LIGHT)
+
+add_card(slide, 0.8, 1.5, 5.2, 1.2, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 1.1, 1.55, 4.8, 0.4, ".env — the two key variables:", 16, GREEN, True)
+add_text_box(slide, 1.1, 1.95, 4.8, 0.6,
+             "LLM_PROVIDER=ollama\n"
+             "OLLAMA_MODEL=gemma4:e2b", 16, WHITE)
+
+add_card(slide, 6.3, 1.5, 6.2, 1.2, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 6.5, 1.55, 5.8, 0.4, "Cloud extras:", 16, ACCENT_LIGHT, True)
+add_text_box(slide, 6.5, 1.95, 5.8, 0.6,
+             "uv sync --extra azure\n"
+             "uv sync --extra gcp\n"
+             "uv sync --extra aws", 14, GRAY)
+
+# Model catalog
+providers = [
+    ("Ollama", "ollama", [
+        ("gemma4:e2b", "7.2 GB, default"),
+        ("gemma4:e4b", "9.6 GB, edge 4.5B"),
+        ("gemma4:26b", "18 GB, judge/eval"),
+        ("gemma4:31b", "20 GB, highest quality"),
+    ], GREEN),
+    ("Azure OpenAI", "azure", [
+        ("gpt-4o", "Flagship multimodal"),
+        ("gpt-4.1", "Latest reasoning"),
+        ("gpt-4.1-mini", "Cheaper reasoning"),
+        ("gpt-4.1-nano", "Fastest, lowest cost"),
+    ], ACCENT_LIGHT),
+    ("Google Gemini", "gcp", [
+        ("gemini-2.5-flash", "Fast, balanced"),
+        ("gemini-2.5-pro", "Highest quality"),
+        ("gemini-2.0-flash-lite", "Cheapest"),
+        ("", ""),
+    ], YELLOW),
+    ("AWS Bedrock", "aws", [
+        ("claude-sonnet-4-5-*", "Claude Sonnet 4.5"),
+        ("claude-haiku-4-5-*", "Claude Haiku 4.5"),
+        ("nova-pro-v1:0", "Amazon Nova Pro"),
+        ("mistral-large-3-*", "Mistral Large 3"),
+    ], ORANGE),
+]
+
+for col, (name, provider_key, models, color) in enumerate(providers):
+    x = 0.8 + col * 3.15
+    y_top = 3.0
+    add_card(slide, x, y_top, 3.0, 3.8, BG_CARD)
+    add_text_box(slide, x + 0.15, y_top + 0.05, 2.7, 0.35, name, 16, color, True, PP_ALIGN.CENTER)
+    add_text_box(slide, x + 0.15, y_top + 0.35, 2.7, 0.25,
+                 f"LLM_PROVIDER={provider_key}", 11, GRAY, False, PP_ALIGN.CENTER)
+    for j, (model, desc) in enumerate(models):
+        my = y_top + 0.75 + j * 0.72
+        if model:
+            add_text_box(slide, x + 0.15, my, 2.7, 0.3, model, 12, WHITE, True)
+            add_text_box(slide, x + 0.15, my + 0.28, 2.7, 0.3, desc, 10, GRAY)
+
+# ==========================================================================
+# SLIDE — Prompt Management: File vs. Langfuse
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Prompt Management: File vs. Langfuse", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "All scripts support both prompt sources — switch with one env var", 18, ACCENT_LIGHT)
+
+# File mode
+add_card(slide, 0.5, 1.5, 6.0, 2.5, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 0.7, 1.55, 5.6, 0.4, "PROMPT_SOURCE=file  (default)", 18, YELLOW, True)
+add_bullet_slide(slide, 0.7, 2.0, 5.6, 2.0, [
+    "  Prompts in prompts/*.txt on disk",
+    "  No Langfuse setup needed",
+    "  Great for development and learning",
+    "  Edit files, re-run script",
+], 15, GRAY)
+
+# Langfuse mode
+add_card(slide, 6.7, 1.5, 6.0, 2.5, RGBColor(0x1A, 0x30, 0x20))
+add_text_box(slide, 6.9, 1.55, 5.6, 0.4, "PROMPT_SOURCE=langfuse  (production)", 18, GREEN, True)
+add_bullet_slide(slide, 6.9, 2.0, 5.6, 2.0, [
+    "  Prompts versioned in Langfuse UI",
+    "  Labels: production, staging, latest",
+    "  Edit without code changes or redeploys",
+    "  Track: Prompts > Linked Generations",
+], 15, GRAY)
+
+# Steps
+add_card(slide, 0.5, 4.3, 12.2, 2.8, BG_CARD)
+add_text_box(slide, 0.7, 4.35, 12, 0.4, "How to switch to Langfuse prompts:", 18, ACCENT_LIGHT, True)
+add_bullet_slide(slide, 0.7, 4.8, 12, 2.0, [
+    "  1. python scripts/upload_prompts.py              # upload all 28+ prompts with 'production' label",
+    "  2. Set PROMPT_SOURCE=langfuse in .env             # scripts now fetch from Langfuse",
+    "  3. Edit prompts in Langfuse UI: Prompts (sidebar) # version, label, iterate",
+    "  4. python scripts/upload_prompts.py --list        # verify which prompts are uploaded",
+    "  5. python scripts/upload_prompts.py --label staging  # A/B test with different labels",
+], 14, GRAY)
 
 # ==========================================================================
 # SLIDE 13 — Build Your Own
@@ -443,6 +592,104 @@ add_text_box(slide, 1.1, 6.3, 11, 0.6,
              "Sessions (session_id via propagate_attributes)  |  LLM-as-a-Judge (judge rubrics as managed prompts)", 15, GRAY)
 
 # ==========================================================================
+# SLIDE — Agentic Architecture Labs Overview
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "14 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 109 lab scripts", 18, ACCENT_LIGHT)
+
+labs_data = [
+    ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),
+    ("02", "Router", "Support ticket routing", "Routing accuracy"),
+    ("03", "Parallelization", "Product review multi-analysis", "Sibling span latency"),
+    ("04", "Eval-Optimizer", "Technical Q&A refinement", "Quality progression"),
+    ("05", "Tool Use", "Research assistant", "Tool selection tracking"),
+    ("06", "ReAct Agent", "Fact verification", "Iteration depth"),
+    ("07", "Planning Agent", "Technology research planner", "Plan completion ratio"),
+    ("08", "RAG Agent", "Knowledge base Q&A", "Retrieval relevance"),
+    ("09", "Tool Calling + MCP", "Multi-domain tool orchestration", "Tool chaining, MCP"),
+    ("10", "RAG + Reranking", "Multi-strategy retrieval", "Rerank precision"),
+    ("11", "GraphRAG", "Knowledge graph retrieval", "Graph connectivity"),
+    ("12", "A2A Communication", "Agent-to-Agent routing", "Task routing"),
+    ("13", "A2A Orchestrator", "Dynamic task decomposition", "Sub-task dispatch"),
+    ("14", "A2A Debate", "Multi-perspective argumentation", "Consensus quality"),
+]
+
+# Table header
+add_card(slide, 0.8, 1.5, 11.7, 0.4, ACCENT)
+add_text_box(slide, 1.0, 1.51, 1.0, 0.35, "Lab", 11, WHITE, True)
+add_text_box(slide, 2.1, 1.51, 2.5, 0.35, "Pattern", 11, WHITE, True)
+add_text_box(slide, 4.7, 1.51, 3.5, 0.35, "Use Case", 11, WHITE, True)
+add_text_box(slide, 8.5, 1.51, 3.8, 0.35, "Langfuse Focus", 11, WHITE, True)
+
+for i, (num, pattern, use_case, lf_focus) in enumerate(labs_data):
+    y = 1.95 + i * 0.33
+    bg = BG_CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
+    add_card(slide, 0.8, y, 11.7, 0.31, bg)
+    add_text_box(slide, 1.0, y + 0.02, 1.0, 0.28, num, 11, ACCENT_LIGHT, True)
+    add_text_box(slide, 2.1, y + 0.02, 2.5, 0.28, pattern, 11, WHITE, True)
+    add_text_box(slide, 4.7, y + 0.02, 3.5, 0.28, use_case, 10, GRAY)
+    add_text_box(slide, 8.5, y + 0.02, 3.8, 0.28, lf_focus, 10, GREEN)
+
+add_card(slide, 0.8, 6.65, 11.7, 0.6, RGBColor(0x20, 0x20, 0x35))
+add_text_box(slide, 1.1, 6.68, 11, 0.28, "Running Labs", 16, YELLOW, True)
+add_text_box(slide, 1.1, 6.95, 11, 0.28,
+             "python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py   |   "
+             "...langgraph_pipeline.py   |   ...smolagents_pipeline.py", 12, GRAY)
+
+# ==========================================================================
+# SLIDE — Frameworks Comparison
+# ==========================================================================
+slide = prs.slides.add_slide(prs.slide_layouts[6])
+add_bg(slide)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Three Frameworks, One Pattern", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
+             "Each lab implements the same use case in 3 frameworks — compare approaches in Langfuse", 18, ACCENT_LIGHT)
+
+# Pydantic AI
+add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
+add_text_box(slide, 0.7, 1.8, 3.6, 0.5, "Pydantic AI", 24, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 14 labs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 0.7, 2.8, 3.6, 3.0, [
+    "  Type-safe agents with run_sync()",
+    "  @tool_plain / @tool decorators",
+    "  asyncio.gather for parallelism",
+    "  OllamaProvider for local models",
+    "  Most readable / transparent",
+], 14, GRAY)
+
+# LangGraph
+add_card(slide, 4.7, 1.7, 4.0, 4.5, RGBColor(0x2A, 0x1A, 0x45))
+add_text_box(slide, 4.9, 1.8, 3.6, 0.5, "LangGraph", 24, RGBColor(0xA7, 0x8B, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 4.9, 2.3, 3.6, 0.3, "Stateful — cyclic graphs", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 4.9, 2.8, 3.6, 3.0, [
+    "  StateGraph + TypedDict state",
+    "  Conditional edges for routing",
+    "  Cyclic edges for loops",
+    "  Fan-out / fan-in for parallel",
+    "  Uses llm_client (no langchain)",
+], 14, GRAY)
+
+# smolagents
+add_card(slide, 8.9, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x35, 0x1A))
+add_text_box(slide, 9.1, 1.8, 3.6, 0.5, "smolagents", 24, RGBColor(0x6E, 0xE7, 0xB7), True, PP_ALIGN.CENTER)
+add_text_box(slide, 9.1, 2.3, 3.6, 0.3, "Agent-native — ReAct built-in", 14, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 9.1, 2.8, 3.6, 3.0, [
+    "  ToolCallingAgent orchestrates",
+    "  @tool with Args: docstrings",
+    "  Agent decides tool call order",
+    "  Natural ReAct loop",
+    "  OpenAIServerModel for Ollama",
+], 14, GRAY)
+
+add_card(slide, 0.5, 6.4, 12.4, 0.8, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 0.8, 6.5, 12, 0.6,
+             "Tip: Filter traces by tag in Langfuse (pydantic-ai, langgraph, smolagents) "
+             "to compare framework overhead, trace depth, and quality scores side-by-side.", 15, YELLOW)
+
+# ==========================================================================
 # SLIDE 14 — Recap / Key Takeaways
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
@@ -477,6 +724,7 @@ refs = [
     ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
+    ("Agentic Labs (14 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
 ]
 
 for i, (name, url) in enumerate(refs):
@@ -489,6 +737,7 @@ add_text_box(slide, 0.8, 6.2, 11.7, 0.5, "Happy tracing!", 28, GREEN, False, PP_
 # ==========================================================================
 # Save
 # ==========================================================================
-out_path = "langfuse-hello-world-workshop.pptx"
+ROOT = Path(__file__).resolve().parent.parent
+out_path = str(ROOT / "langfuse-hello-world-workshop.pptx")
 prs.save(out_path)
 print(f"Presentation saved to: {out_path}")

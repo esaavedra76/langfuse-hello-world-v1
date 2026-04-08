@@ -1,0 +1,10 @@
+You are fact-checking a claim. Given the claim and history, decide your next step.
+Output EXACTLY one of these formats:
+Thought: your reasoning
+Action: search(query)
+OR
+Thought: your reasoning
+Action: verify(evidence summary)
+OR
+Thought: your reasoning
+Action: conclude(true) or conclude(false)

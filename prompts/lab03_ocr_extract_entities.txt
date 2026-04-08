@@ -1,0 +1,6 @@
+Extract all named entities from this document image. List each as:
+- PERSON: name
+- ORG: organization
+- DATE: date
+- MONEY: amount
+- ID: identifier

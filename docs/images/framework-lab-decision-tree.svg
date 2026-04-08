@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 680" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shLDT" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrLDTy" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arrLDTn" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="410" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">Decision Tree for Choosing a Framework per Lab</text>
+  <text x="410" y="46" text-anchor="middle" font-size="11" fill="#6B7280">Follow each question top-to-bottom; first YES wins</text>
+
+  <!-- Q1: Fundamentals -->
+  <polygon points="270,68 510,68 540,92 510,116 270,116 240,92" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="89" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Understanding "what is an agent?"</text>
+  <text x="390" y="101" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">(fundamentals)</text>
+  <!-- YES arrow -->
+  <path d="M540,92 L610,92" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="570" y="86" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="76" width="170" height="32" rx="7" fill="#059669" filter="url(#shLDT)"/>
+  <text x="705" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="white">smolagents</text>
+  <text x="705" y="104" text-anchor="middle" font-size="7.5" fill="#D1FAE5">Read the source, build in 10 lines</text>
+  <!-- NO arrow -->
+  <path d="M390,116 L390,138" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="130" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q2: Workflow patterns -->
+  <polygon points="230,140 550,140 580,164 550,188 230,188 200,164" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="161" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Specific workflow pattern (chaining,</text>
+  <text x="390" y="173" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">routing, parallelization, eval-opt)?</text>
+  <path d="M580,164 L610,164" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="590" y="158" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="148" width="170" height="32" rx="7" fill="#2563EB" filter="url(#shLDT)"/>
+  <text x="705" y="165" text-anchor="middle" font-size="10" font-weight="700" fill="white">Pydantic AI</text>
+  <text x="705" y="176" text-anchor="middle" font-size="7.5" fill="#BFDBFE">Visible as plain Python, type-safe</text>
+  <path d="M390,188 L390,210" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="202" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q3: ReAct / planning / stateful loops -->
+  <polygon points="240,212 540,212 570,236 540,260 240,260 210,236" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="233" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">ReAct, planning, or complex</text>
+  <text x="390" y="245" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">stateful loops?</text>
+  <path d="M570,236 L610,236" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="585" y="230" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="220" width="170" height="32" rx="7" fill="#7C3AED" filter="url(#shLDT)"/>
+  <text x="705" y="237" text-anchor="middle" font-size="10" font-weight="700" fill="white">LangGraph</text>
+  <text x="705" y="248" text-anchor="middle" font-size="7.5" fill="#DDD6FE">Graph viz + checkpointing</text>
+  <path d="M390,260 L390,282" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="274" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q4: Multi-agent systems -->
+  <polygon points="240,284 540,284 570,308 540,332 240,332 210,308" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="305" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Multi-agent systems</text>
+  <text x="390" y="317" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">(supervisor, peer-to-peer)?</text>
+  <path d="M570,308 L610,308" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="585" y="302" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="292" width="170" height="32" rx="7" fill="#7C3AED" filter="url(#shLDT)"/>
+  <text x="705" y="305" text-anchor="middle" font-size="9" font-weight="700" fill="white">LangGraph / Pydantic AI</text>
+  <text x="705" y="318" text-anchor="middle" font-size="7.5" fill="#DDD6FE">Use both to compare approaches</text>
+  <path d="M390,332 L390,354" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="346" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q5: Handoffs -->
+  <polygon points="255,356 525,356 555,380 525,404 255,404 225,380" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="377" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Handoffs between</text>
+  <text x="390" y="389" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">specialized agents?</text>
+  <path d="M555,380 L610,380" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="578" y="374" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="364" width="170" height="32" rx="7" fill="#D97706" filter="url(#shLDT)"/>
+  <text x="705" y="381" text-anchor="middle" font-size="10" font-weight="700" fill="white">OpenAI Agents SDK</text>
+  <text x="705" y="392" text-anchor="middle" font-size="7.5" fill="#FEF3C7">Cleanest handoff pattern</text>
+  <path d="M390,404 L390,426" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="418" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q6: Tool use patterns -->
+  <polygon points="268,428 512,428 542,452 512,476 268,476 238,452" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="449" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Tool use patterns?</text>
+  <text x="390" y="461" text-anchor="middle" font-size="10" font-weight="600" fill="#374151"> </text>
+  <path d="M542,452 L610,452" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="571" y="446" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="436" width="170" height="32" rx="7" fill="#2563EB" filter="url(#shLDT)"/>
+  <text x="705" y="449" text-anchor="middle" font-size="9" font-weight="700" fill="white">Pydantic AI / OpenAI SDK</text>
+  <text x="705" y="462" text-anchor="middle" font-size="7.5" fill="#BFDBFE">Type-safe tools with RunContext</text>
+  <path d="M390,476 L390,498" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="490" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q7: RAG agent patterns -->
+  <polygon points="268,500 512,500 542,524 512,548 268,548 238,524" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="521" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">RAG agent patterns?</text>
+  <text x="390" y="533" text-anchor="middle" font-size="10" font-weight="600" fill="#374151"> </text>
+  <path d="M542,524 L610,524" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="571" y="518" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="508" width="170" height="32" rx="7" fill="#0891B2" filter="url(#shLDT)"/>
+  <text x="705" y="523" text-anchor="middle" font-size="10" font-weight="700" fill="white">LlamaIndex Workflows</text>
+  <text x="705" y="534" text-anchor="middle" font-size="7.5" fill="#CFFAFE">Purpose-built for RAG</text>
+  <path d="M390,548 L390,570" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrLDTn)"/>
+  <text x="400" y="562" font-size="8" fill="#9CA3AF">NO</text>
+
+  <!-- Q8: AWS / Bedrock -->
+  <polygon points="268,572 512,572 542,596 512,620 268,620 238,596" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shLDT)"/>
+  <text x="390" y="593" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">AWS / Bedrock integration?</text>
+  <text x="390" y="605" text-anchor="middle" font-size="10" font-weight="600" fill="#374151"> </text>
+  <path d="M542,596 L610,596" stroke="#059669" stroke-width="1.5" marker-end="url(#arrLDTy)"/>
+  <text x="571" y="590" font-size="9" font-weight="600" fill="#059669">YES</text>
+  <rect x="620" y="580" width="170" height="32" rx="7" fill="#DC2626" filter="url(#shLDT)"/>
+  <text x="705" y="595" text-anchor="middle" font-size="10" font-weight="700" fill="white">Strands Agents SDK</text>
+  <text x="705" y="606" text-anchor="middle" font-size="7.5" fill="#FEE2E2">Native Bedrock + Langfuse</text>
+
+  <!-- Legend -->
+  <rect x="30" y="640" width="760" height="30" rx="6" fill="#F3F4F6"/>
+  <circle cx="60" cy="655" r="5" fill="#059669"/>
+  <text x="70" y="659" font-size="9" fill="#374151">YES = recommended framework</text>
+  <circle cx="260" cy="655" r="5" fill="#9CA3AF"/>
+  <text x="270" y="659" font-size="9" fill="#374151">NO = proceed to next question</text>
+  <rect x="440" y="649" width="12" height="12" rx="3" fill="#F9FAFB" stroke="#6B7280" stroke-width="1"/>
+  <text x="458" y="659" font-size="9" fill="#374151">Diamond = decision point</text>
+  <rect x="630" y="649" width="12" height="12" rx="3" fill="#2563EB"/>
+  <text x="648" y="659" font-size="9" fill="#374151">Rounded = framework</text>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow8" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr8" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr8g" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Reflection / Self-Critique Agent</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Generate → Critique → Revise with episodic memory</text>
+
+  <!-- Query -->
+  <rect x="30" y="110" width="100" height="50" rx="25" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow8)"/>
+  <text x="80" y="140" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Query</text>
+
+  <line x1="130" y1="135" x2="175" y2="135" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr8)"/>
+
+  <!-- Generator -->
+  <rect x="180" y="100" width="150" height="70" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow8)"/>
+  <text x="255" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Generator</text>
+  <text x="255" y="148" text-anchor="middle" font-size="11" fill="#3B82F6">Produce output</text>
+
+  <line x1="330" y1="135" x2="385" y2="135" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr8)"/>
+
+  <!-- Critic -->
+  <rect x="390" y="100" width="150" height="70" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow8)"/>
+  <text x="465" y="128" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Critic</text>
+  <text x="465" y="148" text-anchor="middle" font-size="11" fill="#B45309">Evaluate + Critique</text>
+
+  <!-- PASS path -->
+  <line x1="540" y1="120" x2="610" y2="120" stroke="#059669" stroke-width="2" marker-end="url(#arr8g)"/>
+  <text x="575" y="113" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">PASS</text>
+
+  <rect x="615" y="100" width="130" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow8)"/>
+  <text x="680" y="127" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">Final Output</text>
+
+  <!-- FAIL path down to reflection -->
+  <line x1="465" y1="170" x2="465" y2="210" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr8)"/>
+  <text x="480" y="195" font-size="10" font-weight="600" fill="#DC2626">FAIL</text>
+
+  <!-- Reflector -->
+  <rect x="390" y="215" width="150" height="60" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow8)"/>
+  <text x="465" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Reflector</text>
+  <text x="465" y="258" text-anchor="middle" font-size="10" fill="#7C3AED">Self-critique</text>
+
+  <!-- Arrow to episodic memory -->
+  <line x1="465" y1="275" x2="465" y2="315" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr8)"/>
+
+  <!-- Episodic Memory -->
+  <rect x="370" y="320" width="190" height="75" rx="10" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow8)"/>
+  <text x="465" y="342" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Episodic Memory</text>
+  <line x1="385" y1="350" x2="545" y2="350" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="390" y="367" font-size="9" fill="#6B7280">Trial 1: "Missing error handling"</text>
+  <text x="390" y="382" font-size="9" fill="#6B7280">Trial 2: "Better, add docstring"</text>
+
+  <!-- Loop back to Generator -->
+  <path d="M370,360 L180,360 Q160,360 160,340 L160,200 Q160,180 180,180 L210,180 Q230,180 230,170" stroke="#7C3AED" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arr8)"/>
+  <rect x="100" y="258" width="120" height="24" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="160" y="274" text-anchor="middle" font-size="10" font-weight="600" fill="#5B21B6">+ Critique Feedback</text>
+
+  <!-- Performance callout -->
+  <rect x="600" y="200" width="170" height="80" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="685" y="220" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">Performance Impact</text>
+  <text x="685" y="240" text-anchor="middle" font-size="10" fill="#3B82F6">HumanEval: 80% → 91%</text>
+  <text x="685" y="256" text-anchor="middle" font-size="10" fill="#3B82F6">General: +20pp</text>
+  <text x="685" y="272" text-anchor="middle" font-size="10" fill="#3B82F6">MAR: +6.2pp</text>
+</svg>

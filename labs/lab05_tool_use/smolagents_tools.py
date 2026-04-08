@@ -1,0 +1,157 @@
+"""
+Lab 05 - Tool-Use Agent (smolagents)
+
+Research assistant with three tools: calculator, knowledge_lookup, and
+text_analyzer.  Uses smolagents' ToolCallingAgent which natively decides
+which tools to call and chains results.
+
+Uses smolagents with Langfuse tracing.
+"""
+
+import sys
+import os
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+
+from labs._lab_common import (
+    langfuse, observe, propagate_attributes,
+    get_smolagents_model,
+    score_trace, print_header, print_result, print_footer, Timer,
+)
+from smolagents import ToolCallingAgent, tool
+from prompt_loader import load_user_inputs
+
+_lab05_data = load_user_inputs("lab05_tool_use.json")
+KNOWLEDGE_BASE = _lab05_data["knowledge_base"]
+QUERIES = _lab05_data["queries"]
+
+FRAMEWORK = "smolagents"
+
+
+@tool
+def calculator(expression: str) -> str:
+    """Evaluate a mathematical expression. Use Python syntax like '15/100 * 2500' or '42 * 17'.
+
+    Args:
+        expression: A Python math expression to evaluate.
+
+    Returns:
+        The result of the calculation or an error message.
+    """
+    try:
+        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
+        result = eval(expression, {"__builtins__": {}}, allowed)
+        return f"Result: {result}"
+    except Exception as e:
+        return f"Error: {e}"
+
+
+@tool
+def knowledge_lookup(topic: str) -> str:
+    """Look up information about a technology topic. Available topics: python, rust, docker, kubernetes, langfuse.
+
+    Args:
+        topic: The technology topic to look up.
+
+    Returns:
+        Information about the topic or available topics if not found.
+    """
+    topic = topic.lower().strip()
+    if topic in KNOWLEDGE_BASE:
+        return KNOWLEDGE_BASE[topic]
+    return f"No information found for '{topic}'. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
+
+
+@tool
+def text_analyzer(text: str, metric: str) -> str:
+    """Analyze text. metric can be: 'words' (word count), 'chars' (character count), 'sentences' (sentence count), 'keywords' (extract key terms).
+
+    Args:
+        text: The text to analyze.
+        metric: The metric to compute: words, chars, sentences, or keywords.
+
+    Returns:
+        The requested text metric.
+    """
+    metric = metric.lower()
+    if metric == "words":
+        return f"Word count: {len(text.split())}"
+    elif metric == "chars":
+        return f"Character count: {len(text)}"
+    elif metric == "sentences":
+        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
+    elif metric == "keywords":
+        words = text.lower().split()
+        keywords = [w for w in set(words) if len(w) > 4 and words.count(w) <= 2]
+        return f"Keywords: {', '.join(sorted(keywords)[:10])}"
+    return f"Unknown metric '{metric}'. Use: words, chars, sentences, keywords"
+
+
+smolagents_model = get_smolagents_model()
+agent = ToolCallingAgent(
+    tools=[calculator, knowledge_lookup, text_analyzer],
+    model=smolagents_model,
+    max_steps=6,
+)
+
+
+def _get_tools_used(agent_obj) -> list[str]:
+    """Inspect the agent's step log to find which tools were called."""
+    names = []
+    for step in agent_obj.memory.steps:
+        if hasattr(step, "tool_calls") and step.tool_calls:
+            for tc in step.tool_calls:
+                names.append(tc.name)
+    return names
+
+
+@observe(name="tool-use-agent")
+def answer_query(query: str) -> str:
+    langfuse.update_current_span(
+        input=query,
+        metadata={"pattern": "tool-use", "framework": FRAMEWORK},
+    )
+
+    t0 = time.perf_counter()
+    result = agent.run(query)
+    elapsed = time.perf_counter() - t0
+
+    tools_used = _get_tools_used(agent)
+    used_tools = len(tools_used) > 0
+
+    score_trace(
+        "tool-usage", 1.0 if used_tools else 0.0,
+        comment="Agent used tools" if used_tools else "No tools used",
+    )
+    score_trace("tool-count", float(len(tools_used)), comment=f"Tools: {tools_used}")
+
+    langfuse.update_current_span(
+        output=str(result),
+        metadata={
+            "tools_called": tools_used,
+            "tool_count": len(tools_used),
+            "tool_time_s": round(elapsed, 2),
+        },
+    )
+    return str(result)
+
+
+if __name__ == "__main__":
+    print_header(5, "Tool-Use Agent", FRAMEWORK)
+
+    for i, query in enumerate(QUERIES, 1):
+        print(f"\n{'─' * 60}")
+        print(f"  Query {i}/{len(QUERIES)}")
+        print(f"  Input: {query}")
+
+        with propagate_attributes(
+            tags=["lab-05", "tool-use", FRAMEWORK],
+            metadata={"pattern": "tool-use"},
+        ):
+            with Timer("answer"):
+                answer = answer_query(query)
+
+        print_result("Answer", answer)
+
+    print_footer()

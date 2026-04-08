@@ -1,0 +1,136 @@
+"""Lab 02 - Router Pattern (LangGraph) — conditional-edge routing."""
+
+import sys, os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+
+from labs._lab_common import (
+    langfuse, observe, propagate_attributes, traced_llm_call,
+    score_trace, print_header, print_result, print_footer, Timer,
+)
+from langgraph.graph import StateGraph, START, END
+from typing import TypedDict
+from prompt_loader import load_prompt, load_user_inputs
+
+_lab02_data = load_user_inputs("lab02_support_queries.json")
+SUPPORT_QUERIES = _lab02_data["queries"]
+EXPECTED_ROUTES = _lab02_data["expected_routes"]
+
+FRAMEWORK, CATEGORIES = "langgraph", ["technical", "billing", "general"]
+
+
+class RouterState(TypedDict):
+    query: str
+    route: str
+    response: str
+
+
+@observe(name="classify-route")
+def classify_node(state: RouterState) -> dict:
+    content = traced_llm_call([
+        {"role": "system", "content": load_prompt("lab02_router_classify.txt")},
+        {"role": "user", "content": state["query"]},
+    ])
+    route = content.strip().lower()
+    for cat in CATEGORIES:
+        if cat in route:
+            return {"route": cat}
+    return {"route": "general"}
+
+
+@observe(name="route_decision")
+def route_decision(state: RouterState) -> str:
+    result = state["route"]
+    langfuse.update_current_span(output=result, metadata={"route": result})
+    return result
+
+
+HANDLER_PROMPTS = {
+    "technical": load_prompt("lab02_handle_technical.txt"),
+    "billing": load_prompt("lab02_handle_billing.txt"),
+    "general": load_prompt("lab02_handle_general.txt"),
+}
+
+
+def _make_handler(category: str):
+    @observe(name=f"handle-{category}")
+    def _node(state: RouterState) -> dict:
+        content = traced_llm_call([
+            {"role": "system", "content": HANDLER_PROMPTS[category]},
+            {"role": "user", "content": state["query"]},
+        ])
+        return {"response": content}
+    _node.__name__ = f"{category}_node"
+    return _node
+
+
+# Build the graph
+graph = StateGraph(RouterState)
+graph.add_node("classify", classify_node)
+for cat in CATEGORIES:
+    graph.add_node(cat, _make_handler(cat))
+
+graph.add_edge(START, "classify")
+graph.add_conditional_edges(
+    "classify",
+    route_decision,
+    {"technical": "technical", "billing": "billing", "general": "general"},
+)
+for cat in CATEGORIES:
+    graph.add_edge(cat, END)
+
+router = graph.compile()
+
+
+@observe(name="router")
+def route_and_handle(query: str, expected: str) -> dict:
+    langfuse.update_current_span(
+        input=query,
+        metadata={"pattern": "router", "framework": FRAMEWORK, "expected": expected},
+    )
+
+    result = router.invoke({"query": query, "route": "", "response": ""})
+    route = result["route"]
+    response = result["response"]
+
+    is_correct = route == expected
+    score_trace(
+        "routing-accuracy",
+        is_correct,
+        data_type="BOOLEAN",
+        comment=f"Routed to '{route}', expected '{expected}'",
+    )
+
+    langfuse.update_current_span(
+        output=response,
+        metadata={"route": route, "correct": is_correct},
+    )
+    return {"route": route, "response": response, "correct": is_correct}
+
+
+if __name__ == "__main__":
+    print_header(2, "Router Pattern", FRAMEWORK)
+
+    correct = 0
+    for i, (query, expected) in enumerate(zip(SUPPORT_QUERIES, EXPECTED_ROUTES), 1):
+        print(f"\n{'─' * 60}")
+        print(f"  Query {i}/{len(SUPPORT_QUERIES)}")
+        print(f"  Input: {query[:80]}...")
+
+        with propagate_attributes(
+            tags=["lab-02", "router", FRAMEWORK],
+            metadata={"pattern": "router"},
+        ):
+            with Timer("route+handle"):
+                result = route_and_handle(query, expected)
+
+        correct += int(result["correct"])
+        label = "CORRECT" if result["correct"] else "WRONG"
+        print(f"  Route: {result['route']} (expected {expected}) [{label}]")
+        print_result("Response", result["response"])
+
+    accuracy = correct / len(SUPPORT_QUERIES) * 100
+    print(f"\n{'─' * 60}")
+    print(f"  Routing accuracy: {correct}/{len(SUPPORT_QUERIES)} ({accuracy:.0f}%)")
+
+    print_footer()

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Architecture Patterns × Frameworks Matrix</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">How each framework implements the 7 agentic architecture patterns</text>
+
+  <!-- Column Headers -->
+  <rect x="30" y="65" width="170" height="36" rx="6" fill="#F3F4F6"/>
+  <text x="115" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">Pattern</text>
+
+  <rect x="210" y="65" width="230" height="36" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="325" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">Pydantic AI</text>
+
+  <rect x="450" y="65" width="230" height="36" rx="6" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="565" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">LangGraph</text>
+
+  <rect x="690" y="65" width="240" height="36" rx="6" fill="#DCFCE7" stroke="#059669" stroke-width="1"/>
+  <text x="810" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#065F46">smolagents</text>
+
+  <!-- Row 1: Pipeline -->
+  <rect x="30" y="108" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="130" font-size="10" font-weight="700" fill="#374151">01 Pipeline Chain</text>
+  <text x="44" y="145" font-size="8" fill="#6B7280">Sequential processing</text>
+  <rect x="210" y="108" width="230" height="48" rx="0" fill="white"/>
+  <text x="218" y="128" font-size="9" fill="#374151">3 typed Agents, sequential</text>
+  <text x="218" y="143" font-size="8" font-family="monospace" fill="#2563EB">agent.run_sync() chained</text>
+  <rect x="450" y="108" width="230" height="48" rx="0" fill="white"/>
+  <text x="458" y="128" font-size="9" fill="#374151">StateGraph, 3 nodes, edges</text>
+  <text x="458" y="143" font-size="8" font-family="monospace" fill="#7C3AED">add_edge(A, B)</text>
+  <rect x="690" y="108" width="240" height="48" rx="0" fill="white"/>
+  <text x="698" y="128" font-size="9" fill="#374151">3 @tools in orchestrator</text>
+  <text x="698" y="143" font-size="8" font-family="monospace" fill="#059669">Docstring-driven ordering</text>
+
+  <!-- Row 2: Router -->
+  <rect x="30" y="160" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="182" font-size="10" font-weight="700" fill="#374151">02 Router</text>
+  <text x="44" y="197" font-size="8" fill="#6B7280">Conditional dispatch</text>
+  <rect x="210" y="160" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="218" y="180" font-size="9" fill="#374151">Classify agent + dispatch dict</text>
+  <text x="218" y="195" font-size="8" font-family="monospace" fill="#2563EB">handlers[category].run()</text>
+  <rect x="450" y="160" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="458" y="180" font-size="9" fill="#374151">Conditional edges routing</text>
+  <text x="458" y="195" font-size="8" font-family="monospace" fill="#7C3AED">add_conditional_edges()</text>
+  <rect x="690" y="160" width="240" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="698" y="180" font-size="9" fill="#374151">Router tool + handler tools</text>
+  <text x="698" y="195" font-size="8" font-family="monospace" fill="#059669">Agent picks tool by docstring</text>
+
+  <!-- Row 3: Parallelization -->
+  <rect x="30" y="212" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="234" font-size="10" font-weight="700" fill="#374151">03 Parallelization</text>
+  <text x="44" y="249" font-size="8" fill="#6B7280">Concurrent analysis</text>
+  <rect x="210" y="212" width="230" height="48" rx="0" fill="white"/>
+  <text x="218" y="232" font-size="9" fill="#374151">asyncio.gather() on agents</text>
+  <text x="218" y="247" font-size="8" font-family="monospace" fill="#2563EB">await gather(a1.run(), a2.run())</text>
+  <rect x="450" y="212" width="230" height="48" rx="0" fill="white"/>
+  <text x="458" y="232" font-size="9" fill="#374151">Fan-out / fan-in nodes</text>
+  <text x="458" y="247" font-size="8" font-family="monospace" fill="#7C3AED">START → all → aggregate</text>
+  <rect x="690" y="212" width="240" height="48" rx="0" fill="white"/>
+  <text x="698" y="232" font-size="9" fill="#374151">Sequential (no native parallel)</text>
+  <text x="698" y="247" font-size="8" font-family="monospace" fill="#059669">Tools called one at a time</text>
+
+  <!-- Row 4: Eval-Optimizer -->
+  <rect x="30" y="264" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="286" font-size="10" font-weight="700" fill="#374151">04 Eval-Optimizer</text>
+  <text x="44" y="301" font-size="8" fill="#6B7280">Iterative refinement</text>
+  <rect x="210" y="264" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="218" y="284" font-size="9" fill="#374151">While loop + 2 agents</text>
+  <text x="218" y="299" font-size="8" font-family="monospace" fill="#2563EB">while score &lt; threshold</text>
+  <rect x="450" y="264" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <rect x="455" y="286" width="90" height="15" rx="3" fill="#7C3AED"/>
+  <text x="500" y="297" text-anchor="middle" font-size="8" font-weight="600" fill="white">Native cycles!</text>
+  <text x="555" y="297" font-size="8" fill="#374151">eval→opt→eval</text>
+  <rect x="690" y="264" width="240" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="698" y="284" font-size="9" fill="#374151">Eval tool + retry logic</text>
+  <text x="698" y="299" font-size="8" font-family="monospace" fill="#059669">Tool returns "needs work"</text>
+
+  <!-- Row 5: Tool Use -->
+  <rect x="30" y="316" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="338" font-size="10" font-weight="700" fill="#374151">05 Tool Use</text>
+  <text x="44" y="353" font-size="8" fill="#6B7280">Autonomous tools</text>
+  <rect x="210" y="316" width="230" height="48" rx="0" fill="white"/>
+  <text x="218" y="336" font-size="9" fill="#374151">@tool_plain decorators</text>
+  <text x="218" y="351" font-size="8" font-family="monospace" fill="#2563EB">Agent decides which tools</text>
+  <rect x="450" y="316" width="230" height="48" rx="0" fill="white"/>
+  <text x="458" y="336" font-size="9" fill="#374151">Tool nodes + traced_llm_call</text>
+  <text x="458" y="351" font-size="8" font-family="monospace" fill="#7C3AED">Node calls tools explicitly</text>
+  <rect x="690" y="316" width="240" height="48" rx="0" fill="white"/>
+  <rect x="695" y="330" width="75" height="15" rx="3" fill="#059669"/>
+  <text x="732" y="341" text-anchor="middle" font-size="8" font-weight="600" fill="white">Sweet spot</text>
+  <text x="775" y="341" font-size="8" fill="#374151">@tool + agent</text>
+
+  <!-- Row 6: ReAct -->
+  <rect x="30" y="368" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="390" font-size="10" font-weight="700" fill="#374151">06 ReAct Agent</text>
+  <text x="44" y="405" font-size="8" fill="#6B7280">Think → Act → Observe</text>
+  <rect x="210" y="368" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="218" y="388" font-size="9" fill="#374151">Agent loop (implicit)</text>
+  <text x="218" y="403" font-size="8" font-family="monospace" fill="#2563EB">Built-in with tools</text>
+  <rect x="450" y="368" width="230" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="458" y="388" font-size="9" fill="#374151">Graph cycle: think→act→obs</text>
+  <text x="458" y="403" font-size="8" font-family="monospace" fill="#7C3AED">Explicit cyclic graph</text>
+  <rect x="690" y="368" width="240" height="48" rx="0" fill="#F9FAFB"/>
+  <rect x="695" y="382" width="70" height="15" rx="3" fill="#059669"/>
+  <text x="730" y="393" text-anchor="middle" font-size="8" font-weight="600" fill="white">Native!</text>
+  <text x="775" y="393" font-size="8" fill="#374151">Built-in loop</text>
+
+  <!-- Row 7: Planning -->
+  <rect x="30" y="420" width="170" height="48" rx="0" fill="#F9FAFB"/>
+  <text x="44" y="442" font-size="10" font-weight="700" fill="#374151">07 Planning Agent</text>
+  <text x="44" y="457" font-size="8" fill="#6B7280">Plan → Execute steps</text>
+  <rect x="210" y="420" width="230" height="48" rx="0" fill="white"/>
+  <text x="218" y="440" font-size="9" fill="#374151">Planner + executor agents</text>
+  <text x="218" y="455" font-size="8" font-family="monospace" fill="#2563EB">Two-agent composition</text>
+  <rect x="450" y="420" width="230" height="48" rx="0" fill="white"/>
+  <text x="458" y="440" font-size="9" fill="#374151">Plan node → execute loop</text>
+  <text x="458" y="455" font-size="8" font-family="monospace" fill="#7C3AED">Cyclic plan-execute graph</text>
+  <rect x="690" y="420" width="240" height="48" rx="0" fill="white"/>
+  <text x="698" y="440" font-size="9" fill="#374151">Planning via system prompt</text>
+  <text x="698" y="455" font-size="8" font-family="monospace" fill="#059669">Prompt-driven planning</text>
+
+  <!-- Strength indicators legend -->
+  <rect x="30" y="485" width="900" height="25" rx="6" fill="#F3F4F6"/>
+  <rect x="50" y="491" width="14" height="14" rx="3" fill="#2563EB"/>
+  <text x="70" y="502" font-size="9" fill="#374151">Pydantic AI: type-safe, validated I/O</text>
+  <rect x="280" y="491" width="14" height="14" rx="3" fill="#7C3AED"/>
+  <text x="300" y="502" font-size="9" fill="#374151">LangGraph: native cycles, explicit graph</text>
+  <rect x="540" y="491" width="14" height="14" rx="3" fill="#059669"/>
+  <text x="560" y="502" font-size="9" fill="#374151">smolagents: native ReAct, minimal API</text>
+  <text x="830" y="502" font-size="9" font-weight="600" fill="#6B7280">7 × 3 = 21+ scripts</text>
+</svg>

@@ -1,0 +1,1 @@
+You extract ALL structured data from document images. Output every field, value, item, and amount you can find. Be thorough — do not miss any data point. Format as structured text with clear labels.

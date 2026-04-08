@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowRhw" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrRhw" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrRhwGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="410" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Reflection Agent: How It Works</text>
+  <text x="410" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Six-step cycle: Generate, Evaluate, Reflect, Revise, Store, Repeat</text>
+
+  <!-- Cycle layout: roughly circular arrangement -->
+  <!-- Using a hexagonal-ish layout centered around (340, 280) -->
+
+  <!-- 1. GENERATE (Blue) - top center -->
+  <rect x="245" y="80" width="190" height="60" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="340" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">1. GENERATE</text>
+  <text x="340" y="125" text-anchor="middle" font-size="11" fill="#3B82F6">Produce initial response/action</text>
+
+  <!-- Arrow: Generate -> Evaluate -->
+  <line x1="435" y1="110" x2="520" y2="150" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRhw)"/>
+
+  <!-- 2. EVALUATE (Amber) - top right -->
+  <rect x="525" y="135" width="190" height="70" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="620" y="162" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">2. EVALUATE</text>
+  <text x="620" y="180" text-anchor="middle" font-size="11" fill="#B45309">Critique the output</text>
+  <text x="620" y="196" text-anchor="middle" font-size="9" fill="#B45309">(optional tool verification)</text>
+
+  <!-- Arrow: Evaluate -> Reflect -->
+  <line x1="620" y1="205" x2="620" y2="248" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRhw)"/>
+
+  <!-- 3. REFLECT (Red) - right -->
+  <rect x="525" y="253" width="190" height="70" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="620" y="278" text-anchor="middle" font-size="14" font-weight="700" fill="#DC2626">3. REFLECT</text>
+  <text x="620" y="296" text-anchor="middle" font-size="11" fill="#EF4444">What was wrong?</text>
+  <text x="620" y="312" text-anchor="middle" font-size="9" fill="#EF4444">What was missing?</text>
+
+  <!-- Arrow: Reflect -> Revise -->
+  <line x1="525" y1="310" x2="440" y2="340" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRhw)"/>
+
+  <!-- 4. REVISE (Purple) - bottom center -->
+  <rect x="245" y="330" width="190" height="60" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="340" y="355" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">4. REVISE</text>
+  <text x="340" y="375" text-anchor="middle" font-size="11" fill="#7C3AED">Improved output with critique</text>
+
+  <!-- Arrow: Revise -> Store -->
+  <line x1="245" y1="350" x2="180" y2="320" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRhw)"/>
+
+  <!-- 5. STORE (Gray) - left -->
+  <rect x="45" y="260" width="130" height="60" rx="12" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="110" y="285" text-anchor="middle" font-size="14" font-weight="700" fill="#374151">5. STORE</text>
+  <text x="110" y="303" text-anchor="middle" font-size="10" fill="#6B7280">Episodic memory</text>
+
+  <!-- Arrow: Store -> Loop (back up toward Generate / step 6) -->
+  <line x1="110" y1="260" x2="110" y2="190" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRhw)"/>
+
+  <!-- 6. REPEAT (loop check) - left, above Store -->
+  <rect x="40" y="140" width="140" height="50" rx="12" fill="#F9FAFB" stroke="#9CA3AF" stroke-width="1.5" filter="url(#shadowRhw)"/>
+  <text x="110" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">6. REPEAT?</text>
+  <text x="110" y="178" text-anchor="middle" font-size="9" fill="#6B7280">Max iterations check</text>
+
+  <!-- Arrow: Repeat -> Generate (loop continues) -->
+  <line x1="180" y1="155" x2="245" y2="120" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arrRhw)"/>
+
+  <!-- Branch: Quality Threshold Met (Green) -->
+  <line x1="110" y1="140" x2="110" y2="85" stroke="#059669" stroke-width="2" marker-end="url(#arrRhwGreen)"/>
+  <text x="130" y="115" font-size="10" font-weight="600" fill="#059669">PASS</text>
+
+  <rect x="35" y="40" width="150" height="45" rx="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadowRhw)"/>
+  <text x="110" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Quality</text>
+  <text x="110" y="76" text-anchor="middle" font-size="11" fill="#059669">Threshold Met</text>
+
+  <!-- Cycle visual hint: subtle curved background -->
+  <ellipse cx="365" cy="240" rx="270" ry="155" fill="none" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="4,4"/>
+
+  <!-- Legend -->
+  <rect x="610" y="410" width="12" height="12" rx="2" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+  <text x="628" y="421" font-size="9" fill="#374151">Generate</text>
+  <rect x="670" y="410" width="12" height="12" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="688" y="421" font-size="9" fill="#374151">Evaluate</text>
+  <rect x="610" y="428" width="12" height="12" rx="2" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="628" y="439" font-size="9" fill="#374151">Reflect</text>
+  <rect x="670" y="428" width="12" height="12" rx="2" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="688" y="439" font-size="9" fill="#374151">Revise</text>
+  <rect x="610" y="446" width="12" height="12" rx="2" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="628" y="457" font-size="9" fill="#374151">Store</text>
+  <rect x="670" y="446" width="12" height="12" rx="2" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="688" y="457" font-size="9" fill="#374151">Done</text>
+</svg>

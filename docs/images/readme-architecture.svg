@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="410" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Langfuse Hello World — Architecture</text>
+  <text x="410" y="50" text-anchor="middle" font-size="12" fill="#6B7280">All services run locally via Docker Compose</text>
+
+  <!-- ===== Python Scripts (top) ===== -->
+  <rect x="160" y="70" width="500" height="64" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="2" filter="url(#shadow)"/>
+  <text x="410" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Your Python Scripts</text>
+  <text x="410" y="118" text-anchor="middle" font-size="11" fill="#22C55E">Langfuse SDK v4 + OpenAI-compatible client</text>
+
+  <!-- ===== Langfuse Web ===== -->
+  <rect x="80" y="195" width="300" height="70" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow)"/>
+  <text x="230" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Langfuse Web</text>
+  <text x="230" y="245" text-anchor="middle" font-size="11" fill="#3B82F6">UI + API  :3000</text>
+
+  <!-- ===== Ollama ===== -->
+  <rect x="440" y="195" width="300" height="70" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+  <text x="590" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Ollama</text>
+  <text x="590" y="245" text-anchor="middle" font-size="11" fill="#D97706">Local LLM  :11434</text>
+
+  <!-- Arrows: Scripts → Langfuse (traces) -->
+  <line x1="310" y1="134" x2="230" y2="193" stroke="#3B82F6" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <text x="230" y="166" text-anchor="middle" font-size="10" fill="#3B82F6" font-weight="600">traces / scores</text>
+
+  <!-- Arrows: Scripts → Ollama (LLM calls) -->
+  <line x1="510" y1="134" x2="590" y2="193" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+  <text x="590" y="166" text-anchor="middle" font-size="10" fill="#D97706" font-weight="600">LLM calls</text>
+
+  <!-- ===== Worker ===== -->
+  <rect x="130" y="310" width="200" height="56" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="230" y="335" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Langfuse Worker</text>
+  <text x="230" y="352" text-anchor="middle" font-size="10" fill="#7C3AED">async event processing</text>
+
+  <!-- Arrow: Langfuse Web → Worker -->
+  <line x1="230" y1="265" x2="230" y2="308" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- ===== Infrastructure row ===== -->
+  <!-- Postgres -->
+  <rect x="40" y="420" width="150" height="70" rx="10" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="115" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">PostgreSQL</text>
+  <text x="115" y="470" text-anchor="middle" font-size="10" fill="#6B7280">config &amp; users  :5432</text>
+
+  <!-- Redis -->
+  <rect x="220" y="420" width="150" height="70" rx="10" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="295" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">Redis</text>
+  <text x="295" y="470" text-anchor="middle" font-size="10" fill="#6B7280">queues &amp; cache  :6380</text>
+
+  <!-- ClickHouse -->
+  <rect x="400" y="420" width="170" height="70" rx="10" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="485" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">ClickHouse</text>
+  <text x="485" y="470" text-anchor="middle" font-size="10" fill="#6B7280">analytics (traces)  :8123</text>
+
+  <!-- MinIO -->
+  <rect x="600" y="420" width="170" height="70" rx="10" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="685" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">MinIO (S3)</text>
+  <text x="685" y="470" text-anchor="middle" font-size="10" fill="#6B7280">blob storage  :9090</text>
+
+  <!-- Arrows: Worker → infra -->
+  <line x1="160" y1="366" x2="115" y2="418" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="230" y1="366" x2="265" y2="418" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="280" y1="366" x2="460" y2="418" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="300" y1="366" x2="650" y2="418" stroke="#94A3B8" stroke-width="1.3" marker-end="url(#arr)"/>
+</svg>

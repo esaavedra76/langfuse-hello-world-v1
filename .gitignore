@@ -273,5 +273,6 @@ cython_debug/
 
 my-app/
 ocr_sample.jpg
+synthetic_data/images/
 
 *private*.*

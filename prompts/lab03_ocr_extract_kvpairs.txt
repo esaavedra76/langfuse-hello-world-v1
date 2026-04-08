@@ -1,0 +1,3 @@
+Extract all key-value pairs from this document image. Output each as:
+Key: Value
+Include dates, amounts, names, IDs, and any labeled fields.

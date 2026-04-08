@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh3" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr3g" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <linearGradient id="gSm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="430" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">smolagents — Architecture Overview</text>
+  <text x="430" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Minimal ~1,000 lines of code, agent-native ReAct loop, educational by design</text>
+
+  <!-- ── Tool Registration ── -->
+  <rect x="30" y="80" width="200" height="155" rx="12" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#sh3)"/>
+  <text x="130" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">Tool Registration</text>
+  <line x1="50" y1="111" x2="210" y2="111" stroke="#BBF7D0" stroke-width="1"/>
+  <rect x="50" y="120" width="160" height="24" rx="5" fill="#DCFCE7"/>
+  <text x="130" y="137" text-anchor="middle" font-size="10" font-weight="600" fill="#166534" font-family="monospace">@tool</text>
+  <text x="130" y="160" text-anchor="middle" font-size="9" fill="#374151">def my_tool(arg: str) -&gt; str:</text>
+  <text x="130" y="175" text-anchor="middle" font-size="9" fill="#374151">"""Docstring = schema"""</text>
+  <text x="130" y="192" text-anchor="middle" font-size="9" fill="#6B7280">Type hints → auto JSON schema</text>
+  <text x="130" y="207" text-anchor="middle" font-size="9" fill="#6B7280">Docstring → tool description</text>
+
+  <!-- Arrow: Tools → Agent -->
+  <path d="M230,155 L278,155" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr3)" fill="none"/>
+  <text x="254" y="148" font-size="8" fill="#6B7280">tools=[]</text>
+
+  <!-- ── ToolCallingAgent (ReAct Core) ── -->
+  <rect x="288" y="72" width="300" height="270" rx="14" fill="url(#gSm)" filter="url(#sh3)"/>
+  <text x="438" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="white">ToolCallingAgent</text>
+  <text x="438" y="112" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.8)">Built-in ReAct loop</text>
+
+  <!-- Step 1: Think -->
+  <rect x="310" y="125" width="256" height="38" rx="8" fill="rgba(255,255,255,0.2)"/>
+  <text x="330" y="140" font-size="10" font-weight="700" fill="#FEF3C7">Think</text>
+  <text x="330" y="155" font-size="9" fill="rgba(255,255,255,0.85)">LLM reasons about what to do next</text>
+
+  <!-- Step 2: Act -->
+  <rect x="310" y="173" width="256" height="38" rx="8" fill="rgba(255,255,255,0.2)"/>
+  <text x="330" y="188" font-size="10" font-weight="700" fill="#FEF3C7">Act</text>
+  <text x="330" y="203" font-size="9" fill="rgba(255,255,255,0.85)">Select and call tool(s) via function calling</text>
+
+  <!-- Step 3: Observe -->
+  <rect x="310" y="221" width="256" height="38" rx="8" fill="rgba(255,255,255,0.2)"/>
+  <text x="330" y="236" font-size="10" font-weight="700" fill="#FEF3C7">Observe</text>
+  <text x="330" y="251" font-size="9" fill="rgba(255,255,255,0.85)">Process tool results, update context</text>
+
+  <!-- Loop arrow -->
+  <path d="M566,245 C595,245 595,135 566,132" stroke="rgba(255,255,255,0.6)" stroke-width="1.8" fill="none" marker-end="url(#arr3g)"/>
+  <text x="590" y="195" font-size="8" fill="rgba(255,255,255,0.6)" transform="rotate(90,590,195)">repeat</text>
+
+  <!-- Final answer -->
+  <rect x="310" y="270" width="256" height="28" rx="6" fill="rgba(255,255,255,0.3)"/>
+  <text x="438" y="289" text-anchor="middle" font-size="10" font-weight="600" fill="white">Final Answer (or max_steps reached)</text>
+
+  <!-- Step budget -->
+  <text x="438" y="320" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.7)">max_steps controls iteration budget</text>
+  <text x="438" y="334" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.7)">step_log inspectable after run</text>
+
+  <!-- ── Model Wrapper ── -->
+  <rect x="630" y="80" width="200" height="120" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh3)"/>
+  <text x="730" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">OpenAIServerModel</text>
+  <line x1="650" y1="113" x2="810" y2="113" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="730" y="133" text-anchor="middle" font-size="10" fill="#374151">Any OpenAI-compatible</text>
+  <text x="730" y="150" text-anchor="middle" font-size="10" fill="#374151">endpoint (Ollama, Azure,</text>
+  <text x="730" y="167" text-anchor="middle" font-size="10" fill="#374151">Gemini, OpenAI, ...)</text>
+  <text x="730" y="188" text-anchor="middle" font-size="9" fill="#6B7280">api_base + api_key + model_id</text>
+
+  <!-- Arrow: Agent → Model -->
+  <path d="M588,130 L628,130" stroke="#6B7280" stroke-width="1.4" marker-end="url(#arr3)" fill="none"/>
+
+  <!-- ── OTEL / Langfuse ── -->
+  <rect x="630" y="230" width="200" height="90" rx="12" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5" filter="url(#sh3)"/>
+  <text x="730" y="255" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">OTEL → Langfuse</text>
+  <text x="730" y="275" text-anchor="middle" font-size="9" fill="#374151">Auto-traced when Langfuse</text>
+  <text x="730" y="290" text-anchor="middle" font-size="9" fill="#374151">env vars are set</text>
+  <text x="730" y="305" text-anchor="middle" font-size="9" fill="#374151">Agent loop, tools, LLM calls</text>
+
+  <!-- Arrow: Agent → OTEL -->
+  <path d="M588,260 L628,265" stroke="#D97706" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#arr3)" fill="none"/>
+
+  <!-- ── CodeAgent alternative ── -->
+  <rect x="30" y="270" width="200" height="70" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#sh3)"/>
+  <text x="130" y="293" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">CodeAgent</text>
+  <text x="130" y="312" text-anchor="middle" font-size="9" fill="#374151">Alternative: generates Python</text>
+  <text x="130" y="327" text-anchor="middle" font-size="9" fill="#374151">code instead of tool calls</text>
+
+  <!-- Key Features row -->
+  <rect x="30" y="380" width="800" height="85" rx="10" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="430" y="402" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">Key Characteristics</text>
+
+  <rect x="50" y="415" width="130" height="26" rx="5" fill="#DCFCE7"/>
+  <text x="115" y="433" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">~1,000 lines core</text>
+  <rect x="195" y="415" width="130" height="26" rx="5" fill="#D1FAE5"/>
+  <text x="260" y="433" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">Agent-native ReAct</text>
+  <rect x="340" y="415" width="130" height="26" rx="5" fill="#FEF3C7"/>
+  <text x="405" y="433" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">OTEL-native</text>
+  <rect x="485" y="415" width="130" height="26" rx="5" fill="#DBEAFE"/>
+  <text x="550" y="433" text-anchor="middle" font-size="9" font-weight="600" fill="#1E40AF">OpenAI-compatible</text>
+  <rect x="630" y="415" width="130" height="26" rx="5" fill="#F3E8FF"/>
+  <text x="695" y="433" text-anchor="middle" font-size="9" font-weight="600" fill="#6D28D9">Educational</text>
+
+  <text x="430" y="458" text-anchor="middle" font-size="9" fill="#6B7280">Two agent types: ToolCallingAgent (structured tool calls) and CodeAgent (generates executable Python)</text>
+</svg>

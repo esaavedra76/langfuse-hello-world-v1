@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shRcdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrRcdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrRcdfG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrRcdfR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+    <marker id="arrRcdfA" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Corrective RAG Data Flow</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Retrieval with relevance validation, query refinement, and external fallback</text>
+
+  <!-- User Query -->
+  <rect x="165" y="70" width="140" height="40" rx="20" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shRcdf)"/>
+  <text x="235" y="95" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <line x1="235" y1="110" x2="235" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+
+  <!-- Context Retrieval Agent -->
+  <rect x="145" y="145" width="180" height="48" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="235" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Context Retrieval</text>
+  <text x="235" y="183" text-anchor="middle" font-size="10" fill="#3B82F6">Agent</text>
+
+  <!-- documents output -->
+  <line x1="325" y1="169" x2="385" y2="169" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+  <rect x="390" y="155" width="100" height="28" rx="6" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="440" y="174" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">documents</text>
+
+  <line x1="235" y1="193" x2="235" y2="223" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+
+  <!-- Relevance Evaluation Agent -->
+  <rect x="145" y="228" width="180" height="48" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="235" y="248" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Relevance Evaluation</text>
+  <text x="235" y="266" text-anchor="middle" font-size="10" fill="#B45309">Agent</text>
+
+  <!-- relevance_scores output -->
+  <line x1="325" y1="252" x2="385" y2="252" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+  <rect x="390" y="236" width="130" height="28" rx="6" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="455" y="255" text-anchor="middle" font-size="11" font-weight="600" fill="#92400E">relevance_scores</text>
+
+  <!-- Decision diamond -->
+  <line x1="235" y1="276" x2="235" y2="306" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+
+  <polygon points="235,310 295,345 235,380 175,345" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shRcdf)"/>
+  <text x="235" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">Above</text>
+  <text x="235" y="354" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">threshold?</text>
+
+  <!-- Above threshold: proceed right to synthesis -->
+  <line x1="295" y1="345" x2="350" y2="345" stroke="#059669" stroke-width="2" marker-end="url(#arrRcdfG)"/>
+  <text x="322" y="336" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">YES</text>
+
+  <!-- Validated docs collection point -->
+  <rect x="355" y="320" width="175" height="50" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shRcdf)"/>
+  <text x="442" y="341" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">All validated docs</text>
+  <text x="442" y="358" text-anchor="middle" font-size="10" fill="#6B7280">collected</text>
+
+  <!-- Below threshold: down to refinement -->
+  <line x1="235" y1="380" x2="235" y2="415" stroke="#DC2626" stroke-width="2" marker-end="url(#arrRcdfR)"/>
+  <text x="250" y="400" font-size="10" font-weight="600" fill="#DC2626">NO</text>
+
+  <!-- Branch point for two remediation paths -->
+  <!-- Query Refinement Agent (left branch) -->
+  <rect x="50" y="420" width="170" height="48" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="135" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">Query Refinement</text>
+  <text x="135" y="456" text-anchor="middle" font-size="10" fill="#DC2626">Agent</text>
+
+  <line x1="235" y1="420" x2="235" y2="420" stroke="none"/>
+  <line x1="220" y1="418" x2="175" y2="418" stroke="#DC2626" stroke-width="1.5"/>
+  <line x1="175" y1="418" x2="175" y2="420" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arrRcdfR)"/>
+
+  <!-- refined_query output and loop-back -->
+  <path d="M135,420 L135,400 Q135,385 120,385 L80,385 Q60,385 60,365 L60,169 Q60,150 80,150 L145,150" stroke="#DC2626" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arrRcdfR)"/>
+  <text x="46" y="278" font-size="9" font-weight="600" fill="#DC2626" transform="rotate(-90,46,278)">re-retrieve</text>
+  <rect x="72" y="375" width="90" height="20" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="117" y="389" text-anchor="middle" font-size="9" font-weight="600" fill="#991B1B">refined_query</text>
+
+  <!-- External Knowledge Agent (right branch) -->
+  <rect x="280" y="420" width="170" height="48" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="365" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">External Knowledge</text>
+  <text x="365" y="456" text-anchor="middle" font-size="10" fill="#3B82F6">Agent (web search)</text>
+
+  <line x1="250" y1="418" x2="325" y2="418" stroke="#2563EB" stroke-width="1.5"/>
+  <line x1="325" y1="418" x2="325" y2="420" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrRcdf)"/>
+
+  <!-- External results feed into validated docs -->
+  <path d="M450,444 L500,444 Q520,444 520,424 L520,370" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrRcdf)"/>
+  <text x="530" y="410" font-size="9" fill="#6B7280">web results</text>
+
+  <!-- Synthesis Agent -->
+  <line x1="442" y1="370" x2="442" y2="420" stroke="#059669" stroke-width="1.5"/>
+  <line x1="530" y1="345" x2="600" y2="345" stroke="#059669" stroke-width="2" marker-end="url(#arrRcdfG)"/>
+
+  <rect x="605" y="315" width="170" height="60" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="690" y="340" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">Response Synthesis</text>
+  <text x="690" y="358" text-anchor="middle" font-size="11" fill="#059669">Agent</text>
+
+  <!-- Final Answer -->
+  <line x1="690" y1="315" x2="690" y2="280" stroke="#059669" stroke-width="2" marker-end="url(#arrRcdfG)"/>
+  <rect x="625" y="240" width="130" height="38" rx="19" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shRcdf)"/>
+  <text x="690" y="264" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Final Answer</text>
+
+  <!-- Legend -->
+  <rect x="590" y="80" width="195" height="100" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="687" y="100" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="605" y="110" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="625" y="121" font-size="10" fill="#6B7280">Retrieval agents</text>
+  <rect x="605" y="128" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="625" y="139" font-size="10" fill="#6B7280">Evaluation / branching</text>
+  <rect x="605" y="146" width="12" height="12" rx="3" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="625" y="157" font-size="10" fill="#6B7280">Refinement path</text>
+  <rect x="605" y="164" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="625" y="175" font-size="10" fill="#6B7280">Synthesis</text>
+</svg>

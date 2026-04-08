@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 250" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPurple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrGreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arrOrange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="375" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2937">Cyclic Evaluator-Optimizer (Lab 04)</text>
+  <text x="375" y="38" text-anchor="middle" font-size="10" fill="#6B7280">Conditional edge + loop-back creates an iterative refinement cycle</text>
+
+  <!-- START circle -->
+  <circle cx="55" cy="110" r="14" fill="#1F2937" filter="url(#shadow)"/>
+  <text x="55" y="114" text-anchor="middle" font-size="8" font-weight="700" fill="white">START</text>
+
+  <!-- Arrow: START -> generate -->
+  <line x1="69" y1="110" x2="118" y2="110" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+
+  <!-- generate node -->
+  <rect x="126" y="90" width="120" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="186" y="115" text-anchor="middle" font-size="12" font-weight="600" fill="white">generate</text>
+
+  <!-- Arrow: generate -> evaluate -->
+  <line x1="246" y1="110" x2="298" y2="110" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrPurple)"/>
+
+  <!-- evaluate node -->
+  <rect x="306" y="90" width="120" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="366" y="115" text-anchor="middle" font-size="12" font-weight="600" fill="white">evaluate</text>
+
+  <!-- Decision diamond after evaluate -->
+  <polygon points="490,80 530,110 490,140 450,110" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="490" y="108" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">score</text>
+  <text x="490" y="118" text-anchor="middle" font-size="8" font-weight="600" fill="#5B21B6">check</text>
+
+  <!-- Arrow: evaluate -> diamond -->
+  <line x1="426" y1="110" x2="450" y2="110" stroke="#6B7280" stroke-width="1.5"/>
+
+  <!-- Green path: diamond -> END (score >= threshold) -->
+  <line x1="530" y1="110" x2="610" y2="110" stroke="#059669" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="570" y="100" text-anchor="middle" font-size="8" font-weight="600" fill="#059669">score &gt;= threshold</text>
+
+  <!-- END double circle -->
+  <circle cx="636" cy="110" r="14" fill="none" stroke="#1F2937" stroke-width="2.5"/>
+  <circle cx="636" cy="110" r="10" fill="#1F2937"/>
+  <text x="636" y="114" text-anchor="middle" font-size="8" font-weight="700" fill="white">END</text>
+
+  <!-- Orange path: diamond -> optimize (score < threshold) -->
+  <path d="M490,140 L490,195" stroke="#D97706" stroke-width="2" fill="none" marker-end="url(#arrOrange)"/>
+  <text x="502" y="170" font-size="8" font-weight="600" fill="#D97706">score &lt; threshold</text>
+
+  <!-- optimize node -->
+  <rect x="430" y="200" width="120" height="40" rx="8" fill="#D97706" filter="url(#shadow)"/>
+  <text x="490" y="225" text-anchor="middle" font-size="12" font-weight="600" fill="white">optimize</text>
+
+  <!-- Loop-back arrow: optimize -> evaluate (prominent curved path) -->
+  <path d="M430,220 L280,220 L280,130 L306,130" stroke="#D97706" stroke-width="2.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arrOrange)"/>
+  <text x="280" y="180" text-anchor="middle" font-size="8" font-weight="600" fill="#D97706">retry</text>
+
+  <!-- Loop indicator icon -->
+  <path d="M262,170 C252,160 252,180 262,170" stroke="#D97706" stroke-width="1.5" fill="none"/>
+</svg>

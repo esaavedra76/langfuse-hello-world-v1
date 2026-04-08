@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowEC" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <text x="480" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Framework Ecosystem Comparison</text>
+  <text x="480" y="46" text-anchor="middle" font-size="11" fill="#6B7280">GitHub stars, educational content, and development status (April 2026)</text>
+
+  <!-- Column headers -->
+  <rect x="30" y="62" width="900" height="28" rx="6" fill="#F3F4F6"/>
+  <text x="155" y="81" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Framework</text>
+  <text x="340" y="81" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">GitHub Stars</text>
+  <text x="540" y="81" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Status</text>
+  <text x="740" y="81" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Edu Content</text>
+  <text x="880" y="81" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Verdict</text>
+
+  <!-- AutoGen - 52.9k -->
+  <rect x="30" y="96" width="900" height="38" rx="0" fill="white"/>
+  <text x="55" y="120" font-size="11" font-weight="600" fill="#374151">AutoGen</text>
+  <text x="135" y="120" font-size="9" fill="#9CA3AF">Microsoft</text>
+  <rect x="260" y="107" width="160" height="14" rx="3" fill="#E5E7EB"/>
+  <rect x="260" y="107" width="160" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="430" y="118" font-size="9" font-weight="600" fill="#374151">52.9k</text>
+  <rect x="475" y="107" width="130" height="16" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="540" y="119" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">In transition</text>
+  <text x="740" y="120" text-anchor="middle" font-size="9" fill="#374151">Moderate</text>
+  <rect x="840" y="107" width="80" height="16" rx="4" fill="#FEE2E2"/>
+  <text x="880" y="119" text-anchor="middle" font-size="8" font-weight="600" fill="#DC2626">Avoid</text>
+
+  <!-- CrewAI - 46.9k -->
+  <rect x="30" y="134" width="900" height="38" rx="0" fill="#F9FAFB"/>
+  <text x="55" y="158" font-size="11" font-weight="600" fill="#374151">CrewAI</text>
+  <text x="110" y="158" font-size="9" fill="#9CA3AF">CrewAI Inc.</text>
+  <rect x="260" y="145" width="145" height="14" rx="3" fill="#E5E7EB"/>
+  <rect x="260" y="145" width="145" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="415" y="156" font-size="9" font-weight="600" fill="#374151">46.9k</text>
+  <rect x="475" y="145" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="157" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="158" text-anchor="middle" font-size="9" fill="#374151">YouTube heavy</text>
+  <rect x="840" y="145" width="80" height="16" rx="4" fill="#FEF3C7"/>
+  <text x="880" y="157" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">Demo only</text>
+
+  <!-- Agno - 39.1k -->
+  <rect x="30" y="172" width="900" height="38" rx="0" fill="white"/>
+  <text x="55" y="196" font-size="11" font-weight="600" fill="#374151">Agno</text>
+  <text x="95" y="196" font-size="9" fill="#9CA3AF">Agno AGI</text>
+  <rect x="260" y="183" width="118" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="388" y="194" font-size="9" font-weight="600" fill="#374151">39.1k</text>
+  <rect x="475" y="183" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="195" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="196" text-anchor="middle" font-size="9" fill="#374151">Low</text>
+  <rect x="840" y="183" width="80" height="16" rx="4" fill="#FEE2E2"/>
+  <text x="880" y="195" text-anchor="middle" font-size="8" font-weight="600" fill="#DC2626">Too abstract</text>
+
+  <!-- LangGraph - 28.1k (RECOMMENDED) -->
+  <rect x="30" y="210" width="900" height="38" rx="0" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="55" y="234" font-size="11" font-weight="700" fill="#5B21B6">LangGraph</text>
+  <text x="134" y="234" font-size="9" fill="#7C3AED">LangChain</text>
+  <rect x="260" y="221" width="85" height="14" rx="3" fill="#C4B5FD"/>
+  <text x="355" y="232" font-size="9" font-weight="600" fill="#5B21B6">28.1k</text>
+  <rect x="475" y="221" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="233" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="234" text-anchor="middle" font-size="9" font-weight="700" fill="#5B21B6">200+ courses</text>
+  <rect x="833" y="221" width="90" height="16" rx="4" fill="#7C3AED"/>
+  <text x="878" y="233" text-anchor="middle" font-size="8" font-weight="700" fill="white">SECONDARY</text>
+
+  <!-- smolagents - 26.3k (RECOMMENDED) -->
+  <rect x="30" y="248" width="900" height="38" rx="0" fill="#F0FDF4" stroke="#059669" stroke-width="1"/>
+  <text x="55" y="272" font-size="11" font-weight="700" fill="#065F46">smolagents</text>
+  <text x="140" y="272" font-size="9" fill="#059669">HuggingFace</text>
+  <rect x="260" y="259" width="80" height="14" rx="3" fill="#6EE7B7"/>
+  <text x="348" y="270" font-size="9" font-weight="600" fill="#065F46">26.3k</text>
+  <rect x="475" y="259" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="271" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="272" text-anchor="middle" font-size="9" fill="#374151">Low-Moderate</text>
+  <rect x="821" y="259" width="105" height="16" rx="4" fill="#059669"/>
+  <text x="873" y="271" text-anchor="middle" font-size="8" font-weight="700" fill="white">SUPPLEMENTARY</text>
+
+  <!-- Semantic Kernel - 22k -->
+  <rect x="30" y="286" width="900" height="38" rx="0" fill="#F9FAFB"/>
+  <text x="55" y="310" font-size="11" font-weight="600" fill="#374151">Semantic Kernel</text>
+  <text x="160" y="310" font-size="9" fill="#9CA3AF">Microsoft</text>
+  <rect x="260" y="297" width="67" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="337" y="308" font-size="9" font-weight="600" fill="#374151">22.0k</text>
+  <rect x="475" y="297" width="130" height="16" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="540" y="309" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">In transition</text>
+  <text x="740" y="310" text-anchor="middle" font-size="9" fill="#374151">Moderate</text>
+  <rect x="840" y="297" width="80" height="16" rx="4" fill="#FEE2E2"/>
+  <text x="880" y="309" text-anchor="middle" font-size="8" font-weight="600" fill="#DC2626">.NET first</text>
+
+  <!-- OpenAI Agents - 20.5k -->
+  <rect x="30" y="324" width="900" height="38" rx="0" fill="white"/>
+  <text x="55" y="348" font-size="11" font-weight="600" fill="#374151">OpenAI Agents SDK</text>
+  <text x="172" y="348" font-size="9" fill="#9CA3AF">OpenAI</text>
+  <rect x="260" y="335" width="62" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="330" y="346" font-size="9" font-weight="600" fill="#374151">20.5k</text>
+  <rect x="475" y="335" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="347" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Active</text>
+  <text x="740" y="348" text-anchor="middle" font-size="9" fill="#374151">Moderate</text>
+  <rect x="840" y="335" width="80" height="16" rx="4" fill="#FEF3C7"/>
+  <text x="880" y="347" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">Runner-up</text>
+
+  <!-- Google ADK - 17.2k -->
+  <rect x="30" y="362" width="900" height="38" rx="0" fill="#F9FAFB"/>
+  <text x="55" y="386" font-size="11" font-weight="600" fill="#374151">Google ADK</text>
+  <text x="130" y="386" font-size="9" fill="#9CA3AF">Google</text>
+  <rect x="260" y="373" width="52" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="322" y="384" font-size="9" font-weight="600" fill="#374151">17.2k</text>
+  <rect x="475" y="373" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="385" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="386" text-anchor="middle" font-size="9" fill="#374151">Low</text>
+  <rect x="840" y="373" width="80" height="16" rx="4" fill="#FEE2E2"/>
+  <text x="880" y="385" text-anchor="middle" font-size="8" font-weight="600" fill="#DC2626">Gemini-first</text>
+
+  <!-- Pydantic AI - 16k (RECOMMENDED) -->
+  <rect x="30" y="400" width="900" height="38" rx="0" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="55" y="424" font-size="11" font-weight="700" fill="#1E40AF">Pydantic AI</text>
+  <text x="137" y="424" font-size="9" fill="#2563EB">Pydantic</text>
+  <rect x="260" y="411" width="49" height="14" rx="3" fill="#93C5FD"/>
+  <text x="319" y="422" font-size="9" font-weight="600" fill="#1E40AF">16.0k</text>
+  <rect x="475" y="411" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="423" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Very active</text>
+  <text x="740" y="424" text-anchor="middle" font-size="9" fill="#374151">Growing fast</text>
+  <rect x="840" y="411" width="80" height="16" rx="4" fill="#2563EB"/>
+  <text x="880" y="423" text-anchor="middle" font-size="8" font-weight="700" fill="white">PRIMARY</text>
+
+  <!-- Strands - 7k -->
+  <rect x="30" y="438" width="900" height="38" rx="0" fill="#F9FAFB"/>
+  <text x="55" y="462" font-size="11" font-weight="600" fill="#374151">Strands Agents</text>
+  <text x="148" y="462" font-size="9" fill="#9CA3AF">AWS</text>
+  <rect x="260" y="449" width="21" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="291" y="460" font-size="9" font-weight="600" fill="#374151">7.0k</text>
+  <rect x="475" y="449" width="130" height="16" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="540" y="461" text-anchor="middle" font-size="8" font-weight="600" fill="#065F46">Active</text>
+  <text x="740" y="462" text-anchor="middle" font-size="9" fill="#374151">Low</text>
+  <rect x="840" y="449" width="80" height="16" rx="4" fill="#FEF3C7"/>
+  <text x="880" y="461" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">AWS only</text>
+
+  <!-- Claude Agent SDK - 6.1k -->
+  <rect x="30" y="476" width="900" height="38" rx="0" fill="white"/>
+  <text x="55" y="500" font-size="11" font-weight="600" fill="#374151">Claude Agent SDK</text>
+  <text x="167" y="500" font-size="9" fill="#9CA3AF">Anthropic</text>
+  <rect x="260" y="487" width="18" height="14" rx="3" fill="#D1D5DB"/>
+  <text x="288" y="498" font-size="9" font-weight="600" fill="#374151">6.1k</text>
+  <rect x="475" y="487" width="130" height="16" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="540" y="499" text-anchor="middle" font-size="8" font-weight="600" fill="#92400E">Pre-1.0</text>
+  <text x="740" y="500" text-anchor="middle" font-size="9" fill="#374151">Low</text>
+  <rect x="840" y="487" width="80" height="16" rx="4" fill="#FEE2E2"/>
+  <text x="880" y="499" text-anchor="middle" font-size="8" font-weight="600" fill="#DC2626">Claude only</text>
+</svg>

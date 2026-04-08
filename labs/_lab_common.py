@@ -1,0 +1,248 @@
+"""
+Shared utilities for all agentic architecture lab scripts.
+
+Provides model configuration for three frameworks:
+  - Pydantic AI (Agent + OpenAIChatModel + OllamaProvider)
+  - LangGraph  (StateGraph with raw LLM calls via llm_client)
+  - smolagents (ToolCallingAgent + OpenAIServerModel)
+
+Also provides Langfuse initialization, tracing helpers, and display utilities.
+"""
+
+import os
+import sys
+import time
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+_project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(_project_root, "scripts"))
+
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(_project_root, ".env"))
+
+from langfuse import get_client, observe, propagate_attributes  # noqa: E402
+from llm_client import get_llm_client, get_model, get_provider  # noqa: E402
+
+langfuse = get_client()
+MODEL = get_model()
+llm_client = get_llm_client()
+
+# Default model settings — high max_tokens avoids empty responses from
+# reasoning models (Qwen 3.5, Gemma 4) whose thinking phase can exhaust
+# a small token budget before producing visible content.
+DEFAULT_MAX_TOKENS = 2048
+
+
+# ── Pydantic AI ─────────────────────────────────────────────────────────────
+
+def get_pydantic_model():
+    """Return a pydantic-ai model configured for the active LLM provider."""
+    from pydantic_ai.models.openai import OpenAIChatModel
+
+    provider = get_provider()
+    if provider == "ollama":
+        from pydantic_ai.providers.ollama import OllamaProvider
+
+        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+    elif provider == "azure":
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        return OpenAIChatModel(
+            MODEL,
+            provider=OpenAIProvider(
+                base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
+                api_key=os.environ["AZURE_OPENAI_API_KEY"],
+            ),
+        )
+    elif provider == "gcp":
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        api_key = os.environ["GEMINI_API_KEY"]
+        if api_key.startswith("AIza"):
+            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        else:
+            # Account-bound / Vertex AI keys — use Vertex AI OpenAI-compat endpoint
+            # Note: Pydantic AI requires OpenAI-compat; for account-bound keys this
+            # may not work. Fall back to AI Studio endpoint and let it fail with a
+            # clear error rather than silently using the wrong endpoint.
+            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+        return OpenAIChatModel(
+            MODEL,
+            provider=OpenAIProvider(base_url=base_url, api_key=api_key),
+        )
+    else:
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        return OpenAIChatModel(MODEL, provider=OpenAIProvider())
+
+
+def get_pydantic_model_multimodal():
+    """Return a pydantic-ai model that supports multimodal (image) input.
+
+    For Ollama, uses OpenAIProvider pointed at /v1 instead of OllamaProvider,
+    because OllamaProvider doesn't support the image_url content format.
+    All other providers already support multimodal through OpenAIProvider.
+    """
+    from pydantic_ai.models.openai import OpenAIChatModel
+    from pydantic_ai.providers.openai import OpenAIProvider
+
+    provider = get_provider()
+    if provider == "ollama":
+        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        return OpenAIChatModel(
+            MODEL,
+            provider=OpenAIProvider(base_url=f"{base}/v1", api_key="ollama"),
+        )
+    # All other providers already use OpenAIProvider and support multimodal
+    return get_pydantic_model()
+
+
+def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: float = 0.7):
+    """Return a dict suitable for Agent(..., model_settings=...) or run_sync(model_settings=...)."""
+    from pydantic_ai import ModelSettings
+
+    return ModelSettings(max_tokens=max_tokens, temperature=temperature)
+
+
+# ── smolagents ──────────────────────────────────────────────────────────────
+
+def get_smolagents_model():
+    """Return a smolagents model configured for the active LLM provider."""
+    from smolagents import OpenAIServerModel
+
+    provider = get_provider()
+    if provider == "ollama":
+        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        return OpenAIServerModel(
+            model_id=MODEL,
+            api_base=f"{base}/v1",
+            api_key="ollama",
+        )
+    elif provider == "gcp":
+        return OpenAIServerModel(
+            model_id=MODEL,
+            api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
+            api_key=os.environ["GEMINI_API_KEY"],
+        )
+    else:
+        return OpenAIServerModel(model_id=MODEL)
+
+
+# ── Raw LLM calls (for LangGraph nodes) ────────────────────────────────────
+
+def call_llm(
+    messages: list[dict],
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    temperature: float = 0.7,
+) -> tuple[str, dict]:
+    """Call the LLM via the unified client.  Returns (content, usage_dict)."""
+    response = llm_client.chat.completions.create(
+        model=MODEL,
+        messages=messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+    )
+    content = response.choices[0].message.content or ""
+    usage = {
+        "input": response.usage.prompt_tokens if response.usage else 0,
+        "output": response.usage.completion_tokens if response.usage else 0,
+    }
+    return content, usage
+
+
+def _messages_for_langfuse(messages: list[dict]) -> list[dict]:
+    """Convert Ollama-native image messages to OpenAI vision format for Langfuse.
+
+    Ollama native API uses ``"images": [base64]`` on messages, but Langfuse only
+    renders media previews for the OpenAI ``image_url`` content-part format.
+    This converts messages for *logging only* — the actual API call still uses
+    the native format.
+    """
+    converted = []
+    for msg in messages:
+        if "images" in msg and msg["images"]:
+            parts = [{"type": "text", "text": msg.get("content", "")}]
+            for img_b64 in msg["images"]:
+                parts.append({
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"},
+                })
+            converted.append({"role": msg["role"], "content": parts})
+        else:
+            converted.append(msg)
+    return converted
+
+
+@observe(as_type="generation")
+def traced_llm_call(
+    messages: list[dict],
+    *,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    temperature: float = 0.7,
+) -> str:
+    """Langfuse-traced LLM call — logs input, output, model, and token usage."""
+    langfuse.update_current_generation(
+        input=_messages_for_langfuse(messages),
+        model=MODEL,
+        metadata={"provider": get_provider()},
+    )
+    content, usage = call_llm(messages, max_tokens, temperature)
+    langfuse.update_current_generation(output=content, usage_details=usage)
+    return content
+
+
+# ── Scoring ─────────────────────────────────────────────────────────────────
+
+def score_trace(name: str, value, *, data_type: str = "NUMERIC", comment: str | None = None):
+    """Attach a score to the current Langfuse trace."""
+    kwargs: dict = dict(
+        trace_id=langfuse.get_current_trace_id(),
+        name=name,
+        value=value,
+        data_type=data_type,
+    )
+    if comment:
+        kwargs["comment"] = comment
+    langfuse.create_score(**kwargs)
+
+
+# ── Display ─────────────────────────────────────────────────────────────────
+
+def print_header(lab_num: int, title: str, framework: str):
+    print("=" * 70)
+    print(f"  Lab {lab_num:02d}: {title}")
+    print(f"  Framework: {framework}  |  Model: {MODEL}  |  Provider: {get_provider()}")
+    print("=" * 70)
+
+
+def print_result(label: str, text: str, max_len: int = 300):
+    display = text[:max_len] + ("..." if len(text) > max_len else "")
+    print(f"\n  [{label}] {display}")
+
+
+def print_footer():
+    langfuse.flush()
+    print("\n" + "=" * 70)
+    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print("=" * 70)
+
+
+# ── Timing ──────────────────────────────────────────────────────────────────
+
+class Timer:
+    """Simple context-manager timer."""
+
+    def __init__(self, label: str = ""):
+        self.label = label
+        self.elapsed = 0.0
+
+    def __enter__(self):
+        self._start = time.perf_counter()
+        return self
+
+    def __exit__(self, *args):
+        self.elapsed = time.perf_counter() - self._start
+        if self.label:
+            print(f"  [{self.label}] {self.elapsed:.2f}s")

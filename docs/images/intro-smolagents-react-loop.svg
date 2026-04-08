@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arr1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arr3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">smolagents — ReAct Loop &amp; Agent Internals</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Think → Act → Observe cycle with ToolCallingAgent (native, no manual wiring)</text>
+
+  <!-- Agent Input -->
+  <rect x="30" y="75" width="180" height="60" rx="12" fill="#1F2937" filter="url(#sh1)"/>
+  <text x="120" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="white">User Query</text>
+  <text x="120" y="120" text-anchor="middle" font-size="9" fill="#9CA3AF">agent.run(query)</text>
+
+  <!-- Arrow to Think -->
+  <line x1="210" y1="105" x2="260" y2="105" stroke="#059669" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- THINK -->
+  <rect x="265" y="70" width="200" height="110" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="2" filter="url(#sh1)"/>
+  <rect x="265" y="70" width="200" height="28" rx="14" fill="#059669"/>
+  <rect x="265" y="84" width="200" height="14" fill="#059669"/>
+  <text x="365" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="white">1. THINK</text>
+  <text x="280" y="115" font-size="9" fill="#374151">Agent reasons about the query</text>
+  <text x="280" y="130" font-size="9" fill="#374151">using system prompt + tools list</text>
+  <text x="280" y="145" font-size="9" font-family="monospace" fill="#065F46">model_output: str</text>
+  <text x="280" y="160" font-size="9" fill="#6B7280">Selects tool or decides to finish</text>
+
+  <!-- Arrow Think → Act -->
+  <line x1="465" y1="125" x2="515" y2="125" stroke="#059669" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- ACT -->
+  <rect x="520" y="70" width="200" height="110" rx="14" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#sh1)"/>
+  <rect x="520" y="70" width="200" height="28" rx="14" fill="#2563EB"/>
+  <rect x="520" y="84" width="200" height="14" fill="#2563EB"/>
+  <text x="620" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="white">2. ACT</text>
+  <text x="535" y="115" font-size="9" fill="#374151">Calls selected tool with JSON args</text>
+  <text x="535" y="130" font-size="9" fill="#374151">via native function-calling API</text>
+  <text x="535" y="145" font-size="9" font-family="monospace" fill="#1E40AF">tool_calls: [{name, args}]</text>
+  <text x="535" y="160" font-size="9" fill="#6B7280">Executes @tool-decorated function</text>
+
+  <!-- Arrow Act → Observe -->
+  <line x1="720" y1="125" x2="760" y2="125" stroke="#059669" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+  <!-- OBSERVE -->
+  <rect x="765" y="70" width="170" height="110" rx="14" fill="#FFF7ED" stroke="#D97706" stroke-width="2" filter="url(#sh1)"/>
+  <rect x="765" y="70" width="170" height="28" rx="14" fill="#D97706"/>
+  <rect x="765" y="84" width="170" height="14" fill="#D97706"/>
+  <text x="850" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="white">3. OBSERVE</text>
+  <text x="780" y="115" font-size="9" fill="#374151">Tool returns string result</text>
+  <text x="780" y="130" font-size="9" fill="#374151">→ becomes observation</text>
+  <text x="780" y="145" font-size="9" font-family="monospace" fill="#92400E">observations: str</text>
+  <text x="780" y="160" font-size="9" fill="#6B7280">Fed back to model</text>
+
+  <!-- Loop arrow: Observe → Think -->
+  <path d="M 850 180 L 850 210 Q 850 225 835 225 L 380 225 Q 365 225 365 210 L 365 185" fill="none" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr3)"/>
+  <rect x="555" y="213" width="100" height="18" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1"/>
+  <text x="605" y="226" text-anchor="middle" font-size="8" font-weight="600" fill="#991B1B">Loop until done</text>
+  <text x="605" y="245" text-anchor="middle" font-size="8" fill="#6B7280">max_steps controls limit</text>
+
+  <!-- Final Output -->
+  <rect x="30" y="200" width="180" height="50" rx="12" fill="#059669" filter="url(#sh1)"/>
+  <text x="120" y="222" text-anchor="middle" font-size="11" font-weight="700" fill="white">Final Answer</text>
+  <text x="120" y="238" text-anchor="middle" font-size="9" fill="#D1FAE5">Returns string result</text>
+
+  <!-- Agent Types comparison (bottom section) -->
+  <text x="480" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2937">Agent Types Comparison</text>
+
+  <!-- ToolCallingAgent -->
+  <rect x="30" y="295" width="440" height="145" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="250" y="320" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">ToolCallingAgent (Recommended)</text>
+  <rect x="50" y="332" width="400" height="20" rx="4" fill="#D1FAE5"/>
+  <text x="250" y="346" text-anchor="middle" font-size="9" font-weight="600" fill="#065F46">Uses model's native function-calling / tool-calling capability</text>
+  <text x="50" y="372" font-size="9" fill="#374151">Model selects tool + provides structured JSON arguments</text>
+  <text x="50" y="387" font-size="9" fill="#374151">Works reliably with small models (4B+ parameters)</text>
+  <text x="50" y="402" font-size="9" fill="#374151">Used in all 7 labs — production recommended</text>
+  <rect x="50" y="412" width="120" height="18" rx="4" fill="#059669"/>
+  <text x="110" y="425" text-anchor="middle" font-size="9" font-weight="600" fill="white">All 7 Labs</text>
+
+  <!-- CodeAgent -->
+  <rect x="490" y="295" width="440" height="145" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="710" y="320" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">CodeAgent (Alternative)</text>
+  <rect x="510" y="332" width="400" height="20" rx="4" fill="#EDE9FE"/>
+  <text x="710" y="346" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">Generates Python code to invoke tools programmatically</text>
+  <text x="510" y="372" font-size="9" fill="#374151">Model writes Python code that calls tool functions</text>
+  <text x="510" y="387" font-size="9" fill="#374151">Requires strong models (10B+ parameters) for reliable code gen</text>
+  <text x="510" y="402" font-size="9" fill="#374151">More flexible but requires sandboxing for safety</text>
+  <rect x="510" y="412" width="120" height="18" rx="4" fill="#FEF3C7"/>
+  <text x="570" y="425" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">Not used in labs</text>
+
+  <!-- Footer -->
+  <text x="480" y="455" text-anchor="middle" font-size="9" fill="#9CA3AF">ToolCallingAgent IS a ReAct agent — no manual implementation needed. The loop is the framework's core behavior.</text>
+</svg>

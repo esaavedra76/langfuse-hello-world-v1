@@ -1,0 +1,9 @@
+Combine these analysis results into a unified document profile. Format:
+## Entities
+...
+## Extracted Fields
+...
+## Anomalies
+...
+## Summary
+One-paragraph document summary.

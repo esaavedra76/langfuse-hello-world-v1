@@ -1,0 +1,20 @@
+{
+  "fact_database": {
+    "python_creator": "Guido van Rossum created Python in 1991.",
+    "python_typing": "Python added type hints in version 3.5, released in 2015.",
+    "docker_year": "Docker was first released in March 2013.",
+    "kubernetes_origin": "Kubernetes was originally developed by Google and released in 2014.",
+    "rust_creator": "Rust was created by Graydon Hoare at Mozilla. Version 1.0 released in May 2015.",
+    "linux_creator": "Linux was created by Linus Torvalds in 1991.",
+    "git_creator": "Git was created by Linus Torvalds in 2005 for Linux kernel development.",
+    "tesseract_ocr": "Tesseract is an open-source OCR engine originally developed by HP Labs in the 1980s. Google took over development in 2006.",
+    "ocr_accuracy": "Modern OCR engines like Tesseract 5 and cloud APIs achieve over 99% accuracy on clean printed text, but accuracy drops to 85-95% on degraded or noisy documents."
+  },
+  "claims": [
+    "Python was created by Guido van Rossum and first released in 1991.",
+    "Docker was released before Kubernetes.",
+    "Rust was created at Google and first released in 2013.",
+    "[OCR-extracted claim] Tesseract OCR was originally developed by Google in 2006."
+  ],
+  "expected": [true, true, false, false]
+}

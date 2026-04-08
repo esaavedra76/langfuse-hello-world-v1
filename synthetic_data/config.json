@@ -1,0 +1,92 @@
+{
+  "image_generation": {
+    "output_dir": "images",
+    "default_format": "jpg",
+    "default_quality": 95,
+    "default_size": [800, 400],
+    "font_family": "arial.ttf",
+    "font_size_title": 28,
+    "font_size_body": 18,
+    "font_size_small": 14,
+    "documents": [
+      {
+        "name": "invoice",
+        "enabled": true,
+        "variants": 3,
+        "description": "Business invoice with line items, quantities, and totals"
+      },
+      {
+        "name": "receipt",
+        "enabled": true,
+        "variants": 2,
+        "description": "Retail receipt with items and payment info"
+      },
+      {
+        "name": "letter",
+        "enabled": true,
+        "variants": 2,
+        "description": "Formal business letter with sender, recipient, and body"
+      },
+      {
+        "name": "form",
+        "enabled": true,
+        "variants": 2,
+        "description": "Filled-in application or registration form"
+      },
+      {
+        "name": "report",
+        "enabled": true,
+        "variants": 1,
+        "description": "Summary report with metrics and findings"
+      }
+    ],
+    "degradations": {
+      "noise": {
+        "enabled": true,
+        "intensity_range": [0.02, 0.08],
+        "description": "Gaussian noise simulating scanner artifacts"
+      },
+      "rotation": {
+        "enabled": true,
+        "angle_range": [-5, 5],
+        "description": "Slight rotation simulating misaligned scanning"
+      },
+      "lighting": {
+        "enabled": true,
+        "brightness_range": [0.7, 1.3],
+        "gradient_enabled": true,
+        "description": "Uneven lighting / brightness variation"
+      },
+      "blur": {
+        "enabled": true,
+        "radius_range": [0.5, 1.5],
+        "description": "Slight blur simulating camera out-of-focus"
+      },
+      "dirt": {
+        "enabled": true,
+        "spot_count_range": [3, 12],
+        "spot_size_range": [2, 8],
+        "description": "Random dark spots simulating dirt or smudges"
+      },
+      "paper_aging": {
+        "enabled": true,
+        "yellowing_intensity_range": [0.05, 0.15],
+        "description": "Yellowed paper effect simulating document aging"
+      }
+    },
+    "output_variants": {
+      "clean": {
+        "description": "No degradation applied — pristine document",
+        "degradations": []
+      },
+      "scanned": {
+        "description": "Mild degradation — typical office scanner output",
+        "degradations": ["noise", "rotation", "blur"]
+      },
+      "dirty": {
+        "description": "Heavy degradation — aged, dirty document",
+        "degradations": ["noise", "rotation", "lighting", "blur", "dirt", "paper_aging"]
+      }
+    }
+  }
+}

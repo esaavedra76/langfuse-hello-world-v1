@@ -1,0 +1,66 @@
+### Ollama — List installed models
+GET {{OLLAMA_BASE_URL}}/api/tags
+Accept: application/json
+
+### Ollama — Hello World
+POST {{OLLAMA_BASE_URL}}/api/chat
+Accept: application/json
+Content-Type: application/json
+
+{
+  "model": "{{OLLAMA_MODEL}}",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Explain how AI works in a few words"
+    }
+  ],
+  "stream": false,
+  "options": {
+    "num_predict": 256,
+    "temperature": 0.7
+  }
+}
+
+### Gemini Hello World
+POST https://aiplatform.googleapis.com/v1/publishers/google/models/{{GEMINI_MODEL}}:generateContent?
+    key={{GEMINI_API_KEY}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Explain how AI works in a few words"
+        }
+      ]
+    }
+  ]
+}
+
+### AWS Bedrock Converse — Hello World
+# Requires AWS Signature V4 authentication.
+# Use the CLI instead:  aws bedrock-runtime converse --region {{AWS_REGION}} --model-id {{AWS_MODEL}} --messages '[{"role":"user","content":[{"text":"Explain how AI works in a few words"}]}]'
+POST https://bedrock-runtime.{{AWS_REGION}}.amazonaws.com/model/{{AWS_MODEL}}/converse
+Accept: application/json
+Content-Type: application/json
+
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "Explain how AI works in a few words"
+        }
+      ]
+    }
+  ],
+  "inferenceConfig": {
+    "maxTokens": 256,
+    "temperature": 0.7
+  }
+}

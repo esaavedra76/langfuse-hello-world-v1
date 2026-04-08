@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shRadf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrRadf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrRadfG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrRadfA" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#D97706"/>
+    </marker>
+    <marker id="arrRadfP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <text x="410" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Adaptive RAG Routing</text>
+  <text x="410" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Complexity-based routing to optimize cost and quality</text>
+
+  <!-- User Query -->
+  <rect x="100" y="80" width="150" height="42" rx="21" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shRadf)"/>
+  <text x="175" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">User Query</text>
+
+  <line x1="175" y1="122" x2="175" y2="155" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrRadf)"/>
+
+  <!-- Complexity Classifier -->
+  <rect x="80" y="160" width="190" height="55" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shRadf)"/>
+  <text x="175" y="183" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Complexity Classifier</text>
+  <text x="175" y="200" text-anchor="middle" font-size="11" fill="#3B82F6">lightweight LLM</text>
+
+  <!-- Fan-out arrows -->
+  <!-- Simple path (green) - top -->
+  <path d="M270,175 L370,130" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arrRadfG)"/>
+  <text x="330" y="140" font-size="10" font-weight="600" fill="#059669">Simple</text>
+
+  <!-- Moderate path (amber) - middle -->
+  <line x1="270" y1="188" x2="370" y2="230" stroke="#D97706" stroke-width="2" marker-end="url(#arrRadfA)"/>
+  <text x="330" y="218" font-size="10" font-weight="600" fill="#D97706">Moderate</text>
+
+  <!-- Complex path (purple) - bottom -->
+  <path d="M270,200 L370,330" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#arrRadfP)"/>
+  <text x="315" y="285" font-size="10" font-weight="600" fill="#7C3AED">Complex</text>
+
+  <!-- ======= SIMPLE PATH (Green) ======= -->
+  <rect x="375" y="95" width="240" height="65" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shRadf)"/>
+  <text x="495" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Direct LLM Response</text>
+  <text x="495" y="136" text-anchor="middle" font-size="11" fill="#059669">No retrieval needed</text>
+  <text x="495" y="150" text-anchor="middle" font-size="10" fill="#6B7280">Fastest, lowest cost</text>
+
+  <!-- Simple output -->
+  <line x1="615" y1="128" x2="665" y2="128" stroke="#059669" stroke-width="1.5" marker-end="url(#arrRadfG)"/>
+  <rect x="670" y="112" width="100" height="32" rx="16" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="720" y="133" text-anchor="middle" font-size="12" font-weight="600" fill="#059669">Answer</text>
+
+  <!-- ======= MODERATE PATH (Amber) ======= -->
+  <rect x="375" y="200" width="240" height="65" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shRadf)"/>
+  <text x="495" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Single-Step Retrieval</text>
+  <text x="495" y="240" text-anchor="middle" font-size="11" fill="#B45309">retrieve + synthesize</text>
+  <text x="495" y="254" text-anchor="middle" font-size="10" fill="#6B7280">Balanced cost / quality</text>
+
+  <!-- Moderate sub-steps -->
+  <line x1="615" y1="232" x2="665" y2="232" stroke="#D97706" stroke-width="1.5" marker-end="url(#arrRadfA)"/>
+  <rect x="670" y="216" width="100" height="32" rx="16" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="720" y="237" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">Answer</text>
+
+  <!-- ======= COMPLEX PATH (Purple) ======= -->
+  <rect x="375" y="300" width="240" height="85" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shRadf)"/>
+  <text x="495" y="322" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Multi-Step Iterative</text>
+  <text x="495" y="340" text-anchor="middle" font-size="11" fill="#7C3AED">retrieval with refinement</text>
+
+  <!-- Sub-steps inside complex -->
+  <rect x="395" y="350" width="58" height="24" rx="4" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <text x="424" y="366" text-anchor="middle" font-size="9" fill="#1E40AF">Retrieve</text>
+  <line x1="453" y1="362" x2="463" y2="362" stroke="#6B7280" stroke-width="1"/>
+  <rect x="465" y="350" width="52" height="24" rx="4" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="491" y="366" text-anchor="middle" font-size="9" fill="#92400E">Eval</text>
+  <line x1="517" y1="362" x2="527" y2="362" stroke="#6B7280" stroke-width="1"/>
+  <rect x="529" y="350" width="52" height="24" rx="4" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="555" y="366" text-anchor="middle" font-size="9" fill="#991B1B">Refine</text>
+
+  <!-- Loop indicator within complex -->
+  <path d="M555,374 Q555,385 540,385 L430,385 Q415,385 415,374" stroke="#7C3AED" stroke-width="1" fill="none" stroke-dasharray="4,2" marker-end="url(#arrRadfP)"/>
+  <text x="485" y="396" text-anchor="middle" font-size="8" fill="#7C3AED">iterate until sufficient</text>
+
+  <!-- Complex output -->
+  <line x1="615" y1="342" x2="665" y2="342" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arrRadfP)"/>
+  <rect x="670" y="326" width="100" height="32" rx="16" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="720" y="347" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">Answer</text>
+
+  <!-- Cost/latency indicators on right -->
+  <rect x="680" y="80" width="8" height="12" rx="2" fill="#D1FAE5" stroke="#059669" stroke-width="1"/>
+  <text x="695" y="91" font-size="8" fill="#059669">$</text>
+
+  <rect x="680" y="185" width="8" height="24" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="695" y="200" font-size="8" fill="#D97706">$$</text>
+
+  <rect x="680" y="290" width="8" height="36" rx="2" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="695" y="312" font-size="8" fill="#7C3AED">$$$</text>
+
+  <!-- Legend -->
+  <rect x="50" y="340" width="220" height="90" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="160" y="358" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Routing by Complexity</text>
+  <rect x="65" y="368" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="85" y="379" font-size="10" fill="#6B7280">Simple: direct LLM</text>
+  <rect x="65" y="386" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="85" y="397" font-size="10" fill="#6B7280">Moderate: single retrieval</text>
+  <rect x="65" y="404" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="85" y="415" font-size="10" fill="#6B7280">Complex: multi-step iterative</text>
+</svg>

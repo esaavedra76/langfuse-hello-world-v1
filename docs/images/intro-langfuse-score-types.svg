@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="sh1" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Langfuse Score Types &amp; Evaluation Strategies</text>
+  <text x="480" y="50" text-anchor="middle" font-size="11" fill="#6B7280">Three data types for scoring traces, observations, and sessions</text>
+
+  <!-- NUMERIC -->
+  <rect x="30" y="70" width="290" height="200" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="175" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">NUMERIC</text>
+  <text x="175" y="116" text-anchor="middle" font-size="9" fill="#6B7280">Continuous float values (0.0 - 1.0 or 0 - 10)</text>
+  <rect x="50" y="130" width="250" height="60" rx="6" fill="white" stroke="#DBEAFE" stroke-width="1"/>
+  <text x="65" y="150" font-size="9" font-weight="600" fill="#374151">Examples:</text>
+  <text x="65" y="165" font-size="9" fill="#374151">relevance: 0.85, conciseness: 0.72</text>
+  <text x="65" y="178" font-size="9" fill="#374151">response-length: 0.45, word-overlap: 0.91</text>
+  <rect x="50" y="200" width="250" height="55" rx="6" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="65" y="218" font-size="9" font-family="monospace" fill="#1E40AF">create_score(</text>
+  <text x="75" y="232" font-size="9" font-family="monospace" fill="#374151">name="relevance", value=0.85,</text>
+  <text x="75" y="246" font-size="9" font-family="monospace" fill="#374151">data_type="NUMERIC")</text>
+
+  <!-- CATEGORICAL -->
+  <rect x="335" y="70" width="290" height="200" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="480" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">CATEGORICAL</text>
+  <text x="480" y="116" text-anchor="middle" font-size="9" fill="#6B7280">Discrete string values (labels, categories)</text>
+  <rect x="355" y="130" width="250" height="60" rx="6" fill="white" stroke="#EDE9FE" stroke-width="1"/>
+  <text x="370" y="150" font-size="9" font-weight="600" fill="#374151">Examples:</text>
+  <text x="370" y="165" font-size="9" fill="#374151">quality: "good" | "poor" | "excellent"</text>
+  <text x="370" y="178" font-size="9" fill="#374151">accuracy: "correct" | "partially" | "wrong"</text>
+  <rect x="355" y="200" width="250" height="55" rx="6" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="370" y="218" font-size="9" font-family="monospace" fill="#5B21B6">create_score(</text>
+  <text x="380" y="232" font-size="9" font-family="monospace" fill="#374151">name="quality", value="good",</text>
+  <text x="380" y="246" font-size="9" font-family="monospace" fill="#374151">data_type="CATEGORICAL")</text>
+
+  <!-- BOOLEAN -->
+  <rect x="640" y="70" width="290" height="200" rx="14" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" filter="url(#sh1)"/>
+  <text x="785" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">BOOLEAN</text>
+  <text x="785" y="116" text-anchor="middle" font-size="9" fill="#6B7280">Binary pass/fail values (True / False)</text>
+  <rect x="660" y="130" width="250" height="60" rx="6" fill="white" stroke="#D1FAE5" stroke-width="1"/>
+  <text x="675" y="150" font-size="9" font-weight="600" fill="#374151">Examples:</text>
+  <text x="675" y="165" font-size="9" fill="#374151">helpfulness: True, hallucination: False</text>
+  <text x="675" y="178" font-size="9" fill="#374151">classification-valid: True</text>
+  <rect x="660" y="200" width="250" height="55" rx="6" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="675" y="218" font-size="9" font-family="monospace" fill="#065F46">create_score(</text>
+  <text x="685" y="232" font-size="9" font-family="monospace" fill="#374151">name="helpful", value=True,</text>
+  <text x="685" y="246" font-size="9" font-family="monospace" fill="#374151">data_type="BOOLEAN")</text>
+
+  <!-- Evaluation Strategies -->
+  <text x="480" y="300" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2937">Evaluation Strategies for Agents</text>
+
+  <rect x="30" y="315" width="290" height="90" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1" filter="url(#sh1)"/>
+  <text x="175" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#991B1B">Black-Box (Final Response)</text>
+  <text x="175" y="358" text-anchor="middle" font-size="9" fill="#374151">Evaluate only input + final answer</text>
+  <text x="175" y="372" text-anchor="middle" font-size="9" fill="#374151">Ignores intermediate steps</text>
+  <text x="175" y="386" text-anchor="middle" font-size="9" fill="#6B7280">Best for: end-user quality metrics</text>
+
+  <rect x="335" y="315" width="290" height="90" rx="10" fill="#FFF7ED" stroke="#D97706" stroke-width="1" filter="url(#sh1)"/>
+  <text x="480" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Glass-Box (Trajectory)</text>
+  <text x="480" y="358" text-anchor="middle" font-size="9" fill="#374151">Compare full tool call sequences</text>
+  <text x="480" y="372" text-anchor="middle" font-size="9" fill="#374151">against expected trajectories</text>
+  <text x="480" y="386" text-anchor="middle" font-size="9" fill="#6B7280">Best for: agent behavior validation</text>
+
+  <rect x="640" y="315" width="290" height="90" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1" filter="url(#sh1)"/>
+  <text x="785" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#1E40AF">White-Box (Single-Step)</text>
+  <text x="785" y="358" text-anchor="middle" font-size="9" fill="#374151">Unit test individual decisions</text>
+  <text x="785" y="372" text-anchor="middle" font-size="9" fill="#374151">(search queries, tool selection)</text>
+  <text x="785" y="386" text-anchor="middle" font-size="9" fill="#6B7280">Best for: debugging agent reasoning</text>
+
+  <!-- Footer -->
+  <text x="480" y="415" text-anchor="middle" font-size="9" fill="#9CA3AF">Scores can be attached to traces, observations, or sessions — client-side (SDK) or server-side (Worker)</text>
+</svg>

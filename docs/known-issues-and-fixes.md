@@ -1,16 +1,16 @@
 # Known Issues and Fixes: Ollama + Langfuse + Windows
 
-Collected during the setup of a Langfuse self-hosted stack (server v3.163.0, Python SDK v4) with Ollama running Qwen 3.5. These issues are not specific to this project — they will affect any project using similar components.
+Collected during the setup of a Langfuse self-hosted stack (server v3.163.0, Python SDK v4) with Ollama running Gemma 4 (and previously Qwen 3.5). These issues are not specific to this project — they will affect any project using similar components.
 
 ---
 
-## 1. Qwen 3.5 Thinking Mode Returns Empty Responses via OpenAI API
+## 1. Thinking Mode Returns Empty Responses via OpenAI API
 
-**Affected models:** Qwen 3.5 (all sizes), and any Ollama model with a built-in thinking/reasoning mode.
+**Affected models:** Gemma 4 (all sizes), Qwen 3.5 (all sizes), and any Ollama model with a built-in thinking/reasoning mode.
 
 **Symptom:** `response.choices[0].message.content` is an empty string `""`, and `finish_reason` is `"length"` even with generous `max_tokens`.
 
-**Root cause:** Qwen 3.5 enables a reasoning mode by default. The model spends tokens on internal chain-of-thought (stored in a separate `thinking`/`reasoning` field) before producing visible content. With typical `max_tokens` values (200-2000), the model exhausts its token budget on thinking and never produces actual output.
+**Root cause:** Gemma 4, Qwen 3.5, and similar reasoning models enable a thinking mode by default. The model spends tokens on internal chain-of-thought (stored in a separate `thinking`/`reasoning` field) before producing visible content. With typical `max_tokens` values (200-2000), the model exhausts its token budget on thinking and never produces actual output.
 
 **How to observe:**
 ```python
@@ -30,7 +30,7 @@ print(data["thinking"])   # "Thinking Process:\n1. Analyze..." (all tokens went 
 **The fix — use the native Ollama API with `think: false`:**
 ```python
 r = requests.post("http://localhost:11434/api/chat", json={
-    "model": "qwen3.5:4b",
+    "model": "gemma4:e2b",
     "messages": [{"role": "user", "content": "Say hello."}],
     "think": False,    # disables reasoning mode
     "stream": False,
@@ -45,7 +45,31 @@ print(r.json()["message"]["content"])  # "Hello!"
 - Custom Modelfile without `<think>` in the template — the `RENDERER qwen3.5` / `PARSER qwen3.5` directives in the base model override the template
 - Simply increasing `max_tokens` — the model may use 20,000+ characters on reasoning for a simple "Hello!" response, making it impractical
 
-**Recommended approach for SDK code:** Create a thin wrapper client that calls `/api/chat` with `think: false` instead of using the OpenAI SDK pointed at `/v1`. See `scripts/ollama_client.py` in this project for a drop-in replacement. The wrapper mirrors the OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) so existing code requires minimal changes.
+**Recommended approach for SDK code:** The project's `scripts/ollama_client.py` uses the native `/api/chat` endpoint and controls thinking via the `OLLAMA_THINK` environment variable:
+
+```env
+# .env — thinking is OFF by default (fast, predictable)
+OLLAMA_THINK=false
+
+# Set to true for better reasoning on complex tasks (needs higher max_tokens)
+OLLAMA_THINK=true
+```
+
+Per-call override is also supported:
+```python
+from ollama_client import OllamaClient
+client = OllamaClient()
+
+# Thinking off (default)
+response = client.create(model="gemma4:e2b", messages=[...])
+
+# Thinking on for this call only
+response = client.create(model="gemma4:e2b", messages=[...], think=True)
+print(response.choices[0].message.thinking)  # reasoning text
+print(response.usage.thinking_tokens)         # tokens used for reasoning
+```
+
+The `OllamaClient` mirrors OpenAI SDK response types (`response.choices[0].message.content`, `response.usage.prompt_tokens`, etc.) with additional fields: `message.thinking` (reasoning text) and `usage.thinking_tokens` (reasoning token count).
 
 **Impact on Langfuse server-side evaluators:** Langfuse's built-in LLM-as-a-Judge evaluators use the OpenAI-compatible `/v1` endpoint internally — there is no way to pass `think: false`. With the default output token limit, thinking models exhaust their budget on reasoning and return empty content.
 
@@ -53,7 +77,7 @@ print(r.json()["message"]["content"])  # "Hello!"
 
 **Impact on LLM Connection creation:** When adding an LLM Connection in Settings > LLM Connections, Langfuse tests the connection by calling the configured model. Two common errors:
 
-1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `qwen3.5:4b`, `qwen3.5:9b`).
+1. **`404 model 'gpt-4.1' not found`** — The default model field is pre-filled with `gpt-4.1`, which doesn't exist in Ollama. Set it to a model you've actually pulled (e.g., `gemma4:e2b`, `gemma4:26b`).
 
 2. **Connection test timeout/empty** — If using a thinking model, the connection test may time out because the model spends too long reasoning. This doesn't necessarily mean the connection is broken — save it and test with a higher output token limit in the evaluator template.
 
@@ -62,17 +86,25 @@ print(r.json()["message"]["content"])  # "Hello!"
 Provider:       OpenAI
 Base URL:       http://ollama:11434/v1    (Docker network name, NOT localhost)
 API Key:        ollama                     (Ollama doesn't validate keys)
-Default model:  qwen3.5:9b                (or any model from: docker exec ollama ollama list)
+Default model:  gemma4:e2b                (or gemma4:26b for judge — any model from: docker exec ollama ollama list)
 ```
 
-**Available Qwen 3.5 sizes in Ollama:**
+**Available Gemma 4 sizes in Ollama (recommended upgrade):**
+| Tag | Size | Notes |
+|-----|------|-------|
+| `gemma4:e2b` | 7.2 GB | Edge model, effective 2B params, 128K context |
+| `gemma4:e4b` | 9.6 GB | Edge model, effective 4B params, 128K context |
+| `gemma4:26b` | 18 GB | MoE (3.8B active), 256K context — **recommended** |
+| `gemma4:31b` | 20 GB | Dense, highest quality, 256K context, needs GPU with 24+ GB VRAM |
+
+**Available Qwen 3.5 sizes in Ollama (current default):**
 | Tag | Size | Notes |
 |-----|------|-------|
 | `qwen3.5:4b` | 3.4 GB | Good for demos, fast on CPU |
 | `qwen3.5:9b` | 6.6 GB | Better quality, recommended for evals |
 | `qwen3.5:27b` | 17 GB | High quality, needs GPU with 24+ GB VRAM |
 
-Pull with: `docker exec ollama ollama pull qwen3.5:9b`
+Pull with: `docker exec ollama ollama pull gemma4:26b` or `docker exec ollama ollama pull qwen3.5:4b`
 
 **Field mapping (native Ollama API vs OpenAI API):**
 | Native Ollama (`/api/chat`) | OpenAI (`/v1/chat/completions`) |
@@ -364,7 +396,7 @@ api.legacy.metrics_v1.daily(...)
 
 Note: The demo scripts in this project do not use these endpoints, so no action is needed.
 
-### 5j. Available methods quick reference (verified on SDK v4.0.4)
+### 5j. Available methods quick reference (verified on SDK v4.0.6)
 
 | Method | Purpose |
 |--------|---------|
@@ -568,3 +600,50 @@ After updating, restart the container: `docker compose up -d ollama`. Verify wit
 docker exec ollama ollama ps
 # PROCESSOR column should show "GPU" instead of "CPU"
 ```
+
+---
+
+## 10. Agentic Framework Labs — Known Issues
+
+### 10a. Pydantic AI + Ollama Thinking Mode
+
+When using Pydantic AI with OllamaProvider, it uses the OpenAI-compatible `/v1/chat/completions` endpoint which does NOT support `think: false`. The lab scripts use `pydantic_model_settings(max_tokens=2048)` to give the model enough token budget to finish thinking and produce content. If you get empty responses, increase `max_tokens` further.
+
+### 10b. LangGraph — No langchain-openai Dependency
+
+The LangGraph lab scripts do NOT use langchain model wrappers (`ChatOpenAI`, etc.) — they use the project's existing `llm_client.py` via `traced_llm_call()` for all LLM calls. This avoids adding `langchain-openai` as a dependency. If you want to use `ChatOpenAI`, install it separately: `uv add langchain-openai`.
+
+### 10c. smolagents Tool Docstring Format
+
+smolagents requires tool functions decorated with `@tool` to have docstrings that follow a specific format with `Args:` sections. Missing or malformed docstrings cause `TypeError` at agent creation time.
+
+Example of correct format:
+```python
+@tool
+def my_tool(query: str) -> str:
+    """Search for information about a topic.
+
+    Args:
+        query: The search query string.
+    """
+    return "result"
+```
+
+### 10d. smolagents + Ollama — Max Tokens
+
+smolagents uses the OpenAI-compatible endpoint. For thinking models (Qwen 3.5, Gemma 4), the agent may produce incomplete or empty tool calls. This is the same thinking-mode issue as section 1. The lab scripts work with `max_steps=6-12` but quality depends on the model's ability to follow tool-calling instructions.
+
+### 10e. LangGraph Fan-Out Execution Order
+
+LangGraph's fan-out pattern (multiple edges from START) executes nodes sequentially by default in the synchronous `invoke()` mode, not truly in parallel. For true parallelism, use `ainvoke()` with async nodes. The lab scripts demonstrate the structural pattern; actual parallelism requires async execution.
+
+### 10f. Prompt Source: File vs. Langfuse
+
+All scripts use `load_prompt()` from `scripts/prompt_loader.py`. By default, prompts load from `prompts/*.txt` files. To use Langfuse Prompt Management instead:
+
+1. Upload prompts: `python scripts/upload_prompts.py`
+2. Set `PROMPT_SOURCE=langfuse` in `.env`
+
+If a prompt is not found in Langfuse, `load_prompt()` falls back to the file automatically. Prompt names in Langfuse match filenames without the `.txt` extension (e.g., `lab01_extract_issues`).
+
+**Common issue:** If you get `404 Prompt not found` errors after setting `PROMPT_SOURCE=langfuse`, run `python scripts/upload_prompts.py --list` to check which prompts are missing, then re-upload with `python scripts/upload_prompts.py`.

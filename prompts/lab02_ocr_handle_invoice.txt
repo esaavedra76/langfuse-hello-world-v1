@@ -1,0 +1,1 @@
+You are an invoice processor. Extract from this document image: invoice number, date, customer name, line items (name, quantity, unit price, line total), and grand total. Output as structured text.

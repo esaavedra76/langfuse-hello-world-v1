@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow13" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr13" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr13b" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+    <marker id="arr13p" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Agent with Memory</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Read/Write cycle with multi-type memory system</text>
+
+  <!-- Query -->
+  <rect x="30" y="130" width="110" height="45" rx="22" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow13)"/>
+  <text x="85" y="157" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Query</text>
+
+  <line x1="140" y1="152" x2="175" y2="152" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr13)"/>
+
+  <!-- Memory Controller (Read) -->
+  <rect x="180" y="110" width="150" height="85" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow13)"/>
+  <text x="255" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Memory</text>
+  <text x="255" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="#1E40AF">Controller</text>
+  <text x="255" y="180" text-anchor="middle" font-size="10" fill="#3B82F6">What do I need?</text>
+
+  <!-- Read arrows to memory stores -->
+  <path d="M255,195 L255,260" stroke="#2563EB" stroke-width="1.5" fill="none" marker-end="url(#arr13b)"/>
+  <text x="240" y="230" font-size="9" font-weight="600" fill="#2563EB" transform="rotate(-90,240,230)">READ</text>
+
+  <!-- Memory Stores -->
+  <rect x="40" y="270" width="470" height="130" rx="12" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow13)"/>
+  <text x="275" y="292" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">Memory System</text>
+  <line x1="55" y1="300" x2="495" y2="300" stroke="#E5E7EB" stroke-width="1"/>
+
+  <!-- Short-term -->
+  <rect x="55" y="310" width="100" height="45" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="105" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#1E40AF">Short-term</text>
+  <text x="105" y="346" text-anchor="middle" font-size="8" fill="#3B82F6">Context window</text>
+
+  <!-- Episodic -->
+  <rect x="165" y="310" width="100" height="45" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="215" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#065F46">Episodic</text>
+  <text x="215" y="346" text-anchor="middle" font-size="8" fill="#059669">Past interactions</text>
+
+  <!-- Semantic -->
+  <rect x="275" y="310" width="100" height="45" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="325" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#92400E">Semantic</text>
+  <text x="325" y="346" text-anchor="middle" font-size="8" fill="#D97706">Facts, knowledge</text>
+
+  <!-- Procedural -->
+  <rect x="385" y="310" width="100" height="45" rx="8" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="435" y="330" text-anchor="middle" font-size="10" font-weight="600" fill="#5B21B6">Procedural</text>
+  <text x="435" y="346" text-anchor="middle" font-size="8" fill="#7C3AED">Workflows, skills</text>
+
+  <!-- LLM Processing -->
+  <line x1="330" y1="152" x2="395" y2="152" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr13)"/>
+  <text x="362" y="144" text-anchor="middle" font-size="9" fill="#6B7280">augmented</text>
+
+  <rect x="400" y="115" width="170" height="75" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.5" filter="url(#shadow13)"/>
+  <text x="485" y="143" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">LLM</text>
+  <text x="485" y="163" text-anchor="middle" font-size="11" fill="#7C3AED">Process augmented</text>
+  <text x="485" y="178" text-anchor="middle" font-size="11" fill="#7C3AED">context</text>
+
+  <!-- Response -->
+  <line x1="570" y1="135" x2="625" y2="135" stroke="#059669" stroke-width="1.5" marker-end="url(#arr13)"/>
+  <rect x="630" y="115" width="120" height="42" rx="21" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadow13)"/>
+  <text x="690" y="141" text-anchor="middle" font-size="12" font-weight="600" fill="#059669">Response</text>
+
+  <!-- Write back to memory -->
+  <path d="M485,190 L485,260" stroke="#7C3AED" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arr13p)"/>
+  <text x="505" y="230" font-size="9" font-weight="600" fill="#7C3AED">WRITE</text>
+  <text x="505" y="244" font-size="8" fill="#7C3AED">New learnings</text>
+
+  <!-- Retention policy -->
+  <rect x="560" y="310" width="190" height="75" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="655" y="332" text-anchor="middle" font-size="10" font-weight="600" fill="#991B1B">Retention Policy</text>
+  <text x="655" y="350" text-anchor="middle" font-size="9" fill="#DC2626">Summarize old memories</text>
+  <text x="655" y="365" text-anchor="middle" font-size="9" fill="#DC2626">Decay stale entries</text>
+  <text x="655" y="380" text-anchor="middle" font-size="9" fill="#DC2626">Forget irrelevant data</text>
+</svg>

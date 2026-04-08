@@ -1,0 +1,30 @@
+{
+  "description": "OCR document samples for Lab 02 Router — classify by document type, route to specialized extraction handler.",
+  "samples": [
+    {
+      "image": "invoice_00_clean.jpg",
+      "expected_route": "invoice",
+      "ocr_text": "INVOICE INV-2026-0042\nDate: April 1, 2026\nCustomer: Acme Corp.\n\nItem              Qty    Unit Price    Total\nWidget A           3      $12.99       $38.97\nGadget B           1      $49.50       $49.50\nConnector C        5      $3.25        $16.25\n\nTOTAL: $104.72"
+    },
+    {
+      "image": "receipt_00_scanned.jpg",
+      "expected_route": "receipt",
+      "ocr_text": "CORNER MARKET\n123 Main St, Springfield\nDate: 04/01/2026 14:32\n\nOrganic Milk 1L         $4.99\nWhole Wheat Bread       $3.49\nFree Range Eggs (12)    $6.99\nBananas (bunch)         $2.29\nCheddar Cheese 200g     $5.49\n\nTOTAL  $23.25\nPaid: VISA **** 4821\nThank you for your purchase!"
+    },
+    {
+      "image": "letter_00_dirty.jpg",
+      "expected_route": "letter",
+      "ocr_text": "DataFlow Analytics Ltd.\n789 Innovation Drive, San Jose, CA 95112\nApril 1, 2026\n\nMs. Sarah Chen, CTO\nTechForward Inc., 321 Enterprise Ave, Austin, TX 78701\n\nRe: Partnership Proposal - Data Integration Platform\n\nDear Ms. Chen,\n\nWe are writing to propose a strategic partnership between DataFlow Analytics and TechForward Inc. Our data integration platform would complement your existing analytics suite, enabling your clients to consolidate data sources seamlessly.\n\nWe believe this collaboration could increase processing efficiency by 40% while reducing integration costs.\n\nWe would welcome the opportunity to discuss this further.\n\nSincerely,\nJames Morrison, VP Business Development"
+    },
+    {
+      "image": "form_00_clean.jpg",
+      "expected_route": "form",
+      "ocr_text": "EMPLOYEE ONBOARDING FORM\n\nFull Name: Alexandra M. Rivera\nEmployee ID: EMP-2026-0384\nDepartment: Engineering - Backend Team\nStart Date: April 15, 2026\nManager: Kevin O'Brien\nOffice Location: Building C, Floor 3, Desk 42\nEmail: a.rivera@company.com\nEmergency Contact: Miguel Rivera - (555) 012-3456"
+    },
+    {
+      "image": "report_00_scanned.jpg",
+      "expected_route": "report",
+      "ocr_text": "Q1 2026 - PERFORMANCE SUMMARY REPORT\nDataFlow Analytics - Internal\nApril 1, 2026\n\nKey Metrics\nRevenue: $1.24M (+12% QoQ)\nActive Users: 8,420 (+18% QoQ)\nUptime: 99.97%\nAvg Response Time: 142ms (-8% QoQ)\n\nHighlights\n- Launched v3.2 with real-time dashboards\n- Onboarded 3 enterprise clients\n- Reduced infrastructure costs by 15%\n\nAction Items\n1. Scale ingestion pipeline to 50K events/sec\n2. Complete SOC 2 Type II audit by June\n3. Hire 2 senior backend engineers"
+    }
+  ]
+}

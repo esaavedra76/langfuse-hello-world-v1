@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="400" viewBox="0 0 700 400">
+    <title>Multi-Agent Systems (Supervisor)</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+        <marker id="double-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .supervisor { fill: #fff0e6; stroke: #d95f02; stroke-width: 1.5; }
+        .specialist { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+        .dashed-line { stroke: #555; stroke-width: 1.5; stroke-dasharray: 5,5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Input -->
+    <rect x="250" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="350" y="30" class="text">User Request</text>
+
+    <!-- Supervisor -->
+    <rect x="200" y="90" width="300" height="40" rx="5" class="supervisor" />
+    <text x="350" y="110" class="text">Supervisor Agent</text>
+
+    <!-- Specialists -->
+    <rect x="50" y="180" width="160" height="40" rx="5" class="specialist" />
+    <text x="130" y="200" class="text">Research Agent</text>
+
+    <rect x="490" y="180" width="160" height="40" rx="5" class="specialist" />
+    <text x="570" y="200" class="text">Writing Agent</text>
+
+    <!-- Synthesis -->
+    <rect x="200" y="270" width="300" height="40" rx="5" class="supervisor" />
+    <text x="350" y="290" class="text">Supervisor: Synthesize &amp; Review</text>
+
+    <!-- Output -->
+    <rect x="250" y="350" width="200" height="40" rx="5" class="box" />
+    <text x="350" y="370" class="text">Final Response</text>
+
+    <!-- Arrows -->
+    <line x1="350" y1="50" x2="350" y2="90" class="arrow-line" />
+
+    <path d="M 350 130 C 350 155, 130 155, 130 180" class="arrow-line" />
+    <path d="M 350 130 C 350 155, 570 155, 570 180" class="arrow-line" />
+
+    <!-- Agent handoff -->
+    <path d="M 210 200 C 350 200, 350 200, 490 200" class="dashed-line" />
+    <text x="350" y="190" class="text" style="font-size: 12px; font-style: italic;">Handoff</text>
+
+    <path d="M 130 220 C 130 245, 350 245, 350 270" class="arrow-line" />
+    <path d="M 570 220 C 570 245, 350 245, 350 270" class="arrow-line" />
+
+    <line x1="350" y1="310" x2="350" y2="350" class="arrow-line" />
+</svg>

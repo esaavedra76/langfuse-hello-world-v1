@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 150" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrSeq" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="350" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2937">Sequential Pipeline (Lab 01)</text>
+  <text x="350" y="38" text-anchor="middle" font-size="10" fill="#6B7280">add_edge connects nodes in sequence</text>
+
+  <!-- START circle -->
+  <circle cx="50" cy="95" r="14" fill="#1F2937" filter="url(#shadow)"/>
+  <text x="50" y="99" text-anchor="middle" font-size="8" font-weight="700" fill="white">START</text>
+
+  <!-- Arrow: START -> extract -->
+  <line x1="64" y1="95" x2="118" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrSeq)"/>
+
+  <!-- extract node -->
+  <rect x="126" y="75" width="110" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="181" y="100" text-anchor="middle" font-size="12" font-weight="600" fill="white">extract</text>
+
+  <!-- Arrow: extract -> classify -->
+  <line x1="236" y1="95" x2="278" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrSeq)"/>
+
+  <!-- classify node -->
+  <rect x="286" y="75" width="110" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="341" y="100" text-anchor="middle" font-size="12" font-weight="600" fill="white">classify</text>
+
+  <!-- Arrow: classify -> summarize -->
+  <line x1="396" y1="95" x2="438" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrSeq)"/>
+
+  <!-- summarize node -->
+  <rect x="446" y="75" width="110" height="40" rx="8" fill="#7C3AED" filter="url(#shadow)"/>
+  <text x="501" y="100" text-anchor="middle" font-size="12" font-weight="600" fill="white">summarize</text>
+
+  <!-- Arrow: summarize -> END -->
+  <line x1="556" y1="95" x2="610" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrSeq)"/>
+
+  <!-- END double circle -->
+  <circle cx="636" cy="95" r="14" fill="none" stroke="#1F2937" stroke-width="2.5"/>
+  <circle cx="636" cy="95" r="10" fill="#1F2937"/>
+  <text x="636" y="99" text-anchor="middle" font-size="8" font-weight="700" fill="white">END</text>
+</svg>

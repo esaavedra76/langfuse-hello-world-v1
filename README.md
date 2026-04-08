@@ -28,6 +28,10 @@ Langfuse is an open-source platform that provides all of this. This project teac
 
 This project is structured as a progressive tutorial. Each script builds on concepts from the previous one:
 
+<p align="center">
+  <img src="docs/images/readme-demo-flow.svg" alt="Learning path — 8 progressive demos" />
+</p>
+
 | # | Script | What It Teaches | Why It Matters |
 |---|--------|----------------|----------------|
 | 0 | `00_setup.py` | Pull the Ollama model, verify connectivity | Ensures your local stack is healthy before you start |
@@ -43,32 +47,9 @@ This project is structured as a progressive tutorial. Each script builds on conc
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Your Python Scripts                       │
-│   (langfuse SDK → OpenAI-compatible client → Ollama)        │
-└────────────┬────────────────────────────┬───────────────────┘
-             │ traces/scores              │ LLM calls
-             ▼                            ▼
-┌────────────────────┐          ┌──────────────────┐
-│   Langfuse Web     │          │     Ollama       │
-│   (port 3000)      │          │   (port 11434)   │
-│   UI + API         │          │   Local LLM      │
-└────────┬───────────┘          └──────────────────┘
-         │
-┌────────┴───────────┐
-│   Langfuse Worker  │
-│   (async events)   │
-└────────┬───────────┘
-         │
-    ┌────┴────┬──────────┬──────────┐
-    ▼         ▼          ▼          ▼
-┌────────┐ ┌──────┐ ┌────────┐ ┌───────┐
-│Postgres│ │Redis │ │Click-  │ │MinIO  │
-│  :5432 │ │:6380 │ │House   │ │(S3)   │
-│        │ │      │ │:8123   │ │:9090  │
-└────────┘ └──────┘ └────────┘ └───────┘
-```
+<p align="center">
+  <img src="docs/images/readme-architecture.svg" alt="Langfuse Hello World architecture" />
+</p>
 
 **Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked.
 
@@ -94,6 +75,17 @@ docker compose up -d
 
 # Watch logs until langfuse-web says "Ready" (~2-3 minutes)
 docker compose logs -f langfuse-web
+```
+
+**Updating Ollama:**
+
+```bash
+# Check current version
+docker exec ollama ollama --version
+
+# Pull latest image and restart (model data persists)
+docker compose pull ollama && docker compose up -d ollama    # Bash
+docker compose pull ollama; docker compose up -d ollama      # PowerShell
 ```
 
 ### 2. Install Python Dependencies
@@ -122,7 +114,7 @@ bash scripts/fix_clickhouse_events_tables.sh
 python scripts/00_setup.py
 ```
 
-This pulls the `qwen3.5:4b` model into Ollama and verifies both Langfuse and Ollama are ready.
+This pulls the `gemma4:e2b` model (or whichever `LLM_MODEL` is set in `.env`) into Ollama and verifies both Langfuse and Ollama are ready.
 
 ### 5. Run the Demos (in order)
 
@@ -135,6 +127,16 @@ python scripts/05_scores_and_feedback.py
 python scripts/06_llm_as_judge_evals.py
 python scripts/07_cost_tracking.py
 ```
+
+### 5b. (Optional) Upload Prompts to Langfuse
+
+All scripts load prompts from `prompts/*.txt` by default. To manage them in the Langfuse UI instead:
+
+```bash
+python scripts/upload_prompts.py          # upload all prompts with "production" label
+```
+
+Then set `PROMPT_SOURCE=langfuse` in `.env`. See [Prompt Management: Choosing a Strategy](#prompt-management-choosing-a-strategy) for details.
 
 ### 6. Explore the UI
 
@@ -154,9 +156,10 @@ Open **http://localhost:3000** in your browser.
 This is the most important demo. Tracing is the backbone of LLM observability — every other feature (scores, evals, cost tracking) attaches to traces.
 
 You'll see 3 traces, each with nested spans:
-- **`qa-pipeline`** (root span) — the overall pipeline execution
-  - **`retrieve-context`** (child span) — simulates a RAG retrieval step
-  - **`generate-answer`** (generation) — the actual LLM call
+
+<p align="center">
+  <img src="docs/images/readme-trace-example.svg" alt="Trace structure example from Demo 01" />
+</p>
 
 **What to notice:**
 - Click a trace to see the **waterfall view** — this shows timing and hierarchy, just like browser DevTools for network requests
@@ -295,9 +298,9 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
 
 1. **Pull a model for evaluations** (if not already available):
    ```bash
-   docker exec ollama ollama pull qwen3.5:9b
+   docker exec ollama ollama pull gemma4:31b
    ```
-   You can use any Ollama model. Larger models (9b, 27b) give better judge quality. Check available models with `docker exec ollama ollama list`.
+   You can use any Ollama model. Larger models give better judge quality — Gemma 4 26b or 31b are recommended. Check available models with `docker exec ollama ollama list`.
 
 2. **Add Ollama as an LLM Connection**:
    - Go to **Settings** (sidebar) > **LLM Connections** tab
@@ -305,7 +308,7 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
    - Provider: `OpenAI`
    - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost — Langfuse runs inside Docker and can't reach `localhost`)
    - API Key: `ollama` (Ollama doesn't validate keys)
-   - **Default model**: set this to a model you have pulled (e.g., `qwen3.5:9b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
+   - **Default model**: set this to a model you have pulled (e.g., `gemma4:e2b` or `gemma4:26b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
    - Save
 
 3. **Set the Default Eval Model**:
@@ -321,30 +324,199 @@ Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also
    - Configure which traces to evaluate (filter by tags, etc.)
    - Save — Langfuse will run evaluations asynchronously via the Worker
 
-**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Qwen 3.5, future reasoning models, etc.).
+**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Gemma 4 and Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Gemma 4, Qwen 3.5, etc.).
+
+---
+
+## Configuring Model Costs
+
+Langfuse tracks costs per trace, user, and feature — but it needs to know how much each model costs per token. Popular models (OpenAI, Anthropic, Google) have **built-in pricing** that works automatically. For custom, self-hosted, or new models you need to register pricing yourself.
+
+### Option A: Via the UI
+
+1. Go to **Settings** (sidebar) > **Models** tab
+2. Click **+ Add model definition**
+3. Fill in:
+
+| Field | Description | Example |
+|-------|-------------|---------|
+| **Model name** | Display name | `gemini-3.1-flash-lite-preview` |
+| **Match pattern** | Regex matched against the `model` parameter in traces | `gemini-3\.1-flash-lite.*` |
+| **Unit** | Pricing unit | `TOKENS` |
+| **Input price** | Cost per input token | `0.0000001` ($0.10 / 1M tokens) |
+| **Output price** | Cost per output token | `0.0000004` ($0.40 / 1M tokens) |
+| **Tokenizer** | How Langfuse counts tokens when usage isn't reported | `openai` (with `tokenizerModel: gpt-4o`) |
+
+The **match pattern** is the key — it's a regex that Langfuse applies to the `model` field on every generation. A single definition can match multiple model variants (e.g., `claude-3-sonnet.*` matches all dated versions).
+
+### Option B: Via the API (in code)
+
+Demo 07 (`scripts/07_cost_tracking.py`) shows the programmatic approach using the Langfuse REST API:
+
+```python
+from langfuse.api import LangfuseAPI
+
+rest_api = LangfuseAPI(
+    base_url="http://localhost:3000",
+    username=LANGFUSE_PUBLIC_KEY,
+    password=LANGFUSE_SECRET_KEY,
+)
+
+rest_api.models.create(
+    model_name="gemini-3.1-flash-lite-preview",
+    match_pattern=r"gemini-3\.1-flash-lite.*",
+    unit="TOKENS",
+    input_price=0.0000001,    # per token
+    output_price=0.0000004,   # per token
+    tokenizer_id="openai",
+    tokenizer_config={
+        "tokenizerModel": "gpt-4o",
+        "tokensPerMessage": 3,
+        "tokensPerName": 1,
+    },
+)
+```
+
+### Verifying Cost Tracking
+
+After registering pricing and running a traced generation:
+- **Tracing** (sidebar) > click a trace > generation span shows token counts + estimated cost
+- **Dashboards** (sidebar) > cost charts show spend over time
+- **Users** (sidebar) > per-user cost breakdown
 
 ---
 
 ## Choosing a Different Model
 
-Edit `.env` to change the model:
+Edit `LLM_MODEL` in `.env`. The `.env` file includes a full catalog of model options per provider — just uncomment the one you want:
 
 ```env
-# Default
-OLLAMA_MODEL=qwen3.5:4b
+LLM_PROVIDER=ollama
+LLM_MODEL=gemma4:e2b            # <-- change this line
 
-# Smaller/faster (good for demos)
-OLLAMA_MODEL=qwen2.5:0.5b
-
-# Larger/better quality
-OLLAMA_MODEL=llama3.2:3b
-OLLAMA_MODEL=mistral:7b
-
-# With GPU support (enable GPU section in docker-compose.yml)
-OLLAMA_MODEL=llama3.1:8b
+# Gemma 4 (Apache 2.0, multimodal, released April 2026):
+# LLM_MODEL=gemma4:e2b          # 7.2 GB — edge, 2.3B effective, 128K ctx (DEFAULT)
+# LLM_MODEL=gemma4:e4b          # 9.6 GB — edge, 4.5B effective, 128K ctx
+# LLM_MODEL=gemma4:26b          # 18 GB  — MoE 3.8B active, 256K ctx, BEST FOR LLM-AS-A-JUDGE
+# LLM_MODEL=gemma4:31b          # 20 GB  — dense, highest quality, 256K ctx
+# LLM_MODEL=qwen3.5:4b          # 3.4 GB — previous default, smallest thinking model
 ```
 
-Then re-run `python scripts/00_setup.py` to pull the new model.
+For Ollama models, re-run `python scripts/00_setup.py` to pull the new model. See `.env.example` for the full list across all 4 providers (Ollama, Azure, Gemini, Bedrock).
+
+**LLM-as-a-Judge recommendation:** Use `gemma4:26b` (18 GB) — it runs at MoE speed (only 3.8B active params) but benchmarks within 1-3% of the full 31B dense model on reasoning tasks. Its 256K context window and strong reasoning scores (GPQA Diamond 82.3%, MMLU Pro 82.6%) make it ideal for evaluation tasks.
+
+---
+
+## Switching Between Ollama and Cloud Providers
+
+All scripts (demos 01-07 and labs 01-14) auto-detect the LLM provider from two env vars in `.env`. Zero code changes needed.
+
+```env
+# Two variables control everything:
+LLM_PROVIDER=ollama              # ollama | azure | gcp | aws
+LLM_MODEL=gemma4:e2b            # model name for the active provider
+```
+
+Examples per provider:
+
+```env
+# ── Ollama (default — works out of the box) ──
+LLM_PROVIDER=ollama
+LLM_MODEL=gemma4:e2b            # or gemma4:26b (judge), gemma4:e4b, gemma4:31b
+
+# ── Azure OpenAI ──
+LLM_PROVIDER=azure
+LLM_MODEL=gpt-4o
+AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+AZURE_OPENAI_API_KEY=<your-key>
+AZURE_OPENAI_API_VERSION=2025-04-01-preview
+
+# ── Google Gemini ──
+LLM_PROVIDER=gcp
+LLM_MODEL=gemini-2.5-flash
+GEMINI_API_KEY=<your-key>
+
+# ── AWS Bedrock ──
+LLM_PROVIDER=aws
+LLM_MODEL=anthropic.claude-sonnet-4-5-20250929-v1:0
+AWS_REGION=us-east-1
+# + AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (or use aws configure)
+```
+
+For cloud providers, install the optional dependencies first:
+
+```bash
+uv sync --extra azure   # Azure OpenAI
+uv sync --extra gcp     # Google Gemini
+uv sync --extra aws     # AWS Bedrock
+```
+
+**How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 3 frameworks (Pydantic AI, LangGraph, smolagents) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
+
+---
+
+## Prompt Management: Choosing a Strategy
+
+Prompts change far more often than code. Choosing where to store and manage them is an early architectural decision that affects iteration speed, team collaboration, and deployment workflows.
+
+### Strategy Comparison
+
+| Strategy | Best For | Pros | Cons |
+|----------|----------|------|------|
+| **Files in git** (this project's default) | Development, learning, small teams, prompts tightly coupled to code | Versioned with code; PR review on changes; works offline; no extra infra | Requires redeploy to change; no A/B testing; no runtime usage tracking; non-engineers can't easily edit |
+| **Langfuse Prompt Management** (supported) | Production, teams with prompt engineers, rapid iteration, A/B testing | Edit without deploy; labels for environments; linked generations; non-engineers can iterate via UI | Requires Langfuse running; prompts can drift from code if not synced |
+| **Database (custom)** | Multi-tenant apps, per-customer prompts, platforms with their own admin UIs | Full programmatic control; custom metadata; per-tenant customization | Build your own versioning/UI/rollback; no built-in observability linkage |
+| **Hybrid: git + Langfuse** (recommended for teams) | Teams that want code review on prompt changes but production flexibility | PR review as source of truth + Langfuse for serving and UI editing; CI/CD can auto-upload on merge | Two systems to keep in sync |
+
+**Guidance:**
+- **Learning / solo development** — files in git. Simple, zero overhead, prompts evolve with the code that uses them.
+- **Team with prompt engineers or product people editing prompts** — Langfuse (or hybrid). They can iterate in the UI without touching code or waiting for deploys.
+- **Multi-tenant SaaS where each customer has different prompts** — database. You need per-tenant storage with programmatic access, which a prompt management UI doesn't cover.
+- **Production team that values code review** — hybrid. Prompts live in git (reviewed via PRs), and CI/CD uploads them to Langfuse on merge. Runtime serves from Langfuse with labels, but git remains the source of truth.
+
+### This Project: File vs. Langfuse
+
+This project supports two modes out of the box, controlled by one env var:
+
+| `PROMPT_SOURCE` | Behavior |
+|-----------------|----------|
+| `file` (default) | Reads from `prompts/*.txt` — no Langfuse needed |
+| `langfuse` | Fetches by name + label from Langfuse Prompt Management, falls back to file |
+
+### Step 1: Upload prompts to Langfuse
+
+```bash
+# Upload all 65 lab prompts + 15 demo prompts with "production" label
+python scripts/upload_prompts.py
+
+# Preview without uploading
+python scripts/upload_prompts.py --dry-run
+
+# Upload only lab01 prompts
+python scripts/upload_prompts.py --prefix lab01
+
+# Upload with a different label (e.g., for A/B testing)
+python scripts/upload_prompts.py --label staging
+
+# Check which prompts are in Langfuse
+python scripts/upload_prompts.py --list
+```
+
+### Step 2: Switch scripts to use Langfuse prompts
+
+```env
+# .env — change from "file" to "langfuse"
+PROMPT_SOURCE=langfuse
+```
+
+That's it. All scripts (demos + labs) automatically fetch prompts from Langfuse instead of disk. If a prompt isn't found in Langfuse, it falls back to the file.
+
+### Step 3: Edit prompts in the Langfuse UI
+
+Open **Prompts** (sidebar) in Langfuse. Edit any prompt, create a new version, and move the `production` label to it. Scripts pick up the change on next run — zero code changes, zero redeploys.
+
+Prompt names in Langfuse match filenames without extension: `lab01_extract_issues.txt` → `lab01_extract_issues`.
 
 ---
 
@@ -368,7 +540,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | Issue | Solution |
 |-------|----------|
 | `langfuse-web` not starting | Wait 2-3 min; ClickHouse and Postgres need to initialize first |
-| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` in `.env` |
+| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` or `gemma4:e2b` in `.env` |
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
@@ -423,11 +595,11 @@ from langfuse import get_client, observe, propagate_attributes
 
 # --- Reuse the project's Ollama client (handles thinking-mode models) ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from ollama_client import OllamaClient
+from llm_client import get_llm_client, get_model
 
 langfuse = get_client()
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
-client = OllamaClient()
+MODEL = get_model()        # reads LLM_MODEL from .env
+client = get_llm_client()  # auto-detects provider from LLM_PROVIDER
 
 # --- Load your prompt from file ---
 SYSTEM_PROMPT = (Path(__file__).parent / "system_prompt.txt").read_text(encoding="utf-8").strip()
@@ -503,10 +675,166 @@ Once the basics work, try adding:
 2. **`langfuse.flush()`** before exit — or events are lost
 3. **`propagate_attributes()`** for `session_id`, `user_id`, `tags` — wraps the call site to propagate to all child observations
 4. **`prompt=prompt`** to link generations to managed prompts
-5. **`OllamaClient`** instead of `OpenAI` — handles thinking-mode models
-6. **External prompt files** — keep prompts out of your Python code
+5. **`get_llm_client()`** instead of `OpenAI` — handles thinking-mode models via native Ollama API
+6. **`OLLAMA_THINK=true`** in `.env` — enable thinking/reasoning mode for Gemma 4, Qwen 3.5 (better quality, more tokens)
+7. **External prompt files** — keep prompts out of your Python code
 
 ---
+
+## Project Structure
+
+<p align="center">
+  <img src="docs/images/project-structure.svg" alt="Project structure and data flow" />
+</p>
+
+| Directory | Purpose |
+|-----------|---------|
+| `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
+| `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR + 1 MCP server) |
+| `prompts/` | 80 agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
+| `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
+| `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
+| `synthetic_data/config.json` | Configurable settings for image generation (document types, degradation effects) |
+| `docs/` | Labs guide, framework guides, architecture reports, 125+ SVG diagrams |
+
+---
+
+## Synthetic Test Data & OCR Images
+
+All lab test data is externalized into `synthetic_data/user_inputs/` as JSON files — no hardcoded test data in Python scripts. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. OCR variants in labs 01-04 send actual document images from `synthetic_data/images/` to multimodal models for vision-based extraction.
+
+<p align="center">
+  <img src="docs/images/synthetic-data-architecture.svg" alt="Synthetic test data architecture" />
+</p>
+
+### Generating Document Images for OCR
+
+The project includes a configurable document image generator that creates realistic test images with degradation effects:
+
+<p align="center">
+  <img src="docs/images/ocr-degradation-pipeline.svg" alt="OCR document generation pipeline" />
+</p>
+
+```bash
+# Generate all document images (30 images: 5 types x 2-3 variants x 3 quality levels)
+python synthetic_data/generate_images.py
+
+# Generate only a specific document type
+python synthetic_data/generate_images.py --type invoice       # invoice | receipt | letter | form | report
+
+# Generate only a specific quality level
+python synthetic_data/generate_images.py --variant dirty      # clean | scanned | dirty
+
+# Combine filters
+python synthetic_data/generate_images.py --type receipt --variant scanned
+
+# Different random seed for varied degradation patterns (default: 42)
+python synthetic_data/generate_images.py --seed 99
+
+# Custom output directory
+python synthetic_data/generate_images.py --output-dir /tmp/ocr_test
+
+# List all available document types, quality levels, and degradation effects
+python synthetic_data/generate_images.py --list
+
+# Or use the wrapper script (passes all args through):
+python scripts/create_ocr_sample.py --type form --variant dirty
+```
+
+**CLI reference:**
+
+| Flag | Values | Default | Description |
+|------|--------|---------|-------------|
+| `--type` | `invoice`, `receipt`, `letter`, `form`, `report` | all | Generate only this document type |
+| `--variant` | `clean`, `scanned`, `dirty` | all | Generate only this quality level |
+| `--seed` | any integer | `42` | Random seed for reproducible degradation |
+| `--output-dir` | path | `synthetic_data/images/` | Override output directory |
+| `--list` | — | — | List available types, variants, and effects |
+
+**Degradation effects** (configurable in `synthetic_data/config.json`):
+
+| Effect | What it simulates | Applies to |
+|--------|-------------------|------------|
+| Noise | Scanner artifacts (Gaussian noise) | scanned, dirty |
+| Rotation | Misaligned scanning (up to ±5°) | scanned, dirty |
+| Blur | Out-of-focus capture (Gaussian blur) | scanned, dirty |
+| Lighting | Uneven brightness / directional gradients | dirty |
+| Dirt | Dark spots and smudges on the paper | dirty |
+| Paper aging | Yellowed/sepia-toned paper | dirty |
+
+---
+
+## Agentic Architecture Labs
+
+After completing the demos, explore 14 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
+
+- **Standard** (42 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
+- **Barebone** (42 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
+- **OCR** (24 scripts) — Multimodal document processing variants for labs 01-04 (12 standard + 12 barebone), sending actual document images (invoices, receipts, letters, forms, reports) to vision-capable models
+
+See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
+
+| Lab | Pattern | Use Case | Langfuse Focus | OCR |
+|-----|---------|----------|----------------|-----|
+| 01 | Pipeline Chain | Customer feedback processing (extract → classify → summarize) | Per-stage timing, validation gates | Yes |
+| 02 | Router | Support ticket routing (technical / billing / general) | Routing accuracy scoring, conditional dispatch | Yes |
+| 03 | Parallelization | Product review multi-analysis (3 parallel analyzers) | Sibling spans, latency comparison | Yes |
+| 04 | Evaluator-Optimizer | Technical Q&A iterative refinement | Quality progression across iterations | Yes |
+| 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans | — |
+| 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth | — |
+| 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans | — |
+| 08 | RAG Agent | Knowledge base Q&A with corrective retrieval | Retrieval relevance, answer groundedness, citations | — |
+| 09 | Tool Calling + MCP | Multi-domain tool orchestration (8 tools, MCP server) | Tool selection accuracy, tool chaining, MCP protocol | — |
+| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | Retrieval precision, rerank score distribution, RRF fusion | — |
+| 11 | GraphRAG | Knowledge graph-based retrieval + graph traversal | Entity extraction, graph connectivity, answer groundedness | — |
+| 12 | A2A Communication | Agent-to-Agent specialist routing via Agent Cards | Agent discovery, task routing, specialist coordination | — |
+| 13 | A2A Orchestrator | Dynamic task decomposition with worker agents | Sub-task creation, worker dispatch, result synthesis | — |
+| 14 | A2A Debate | Multi-perspective argumentation with judge | Argument quality, perspective diversity, consensus scoring | — |
+
+Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
+
+```bash
+# Run any lab — standard (3 implementations per pattern):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
+python labs/lab01_pipeline_chain/langgraph_pipeline.py
+python labs/lab01_pipeline_chain/smolagents_pipeline.py
+
+# Run barebone variants (self-contained, no shared modules):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
+python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
+python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+
+# Run OCR variants (document processing, labs 01-04):
+python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
+python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
+python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
+```
+
+**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
+
+---
+
+## Architecture & Research Documents
+
+- [Labs Guide](docs/labs-guide.md) — Full guide for the 14 agentic architecture labs
+- [MCP & Tool Calling Guide](docs/mcp-tool-calling-guide.md) — Model Context Protocol, advanced tool calling, Langfuse observability
+- [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
+- [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams
+- [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks
+- [Langfuse Agentic Observability Research](docs/langfuse-agentic-observability-research.md) — Research on observability strategies for agentic systems
+- [Implementation Notes](docs/implementation-notes.md) — Non-obvious compatibility constraints, workarounds, and "why doesn't this work?" answers
+
+## Framework Guides
+
+- [Pydantic AI Guide](docs/guide-pydantic-ai.md) — Agents, tools, structured output, and Langfuse OTEL integration
+- [LangGraph Guide](docs/guide-langgraph.md) — State graphs, conditional edges, cyclic loops, and Langfuse tracing
+- [smolagents Guide](docs/guide-smolagents.md) — Tool-calling agents, ReAct loops, and Langfuse observability
+
+## Cloud Provider Guides
+
+- [AWS Bedrock Guide](docs/aws-bedrock-guide.md) — Enable Bedrock models and connect to demo scripts
+- [Azure OpenAI Guide](docs/azure-openai-guide.md) — Set up Azure OpenAI Service
+- [GCP Gemini Guide](docs/gcp-gemini-guide.md) — Configure Google Gemini
 
 ## References
 

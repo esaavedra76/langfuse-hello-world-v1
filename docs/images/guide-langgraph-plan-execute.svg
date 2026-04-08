@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 220" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shPE" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPE" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6B7280"/>
+    </marker>
+    <marker id="arrPEg" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669"/>
+    </marker>
+    <marker id="arrPEo" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <text x="375" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2937">Plan-Execute Loop (Lab 07)</text>
+  <text x="375" y="40" text-anchor="middle" font-size="10" fill="#6B7280">Plan steps, execute each in a loop, then summarize</text>
+
+  <!-- START -->
+  <circle cx="50" cy="110" r="14" fill="#1F2937" stroke="#6B7280" stroke-width="1.5"/>
+  <text x="50" y="114" text-anchor="middle" font-size="8" font-weight="600" fill="white">START</text>
+
+  <!-- Arrow START -> plan -->
+  <path d="M64,110 L106,110" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPE)"/>
+
+  <!-- plan node -->
+  <rect x="110" y="90" width="100" height="40" rx="8" fill="#7C3AED" filter="url(#shPE)"/>
+  <text x="160" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="white">plan</text>
+
+  <!-- Arrow plan -> execute -->
+  <path d="M210,110 L266,110" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPE)"/>
+
+  <!-- execute node -->
+  <rect x="270" y="90" width="110" height="40" rx="8" fill="#7C3AED" filter="url(#shPE)"/>
+  <text x="325" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="white">execute</text>
+
+  <!-- Loop-back arrow (execute -> execute) -->
+  <path d="M325,90 L325,60 L390,60 L390,90 L380,90" stroke="#D97706" stroke-width="1.5" fill="none" marker-end="url(#arrPEo)"/>
+  <text x="358" y="55" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">more steps</text>
+
+  <!-- Conditional diamond -->
+  <polygon points="420,110 445,90 470,110 445,130" fill="#F9FAFB" stroke="#6B7280" stroke-width="1.5"/>
+  <path d="M380,110 L418,110" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPE)"/>
+
+  <!-- Arrow to summarize (done) -->
+  <path d="M470,110 L516,110" stroke="#059669" stroke-width="1.5" marker-end="url(#arrPEg)"/>
+  <text x="493" y="103" font-size="9" font-weight="600" fill="#059669">all done</text>
+
+  <!-- summarize node -->
+  <rect x="520" y="90" width="120" height="40" rx="8" fill="#059669" filter="url(#shPE)"/>
+  <text x="580" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="white">summarize</text>
+
+  <!-- Arrow summarize -> END -->
+  <path d="M640,110 L676,110" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPE)"/>
+
+  <!-- END -->
+  <circle cx="695" cy="110" r="14" fill="none" stroke="#1F2937" stroke-width="2.5"/>
+  <circle cx="695" cy="110" r="10" fill="#1F2937"/>
+  <text x="695" y="114" text-anchor="middle" font-size="8" font-weight="600" fill="white">END</text>
+
+  <!-- Legend -->
+  <rect x="200" y="170" width="350" height="28" rx="5" fill="#F3F4F6"/>
+  <line x1="220" y1="184" x2="245" y2="184" stroke="#D97706" stroke-width="1.5"/>
+  <text x="250" y="188" font-size="9" fill="#374151">Loop back (more steps)</text>
+  <line x1="380" y1="184" x2="405" y2="184" stroke="#059669" stroke-width="1.5"/>
+  <text x="410" y="188" font-size="9" fill="#374151">Exit (all steps complete)</text>
+</svg>

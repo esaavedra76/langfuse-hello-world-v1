@@ -1,0 +1,4 @@
+Analyze the sentiment of this product review. Output exactly:
+Sentiment: positive|negative|mixed
+Confidence: 0.0-1.0
+Explanation: one sentence

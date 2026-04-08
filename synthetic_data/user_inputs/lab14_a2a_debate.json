@@ -1,0 +1,34 @@
+{
+  "debate_topics": [
+    {
+      "topic": "Should Python adopt static typing as the default rather than optional type hints?",
+      "perspectives": ["advocate", "critic", "pragmatist"],
+      "expected_terms": ["type hints", "runtime", "tooling", "flexibility"],
+      "difficulty": "debate"
+    },
+    {
+      "topic": "Is GraphRAG worth the complexity over traditional keyword-based RAG for most applications?",
+      "perspectives": ["advocate", "critic"],
+      "expected_terms": ["graph", "keyword", "complexity", "multi-hop"],
+      "difficulty": "debate"
+    },
+    {
+      "topic": "Microservices vs monolith: which architecture should a startup choose for their first product?",
+      "perspectives": ["microservices_advocate", "monolith_advocate", "pragmatist"],
+      "expected_terms": ["microservices", "monolith", "complexity", "deployment"],
+      "difficulty": "debate"
+    },
+    {
+      "topic": "Should AI agents be given autonomous decision-making power in production systems?",
+      "perspectives": ["advocate", "critic"],
+      "expected_terms": ["autonomous", "human-in-the-loop", "risk", "efficiency"],
+      "difficulty": "debate"
+    },
+    {
+      "topic": "Is LLM-as-a-judge reliable enough for production evaluation of AI outputs?",
+      "perspectives": ["advocate", "critic", "pragmatist"],
+      "expected_terms": ["LLM", "judge", "bias", "evaluation", "human"],
+      "difficulty": "debate"
+    }
+  ]
+}

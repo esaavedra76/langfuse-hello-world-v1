@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow5" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr5" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Tool-Use Agent</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Native function calling with typed tool schemas</text>
+
+  <!-- Query + Schemas -->
+  <rect x="30" y="100" width="130" height="60" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shadow5)"/>
+  <text x="95" y="124" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">User Query</text>
+  <text x="95" y="142" text-anchor="middle" font-size="10" fill="#6B7280">+ Tool Schemas</text>
+
+  <line x1="160" y1="130" x2="210" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr5)"/>
+
+  <!-- LLM Decision -->
+  <rect x="215" y="90" width="170" height="80" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5" filter="url(#shadow5)"/>
+  <text x="300" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">LLM</text>
+  <text x="300" y="138" text-anchor="middle" font-size="11" fill="#3B82F6">Decide: respond</text>
+  <text x="300" y="153" text-anchor="middle" font-size="11" fill="#3B82F6">or call tool(s)</text>
+
+  <!-- Direct response path -->
+  <path d="M385,115 Q430,115 430,90 Q430,75 460,75" stroke="#059669" stroke-width="1.5" fill="none" marker-end="url(#arr5)"/>
+  <text x="438" y="88" font-size="10" font-weight="600" fill="#059669">Direct</text>
+
+  <rect x="465" y="58" width="130" height="38" rx="19" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shadow5)"/>
+  <text x="530" y="82" text-anchor="middle" font-size="12" font-weight="600" fill="#059669">Response</text>
+
+  <!-- Tool call path -->
+  <line x1="385" y1="140" x2="445" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr5)"/>
+  <text x="415" y="133" text-anchor="middle" font-size="10" font-weight="600" fill="#7C3AED">Tool call</text>
+
+  <!-- Tool Executor -->
+  <rect x="450" y="115" width="150" height="55" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow5)"/>
+  <text x="525" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#5B21B6">Tool Executor</text>
+  <text x="525" y="155" text-anchor="middle" font-size="10" fill="#7C3AED">Validate + Run</text>
+
+  <!-- Tools -->
+  <line x1="525" y1="170" x2="525" y2="200" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr5)"/>
+
+  <rect x="420" y="205" width="80" height="40" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="460" y="224" text-anchor="middle" font-size="10" fill="#1E40AF">search()</text>
+  <text x="460" y="238" text-anchor="middle" font-size="9" fill="#3B82F6">API</text>
+
+  <rect x="510" y="205" width="80" height="40" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="550" y="224" text-anchor="middle" font-size="10" fill="#065F46">calculate()</text>
+  <text x="550" y="238" text-anchor="middle" font-size="9" fill="#059669">Math</text>
+
+  <rect x="600" y="205" width="80" height="40" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="640" y="224" text-anchor="middle" font-size="10" fill="#92400E">lookup()</text>
+  <text x="640" y="238" text-anchor="middle" font-size="9" fill="#D97706">DB</text>
+
+  <!-- Result injection back -->
+  <path d="M600,140 Q680,140 680,200 Q680,290 400,290 Q220,290 220,220 L220,170" stroke="#6B7280" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arr5)"/>
+  <rect x="350" y="278" width="140" height="24" rx="4" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="420" y="294" text-anchor="middle" font-size="10" font-weight="600" fill="#6B7280">Results injected back</text>
+
+  <!-- Parallel call indicator -->
+  <rect x="420" y="258" width="260" height="22" rx="4" fill="#FDF4FF" stroke="#D946EF" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="550" y="273" text-anchor="middle" font-size="9" fill="#A21CAF">Can invoke multiple tools in parallel</text>
+</svg>

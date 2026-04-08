@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 550" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowPdf" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrPdf" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrPdfGreen" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Pipeline Data Flow with State Keys</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Each agent reads from and writes to shared state via named keys</text>
+
+  <!-- User Input (Gray) -->
+  <rect x="165" y="72" width="150" height="40" rx="10" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="97" text-anchor="middle" font-size="14" font-weight="700" fill="#374151">User Input</text>
+
+  <!-- Arrow to Agent 1 -->
+  <line x1="240" y1="112" x2="240" y2="135" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Agent 1: Parser (Blue) -->
+  <rect x="130" y="140" width="220" height="55" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">Agent 1: Parser</text>
+  <text x="240" y="183" text-anchor="middle" font-size="10" fill="#3B82F6">Parses raw input text</text>
+
+  <!-- output_key label -->
+  <line x1="350" y1="167" x2="400" y2="167" stroke="#059669" stroke-width="1.2" marker-end="url(#arrPdfGreen)"/>
+  <rect x="405" y="155" width="170" height="24" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="490" y="172" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">output_key: "raw_text"</text>
+
+  <!-- Arrow to Validation Gate 1 -->
+  <line x1="240" y1="195" x2="240" y2="218" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Validation Gate 1 (Amber) -->
+  <rect x="180" y="223" width="120" height="32" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="244" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Validation Gate</text>
+
+  <!-- Arrow to Agent 2 -->
+  <line x1="240" y1="255" x2="240" y2="280" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Agent 2: Extractor (Purple) -->
+  <rect x="130" y="285" width="220" height="55" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="309" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Agent 2: Extractor</text>
+  <text x="240" y="328" text-anchor="middle" font-size="10" fill="#7C3AED">Extracts structured entities</text>
+
+  <!-- reads label -->
+  <rect x="405" y="288" width="195" height="22" rx="4" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="502" y="303" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">reads: {raw_text}</text>
+  <line x1="350" y1="300" x2="400" y2="300" stroke="#7C3AED" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- output_key label -->
+  <line x1="350" y1="318" x2="400" y2="318" stroke="#059669" stroke-width="1.2" marker-end="url(#arrPdfGreen)"/>
+  <rect x="405" y="313" width="210" height="22" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="510" y="329" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">output_key: "structured_data"</text>
+
+  <!-- Arrow to Validation Gate 2 -->
+  <line x1="240" y1="340" x2="240" y2="363" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Validation Gate 2 (Amber) -->
+  <rect x="180" y="368" width="120" height="32" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">Validation Gate</text>
+
+  <!-- Arrow to Agent 3 -->
+  <line x1="240" y1="400" x2="240" y2="425" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrPdf)"/>
+
+  <!-- Agent 3: Summarizer (Amber) -->
+  <rect x="130" y="430" width="220" height="55" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="454" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">Agent 3: Summarizer</text>
+  <text x="240" y="473" text-anchor="middle" font-size="10" fill="#B45309">Produces final summary</text>
+
+  <!-- reads label -->
+  <rect x="405" y="433" width="240" height="22" rx="4" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1"/>
+  <text x="525" y="448" text-anchor="middle" font-size="9" font-weight="600" fill="#92400E">reads: {raw_text, structured_data}</text>
+  <line x1="350" y1="445" x2="400" y2="445" stroke="#D97706" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- output_key label -->
+  <line x1="350" y1="465" x2="400" y2="465" stroke="#059669" stroke-width="1.2" marker-end="url(#arrPdfGreen)"/>
+  <rect x="405" y="456" width="180" height="22" rx="5" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="495" y="472" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">output_key: "summary"</text>
+
+  <!-- Arrow to Final Output -->
+  <line x1="240" y1="485" x2="240" y2="508" stroke="#059669" stroke-width="1.5" marker-end="url(#arrPdfGreen)"/>
+
+  <!-- Final Output (Green) -->
+  <rect x="170" y="513" width="140" height="32" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shadowPdf)"/>
+  <text x="240" y="534" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">Final Output</text>
+</svg>

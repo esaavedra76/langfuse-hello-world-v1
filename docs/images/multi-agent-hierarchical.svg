@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowS6c" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrS6c" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Hierarchical Architecture</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Multi-level tree of supervisors and specialized leaf agents</text>
+
+  <!-- Level 1: Top-Level Supervisor -->
+  <rect x="290" y="78" width="200" height="60" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5" filter="url(#shadowS6c)"/>
+  <text x="390" y="105" text-anchor="middle" font-size="15" font-weight="700" fill="#1E40AF">Top-Level Supervisor</text>
+  <text x="390" y="124" text-anchor="middle" font-size="10" fill="#2563EB">Strategic coordination</text>
+
+  <!-- Arrows from top to leads -->
+  <path d="M330,138 Q280,170 240,190" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+  <path d="M450,138 Q500,170 540,190" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+
+  <!-- Level 2: Research Lead -->
+  <rect x="125" y="194" width="180" height="56" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS6c)"/>
+  <text x="215" y="219" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">Research Lead</text>
+  <text x="215" y="238" text-anchor="middle" font-size="10" fill="#7C3AED">Manages research agents</text>
+
+  <!-- Level 2: Writing Lead -->
+  <rect x="475" y="194" width="180" height="56" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadowS6c)"/>
+  <text x="565" y="219" text-anchor="middle" font-size="14" font-weight="600" fill="#5B21B6">Writing Lead</text>
+  <text x="565" y="238" text-anchor="middle" font-size="10" fill="#7C3AED">Manages writing agents</text>
+
+  <!-- Arrows from Research Lead to leaf agents -->
+  <path d="M175,250 Q140,275 120,298" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+  <path d="M255,250 Q290,275 310,298" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+
+  <!-- Arrows from Writing Lead to leaf agents -->
+  <path d="M525,250 Q490,275 470,298" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+  <path d="M605,250 Q640,275 660,298" stroke="#6B7280" stroke-width="1.5" fill="none" marker-end="url(#arrS6c)"/>
+
+  <!-- Level 3: Web Agent -->
+  <rect x="40" y="302" width="145" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowS6c)"/>
+  <text x="112" y="325" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">Web Agent</text>
+  <text x="112" y="343" text-anchor="middle" font-size="10" fill="#D97706">Web search + scrape</text>
+
+  <!-- Level 3: DB Agent -->
+  <rect x="230" y="302" width="145" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowS6c)"/>
+  <text x="302" y="325" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">DB Agent</text>
+  <text x="302" y="343" text-anchor="middle" font-size="10" fill="#D97706">Database queries</text>
+
+  <!-- Level 3: Draft Agent -->
+  <rect x="400" y="302" width="145" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowS6c)"/>
+  <text x="472" y="325" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">Draft Agent</text>
+  <text x="472" y="343" text-anchor="middle" font-size="10" fill="#D97706">Content drafting</text>
+
+  <!-- Level 3: Edit Agent -->
+  <rect x="590" y="302" width="145" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shadowS6c)"/>
+  <text x="662" y="325" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">Edit Agent</text>
+  <text x="662" y="343" text-anchor="middle" font-size="10" fill="#D97706">Review + polish</text>
+
+  <!-- Level labels on the right -->
+  <text x="750" y="110" font-size="10" font-weight="600" fill="#2563EB" text-anchor="end">Level 1</text>
+  <text x="750" y="224" font-size="10" font-weight="600" fill="#7C3AED" text-anchor="end">Level 2</text>
+  <text x="750" y="330" font-size="10" font-weight="600" fill="#D97706" text-anchor="end">Level 3</text>
+
+  <!-- Legend -->
+  <rect x="215" y="380" width="350" height="30" rx="6" fill="#F3F4F6" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="230" y="389" width="12" height="12" rx="2" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="248" y="400" font-size="10" fill="#6B7280">Supervisor</text>
+  <rect x="315" y="389" width="12" height="12" rx="2" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="333" y="400" font-size="10" fill="#6B7280">Lead</text>
+  <rect x="375" y="389" width="12" height="12" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="393" y="400" font-size="10" fill="#6B7280">Leaf Agent</text>
+  <line x1="455" y1="395" x2="480" y2="395" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrS6c)"/>
+  <text x="490" y="400" font-size="10" fill="#6B7280">Delegates</text>
+</svg>

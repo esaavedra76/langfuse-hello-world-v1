@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shAo" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrAo" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrAoG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+    <marker id="arrAoR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Orchestrator-Worker: How It Works</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">6-step task decomposition with parallel worker execution</text>
+
+  <!-- Step 1: Receive task -->
+  <rect x="40" y="80" width="30" height="30" rx="15" fill="#6B7280" stroke="none"/>
+  <text x="55" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="80" y="75" width="250" height="42" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shAo)"/>
+  <text x="205" y="93" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Receive complex task</text>
+  <text x="205" y="109" text-anchor="middle" font-size="11" fill="#6B7280">multi-step problem to solve</text>
+
+  <line x1="205" y1="117" x2="205" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAo)"/>
+
+  <!-- Step 2: Decompose -->
+  <rect x="40" y="150" width="30" height="30" rx="15" fill="#2563EB" stroke="none"/>
+  <text x="55" y="170" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <rect x="80" y="145" width="250" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shAo)"/>
+  <text x="205" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">DECOMPOSE TASK</text>
+  <text x="205" y="183" text-anchor="middle" font-size="11" fill="#3B82F6">orchestrator plans subtasks</text>
+
+  <line x1="205" y1="195" x2="205" y2="223" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAo)"/>
+
+  <!-- Step 3: Workers execute -->
+  <rect x="40" y="228" width="30" height="30" rx="15" fill="#7C3AED" stroke="none"/>
+  <text x="55" y="248" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <rect x="80" y="223" width="250" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shAo)"/>
+  <text x="205" y="243" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">WORKERS EXECUTE</text>
+  <text x="205" y="261" text-anchor="middle" font-size="11" fill="#7C3AED">parallel subtask processing</text>
+
+  <!-- Worker icons -->
+  <line x1="330" y1="248" x2="380" y2="248" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arrAo)"/>
+  <rect x="385" y="228" width="55" height="20" rx="5" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="412" y="242" text-anchor="middle" font-size="8" fill="#5B21B6">Worker 1</text>
+  <rect x="385" y="252" width="55" height="20" rx="5" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="412" y="266" text-anchor="middle" font-size="8" fill="#5B21B6">Worker 2</text>
+  <rect x="445" y="228" width="55" height="20" rx="5" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="472" y="242" text-anchor="middle" font-size="8" fill="#5B21B6">Worker 3</text>
+  <rect x="445" y="252" width="55" height="20" rx="5" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1"/>
+  <text x="472" y="266" text-anchor="middle" font-size="8" fill="#5B21B6">Worker 4</text>
+
+  <line x1="205" y1="273" x2="205" y2="301" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAo)"/>
+
+  <!-- Step 4: Track progress -->
+  <rect x="40" y="306" width="30" height="30" rx="15" fill="#D97706" stroke="none"/>
+  <text x="55" y="326" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">4</text>
+  <rect x="80" y="301" width="250" height="50" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shAo)"/>
+  <text x="205" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">TRACK PROGRESS</text>
+  <text x="205" y="339" text-anchor="middle" font-size="11" fill="#B45309">monitor completion, handle failures</text>
+
+  <!-- Decision diamond -->
+  <line x1="330" y1="326" x2="410" y2="326" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAo)"/>
+  <polygon points="490,296 535,326 490,356 445,326" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" filter="url(#shAo)"/>
+  <text x="490" y="322" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">All</text>
+  <text x="490" y="335" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">done?</text>
+
+  <!-- NO path - retry -->
+  <line x1="490" y1="356" x2="490" y2="385" stroke="#DC2626" stroke-width="2" marker-end="url(#arrAoR)"/>
+  <text x="505" y="375" font-size="10" font-weight="600" fill="#DC2626">NO</text>
+  <rect x="430" y="390" width="120" height="36" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shAo)"/>
+  <text x="490" y="412" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Retry / reassign</text>
+  <path d="M430,408 L390,408 Q370,408 370,388 L370,248 Q370,233 355,233 L330,248" stroke="#DC2626" stroke-width="1.5" fill="none" stroke-dasharray="6,3" marker-end="url(#arrAoR)"/>
+
+  <line x1="205" y1="351" x2="205" y2="379" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrAo)"/>
+
+  <!-- Step 5: Quality check -->
+  <rect x="40" y="384" width="30" height="30" rx="15" fill="#DC2626" stroke="none"/>
+  <text x="55" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">5</text>
+  <rect x="80" y="379" width="250" height="50" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shAo)"/>
+  <text x="205" y="399" text-anchor="middle" font-size="13" font-weight="600" fill="#991B1B">QUALITY CHECK</text>
+  <text x="205" y="417" text-anchor="middle" font-size="11" fill="#DC2626">validate all worker outputs</text>
+
+  <!-- YES path to synthesis -->
+  <line x1="535" y1="326" x2="590" y2="326" stroke="#059669" stroke-width="2" marker-end="url(#arrAoG)"/>
+  <text x="562" y="316" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">YES</text>
+
+  <!-- Step 6: Synthesize -->
+  <rect x="600" y="80" width="30" height="30" rx="15" fill="#059669" stroke="none"/>
+  <text x="615" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">6</text>
+  <rect x="640" y="75" width="150" height="42" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shAo)"/>
+  <text x="715" y="93" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">SYNTHESIZE</text>
+  <text x="715" y="109" text-anchor="middle" font-size="11" fill="#059669">final output</text>
+
+  <rect x="595" y="298" width="180" height="56" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shAo)"/>
+  <text x="685" y="320" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">SYNTHESIZE</text>
+  <text x="685" y="340" text-anchor="middle" font-size="11" fill="#059669">merge worker results</text>
+
+  <line x1="685" y1="298" x2="685" y2="268" stroke="#059669" stroke-width="1.5" marker-end="url(#arrAoG)"/>
+  <rect x="630" y="231" width="110" height="35" rx="17" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shAo)"/>
+  <text x="685" y="253" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Output</text>
+
+  <!-- Legend -->
+  <rect x="560" y="440" width="220" height="75" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="670" y="458" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="575" y="466" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="595" y="477" font-size="10" fill="#6B7280">Planning</text>
+  <rect x="575" y="484" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="595" y="495" font-size="10" fill="#6B7280">Execution</text>
+  <rect x="680" y="466" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="700" y="477" font-size="10" fill="#6B7280">Monitoring</text>
+  <rect x="680" y="484" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="700" y="495" font-size="10" fill="#6B7280">Synthesis</text>
+</svg>

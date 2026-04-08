@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowPC" x="-2%" y="-2%" width="104%" height="108%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <text x="510" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Architecture Pattern Coverage Matrix</text>
+  <text x="510" y="46" text-anchor="middle" font-size="11" fill="#6B7280">How well each framework natively supports and makes visible each target pattern</text>
+
+  <!-- Legend -->
+  <rect x="260" y="58" width="16" height="16" rx="3" fill="#059669"/>
+  <text x="282" y="71" font-size="10" fill="#374151">Native</text>
+  <rect x="340" y="58" width="16" height="16" rx="3" fill="#F59E0B"/>
+  <text x="362" y="71" font-size="10" fill="#374151">Possible</text>
+  <rect x="430" y="58" width="16" height="16" rx="3" fill="#F97316"/>
+  <text x="452" y="71" font-size="10" fill="#374151">Limited</text>
+  <rect x="520" y="58" width="16" height="16" rx="3" fill="#E5E7EB"/>
+  <text x="542" y="71" font-size="10" fill="#374151">None</text>
+  <rect x="600" y="58" width="16" height="16" rx="3" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/>
+  <text x="622" y="71" font-size="10" fill="#374151">Recommended for this pattern</text>
+
+  <!-- Column headers -->
+  <rect x="0" y="85" width="1020" height="32" rx="0" fill="#F9FAFB"/>
+  <text x="100" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">Pattern</text>
+  <text x="230" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">Pydantic</text>
+  <text x="230" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#1E40AF">AI</text>
+  <text x="320" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#5B21B6">Lang-</text>
+  <text x="320" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#5B21B6">Graph</text>
+  <text x="410" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">OpenAI</text>
+  <text x="410" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">Agents</text>
+  <text x="500" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">CrewAI</text>
+  <text x="590" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#065F46">smol-</text>
+  <text x="590" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#065F46">agents</text>
+  <text x="680" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">Google</text>
+  <text x="680" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">ADK</text>
+  <text x="770" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">AutoGen</text>
+  <text x="860" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">Strands</text>
+  <text x="950" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">Agno</text>
+
+  <!-- Row function -->
+  <!-- Row 1: Prompt Chaining -->
+  <rect x="0" y="120" width="1020" height="36" rx="0" fill="white"/>
+  <text x="15" y="143" font-size="10" font-weight="600" fill="#374151">Prompt Chaining</text>
+  <rect x="212" y="128" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="230" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="128" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="128" width="36" height="20" rx="4" fill="#059669"/><text x="410" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="482" y="128" width="36" height="20" rx="4" fill="#059669"/><text x="500" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="572" y="128" width="36" height="20" rx="4" fill="#F59E0B"/><text x="590" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="662" y="128" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="128" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="128" width="36" height="20" rx="4" fill="#F59E0B"/><text x="860" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="932" y="128" width="36" height="20" rx="4" fill="#F59E0B"/><text x="950" y="143" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+
+  <!-- Row 2: Routing -->
+  <rect x="0" y="156" width="1020" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="15" y="179" font-size="10" font-weight="600" fill="#374151">Routing</text>
+  <rect x="212" y="164" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="230" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="164" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="164" width="36" height="20" rx="4" fill="#059669"/><text x="410" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="482" y="164" width="36" height="20" rx="4" fill="#F59E0B"/><text x="500" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="572" y="164" width="36" height="20" rx="4" fill="#F59E0B"/><text x="590" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="662" y="164" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="164" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="164" width="36" height="20" rx="4" fill="#F59E0B"/><text x="860" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="932" y="164" width="36" height="20" rx="4" fill="#F59E0B"/><text x="950" y="179" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+
+  <!-- Row 3: Parallelization -->
+  <rect x="0" y="192" width="1020" height="36" rx="0" fill="white"/>
+  <text x="15" y="215" font-size="10" font-weight="600" fill="#374151">Parallelization</text>
+  <rect x="212" y="200" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="230" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="200" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="200" width="36" height="20" rx="4" fill="#F59E0B"/><text x="410" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="482" y="200" width="36" height="20" rx="4" fill="#059669"/><text x="500" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="572" y="200" width="36" height="20" rx="4" fill="#F59E0B"/><text x="590" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="662" y="200" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="200" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="200" width="36" height="20" rx="4" fill="#F59E0B"/><text x="860" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="932" y="200" width="36" height="20" rx="4" fill="#F59E0B"/><text x="950" y="215" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+
+  <!-- Row 4: ReAct -->
+  <rect x="0" y="228" width="1020" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="15" y="251" font-size="10" font-weight="600" fill="#374151">ReAct Agent</text>
+  <rect x="212" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="230" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="236" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="320" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="410" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="482" y="236" width="36" height="20" rx="4" fill="#F97316"/><text x="500" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">L</text>
+  <rect x="572" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="590" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="662" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="860" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="932" y="236" width="36" height="20" rx="4" fill="#059669"/><text x="950" y="251" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+
+  <!-- Row 5: Planning -->
+  <rect x="0" y="264" width="1020" height="36" rx="0" fill="white"/>
+  <text x="15" y="287" font-size="10" font-weight="600" fill="#374151">Planning Agent</text>
+  <rect x="212" y="272" width="36" height="20" rx="4" fill="#059669"/><text x="230" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="272" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="320" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="272" width="36" height="20" rx="4" fill="#F97316"/><text x="410" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">L</text>
+  <rect x="482" y="272" width="36" height="20" rx="4" fill="#F97316"/><text x="500" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">L</text>
+  <rect x="572" y="272" width="36" height="20" rx="4" fill="#F97316"/><text x="590" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">L</text>
+  <rect x="662" y="272" width="36" height="20" rx="4" fill="#F59E0B"/><text x="680" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="752" y="272" width="36" height="20" rx="4" fill="#F59E0B"/><text x="770" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="842" y="272" width="36" height="20" rx="4" fill="#059669"/><text x="860" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="932" y="272" width="36" height="20" rx="4" fill="#F59E0B"/><text x="950" y="287" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+
+  <!-- Row 6: Multi-Agent Supervisor -->
+  <rect x="0" y="300" width="1020" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="15" y="323" font-size="10" font-weight="600" fill="#374151">Multi-Agent Supervisor</text>
+  <rect x="212" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="230" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="308" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="320" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="308" width="36" height="20" rx="4" fill="#F59E0B"/><text x="410" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="482" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="500" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="572" y="308" width="36" height="20" rx="4" fill="#F97316"/><text x="590" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">L</text>
+  <rect x="662" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="860" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="932" y="308" width="36" height="20" rx="4" fill="#059669"/><text x="950" y="323" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+
+  <!-- Row 7: Multi-Agent Peer-to-Peer -->
+  <rect x="0" y="336" width="1020" height="36" rx="0" fill="white"/>
+  <text x="15" y="359" font-size="10" font-weight="600" fill="#374151">Multi-Agent P2P</text>
+  <rect x="212" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="230" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="410" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="482" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="500" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="572" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="590" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="662" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="860" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="932" y="344" width="36" height="20" rx="4" fill="#059669"/><text x="950" y="359" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+
+  <!-- Row 8: Evaluator-Optimizer -->
+  <rect x="0" y="372" width="1020" height="36" rx="0" fill="#F9FAFB"/>
+  <text x="15" y="395" font-size="10" font-weight="600" fill="#374151">Evaluator-Optimizer</text>
+  <rect x="212" y="380" width="36" height="20" rx="4" fill="#2563EB" stroke="#1D4ED8" stroke-width="2"/><text x="230" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="380" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="410" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="482" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="500" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="572" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="590" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="662" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="680" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="752" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="770" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="842" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="860" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+  <rect x="932" y="380" width="36" height="20" rx="4" fill="#F59E0B"/><text x="950" y="395" text-anchor="middle" font-size="8" font-weight="700" fill="white">P</text>
+
+  <!-- Row 9: Tool Use -->
+  <rect x="0" y="408" width="1020" height="36" rx="0" fill="white"/>
+  <text x="15" y="431" font-size="10" font-weight="600" fill="#374151">Tool Use</text>
+  <rect x="212" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="230" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="302" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="320" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="392" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="410" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="482" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="500" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="572" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="590" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="662" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="680" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="752" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="770" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="842" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="860" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+  <rect x="932" y="416" width="36" height="20" rx="4" fill="#059669"/><text x="950" y="431" text-anchor="middle" font-size="8" font-weight="700" fill="white">N</text>
+
+  <!-- Summary bar -->
+  <rect x="0" y="452" width="1020" height="24" rx="0" fill="#F3F4F6"/>
+  <text x="100" y="468" text-anchor="middle" font-size="9" font-weight="700" fill="#374151">Native count</text>
+  <text x="230" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#1E40AF">9/9</text>
+  <text x="320" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#5B21B6">9/9</text>
+  <text x="410" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">5/9</text>
+  <text x="500" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">5/9</text>
+  <text x="590" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#065F46">4/9</text>
+  <text x="680" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">6/9</text>
+  <text x="770" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">7/9</text>
+  <text x="860" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">5/9</text>
+  <text x="950" y="468" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">4/9</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 580" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow2c" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr2c" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arr2c-blue" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2563EB"/>
+    </marker>
+  </defs>
+
+  <text x="360" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Tool-Use Step Flow</text>
+  <text x="360" y="52" text-anchor="middle" font-size="12" fill="#6B7280">6-step flow: query through tool execution to final response</text>
+
+  <!-- Step 1 (blue - LLM/system) -->
+  <rect x="140" y="72" width="420" height="52" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="155" y="83" width="26" height="26" rx="13" fill="#2563EB"/>
+  <text x="168" y="101" text-anchor="middle" font-size="12" font-weight="700" fill="white">1</text>
+  <text x="375" y="104" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">System receives user query + tool definitions (JSON schemas)</text>
+
+  <line x1="350" y1="124" x2="350" y2="148" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2c)"/>
+
+  <!-- Step 2 (blue - LLM) -->
+  <rect x="115" y="153" width="420" height="52" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="130" y="164" width="26" height="26" rx="13" fill="#2563EB"/>
+  <text x="143" y="182" text-anchor="middle" font-size="12" font-weight="700" fill="white">2</text>
+  <text x="345" y="185" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM analyzes query and decides which tools (if any) to call</text>
+
+  <line x1="350" y1="205" x2="350" y2="229" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2c)"/>
+
+  <!-- Step 3 (blue - LLM) -->
+  <rect x="100" y="234" width="420" height="52" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="115" y="245" width="26" height="26" rx="13" fill="#2563EB"/>
+  <text x="128" y="263" text-anchor="middle" font-size="12" font-weight="700" fill="white">3</text>
+  <text x="330" y="266" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM generates structured tool call(s) with typed arguments</text>
+
+  <line x1="350" y1="286" x2="350" y2="310" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2c)"/>
+
+  <!-- Step 4 (purple - runtime/tools) -->
+  <rect x="130" y="315" width="420" height="52" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="145" y="326" width="26" height="26" rx="13" fill="#7C3AED"/>
+  <text x="158" y="344" text-anchor="middle" font-size="12" font-weight="700" fill="white">4</text>
+  <text x="360" y="347" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Runtime validates and executes tool call(s)</text>
+
+  <line x1="350" y1="367" x2="350" y2="391" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2c)"/>
+
+  <!-- Step 5 (purple - runtime/tools) -->
+  <rect x="115" y="396" width="420" height="52" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="130" y="407" width="26" height="26" rx="13" fill="#7C3AED"/>
+  <text x="143" y="425" text-anchor="middle" font-size="12" font-weight="700" fill="white">5</text>
+  <text x="345" y="428" text-anchor="middle" font-size="13" font-weight="600" fill="#5B21B6">Tool results are injected back into the conversation</text>
+
+  <line x1="350" y1="448" x2="350" y2="472" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr2c)"/>
+
+  <!-- Step 6 (blue - LLM) -->
+  <rect x="105" y="477" width="420" height="52" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow2c)"/>
+  <rect x="120" y="488" width="26" height="26" rx="13" fill="#2563EB"/>
+  <text x="133" y="506" text-anchor="middle" font-size="12" font-weight="700" fill="white">6</text>
+  <text x="335" y="509" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">LLM generates final response (or calls more tools)</text>
+
+  <!-- Loop-back arrow from step 6 back to step 2 -->
+  <path d="M525,503 L620,503 Q640,503 640,483 L640,179 Q640,159 620,159 L540,159"
+        stroke="#2563EB" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arr2c-blue)"/>
+
+  <!-- Loop label -->
+  <rect x="604" y="330" width="72" height="26" rx="6" fill="white" stroke="#2563EB" stroke-width="1"/>
+  <text x="640" y="348" text-anchor="middle" font-size="10" font-weight="600" fill="#2563EB">Loop</text>
+
+  <!-- Legend -->
+  <rect x="30" y="540" width="14" height="14" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="50" y="552" font-size="10" fill="#6B7280">LLM steps (1, 2, 3, 6)</text>
+  <rect x="200" y="540" width="14" height="14" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="220" y="552" font-size="10" fill="#6B7280">Runtime / tool steps (4, 5)</text>
+</svg>

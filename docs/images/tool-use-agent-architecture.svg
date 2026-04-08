@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420">
+    <title>Tool-Use Agent Architecture</title>
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+        </marker>
+    </defs>
+    <style>
+        .box { fill: #f9f9f9; stroke: #333; stroke-width: 1.5; }
+        .llm { fill: #e6f7ff; stroke: #00609b; stroke-width: 1.5; }
+        .tool { fill: #e6ffe6; stroke: #008000; stroke-width: 1.5; }
+        .text { font-family: sans-serif; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .arrow-line { stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); fill: none; }
+    </style>
+
+    <!-- Inputs -->
+    <rect x="200" y="10" width="200" height="40" rx="5" class="box" />
+    <text x="300" y="30" class="text">Query + Tool Schemas</text>
+
+    <!-- LLM Decision -->
+    <rect x="150" y="80" width="300" height="50" rx="5" class="llm" />
+    <text x="300" y="105" class="text">LLM decides: respond OR call tool(s)</text>
+
+    <!-- Branch 1: Direct Response -->
+    <rect x="50" y="160" width="120" height="40" rx="5" class="box" />
+    <text x="110" y="180" class="text">Direct response</text>
+
+    <rect x="50" y="240" width="120" height="40" rx="5" class="box" />
+    <text x="110" y="260" class="text">Done</text>
+
+    <!-- Branch 2: Tool Call -->
+    <rect x="350" y="160" width="160" height="40" rx="5" class="box" />
+    <text x="430" y="180" class="text">Tool call(s) emitted</text>
+
+    <!-- Execution -->
+    <rect x="350" y="230" width="160" height="40" rx="5" class="tool" />
+    <text x="430" y="250" class="text">Executor validates &amp; runs</text>
+
+    <!-- Result Injection -->
+    <rect x="350" y="300" width="160" height="40" rx="5" class="box" />
+    <text x="430" y="320" class="text">Results injected back</text>
+
+    <!-- LLM Response -->
+    <rect x="320" y="370" width="220" height="40" rx="5" class="llm" />
+    <text x="430" y="390" class="text">LLM responds or calls more tools</text>
+
+    <!-- Arrows -->
+    <line x1="300" y1="50" x2="300" y2="80" class="arrow-line" />
+
+    <path d="M 300 130 C 300 145, 110 145, 110 160" class="arrow-line" />
+    <line x1="110" y1="200" x2="110" y2="240" class="arrow-line" />
+
+    <path d="M 300 130 C 300 145, 430 145, 430 160" class="arrow-line" />
+
+    <line x1="430" y1="200" x2="430" y2="230" class="arrow-line" />
+    <line x1="430" y1="270" x2="430" y2="300" class="arrow-line" />
+    <line x1="430" y1="340" x2="430" y2="370" class="arrow-line" />
+</svg>

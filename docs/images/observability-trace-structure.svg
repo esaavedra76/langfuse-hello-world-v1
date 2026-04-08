@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 480" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadowObs" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <text x="390" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Langfuse Trace Structure</text>
+  <text x="390" y="52" text-anchor="middle" font-size="12" fill="#6B7280">Hierarchical nesting: Trace > Span > Generation</text>
+
+  <!-- Trace container (Blue) -->
+  <rect x="30" y="72" width="720" height="380" rx="14" fill="white" stroke="#2563EB" stroke-width="2" filter="url(#shadowObs)"/>
+  <rect x="30" y="72" width="720" height="34" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+  <rect x="30" y="90" width="720" height="16" fill="#EFF6FF"/>
+  <rect x="42" y="80" width="24" height="24" rx="4" fill="#2563EB"/>
+  <text x="54" y="97" text-anchor="middle" font-size="11" font-weight="700" fill="white">T</text>
+  <text x="80" y="95" font-size="13" font-weight="700" fill="#1E40AF">Trace</text>
+  <text x="125" y="95" font-size="10" fill="#3B82F6">(top-level: full agent execution)</text>
+
+  <!-- Span: Agent Planning Phase (Purple) -->
+  <rect x="60" y="120" width="310" height="100" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadowObs)"/>
+  <rect x="60" y="120" width="310" height="28" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="72" y="126" width="18" height="18" rx="3" fill="#7C3AED"/>
+  <text x="81" y="140" text-anchor="middle" font-size="9" font-weight="700" fill="white">S</text>
+  <text x="105" y="140" font-size="11" font-weight="600" fill="#5B21B6">Span: agent planning phase</text>
+
+  <!-- Tree connector line -->
+  <line x1="50" y1="120" x2="50" y2="170" stroke="#D1D5DB" stroke-width="1.5"/>
+  <line x1="50" y1="170" x2="60" y2="170" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Generation: LLM call for planning (Amber) -->
+  <rect x="85" y="160" width="260" height="46" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="85" y="160" width="260" height="22" rx="8" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="95" y="165" width="16" height="16" rx="3" fill="#D97706"/>
+  <text x="103" y="178" text-anchor="middle" font-size="8" font-weight="700" fill="white">G</text>
+  <text x="125" y="178" font-size="10" font-weight="600" fill="#92400E">Generation: LLM call for planning</text>
+  <text x="100" y="198" font-size="9" fill="#B45309">model, tokens, cost, latency</text>
+
+  <!-- Tree connector to planning generation -->
+  <line x1="75" y1="160" x2="75" y2="183" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="75" y1="183" x2="85" y2="183" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Span: Tool Execution Phase (Purple) -->
+  <rect x="60" y="235" width="680" height="140" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadowObs)"/>
+  <rect x="60" y="235" width="680" height="28" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="72" y="241" width="18" height="18" rx="3" fill="#7C3AED"/>
+  <text x="81" y="255" text-anchor="middle" font-size="9" font-weight="700" fill="white">S</text>
+  <text x="105" y="255" font-size="11" font-weight="600" fill="#5B21B6">Span: tool execution phase</text>
+
+  <!-- Tree connector line -->
+  <line x1="50" y1="170" x2="50" y2="280" stroke="#D1D5DB" stroke-width="1.5"/>
+  <line x1="50" y1="280" x2="60" y2="280" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Generation: LLM call for tool selection (Amber) -->
+  <rect x="85" y="275" width="200" height="42" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="85" y="275" width="200" height="20" rx="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="95" y="279" width="14" height="14" rx="3" fill="#D97706"/>
+  <text x="102" y="290" text-anchor="middle" font-size="7" font-weight="700" fill="white">G</text>
+  <text x="122" y="290" font-size="9" font-weight="600" fill="#92400E">Generation: tool selection</text>
+  <text x="100" y="308" font-size="8" fill="#B45309">LLM call for tool selection</text>
+
+  <!-- Tree connectors for tool execution children -->
+  <line x1="75" y1="275" x2="75" y2="296" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="75" y1="296" x2="85" y2="296" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Span: tool execution (Purple, nested) -->
+  <rect x="305" y="275" width="190" height="42" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="305" y="275" width="190" height="20" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="315" y="279" width="14" height="14" rx="3" fill="#7C3AED"/>
+  <text x="322" y="290" text-anchor="middle" font-size="7" font-weight="700" fill="white">S</text>
+  <text x="342" y="290" font-size="9" font-weight="600" fill="#5B21B6">Span: tool execution</text>
+  <text x="320" y="308" font-size="8" fill="#7C3AED">External tool call + result</text>
+
+  <line x1="75" y1="296" x2="75" y2="340" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="75" y1="320" x2="305" y2="296" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Generation: LLM call processing tool result (Amber) -->
+  <rect x="85" y="327" width="230" height="42" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="85" y="327" width="230" height="20" rx="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="95" y="331" width="14" height="14" rx="3" fill="#D97706"/>
+  <text x="102" y="342" text-anchor="middle" font-size="7" font-weight="700" fill="white">G</text>
+  <text x="122" y="342" font-size="9" font-weight="600" fill="#92400E">Generation: process tool result</text>
+  <text x="100" y="360" font-size="8" fill="#B45309">LLM call processing tool result</text>
+
+  <line x1="75" y1="340" x2="75" y2="348" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="75" y1="348" x2="85" y2="348" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Span: Synthesis Phase (Purple) -->
+  <rect x="60" y="390" width="310" height="100" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadowObs)"/>
+  <rect x="60" y="390" width="310" height="28" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <rect x="72" y="396" width="18" height="18" rx="3" fill="#7C3AED"/>
+  <text x="81" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="white">S</text>
+  <text x="105" y="410" font-size="11" font-weight="600" fill="#5B21B6">Span: synthesis phase</text>
+
+  <!-- Tree connector line -->
+  <line x1="50" y1="280" x2="50" y2="435" stroke="#D1D5DB" stroke-width="1.5"/>
+  <line x1="50" y1="435" x2="60" y2="435" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Generation: final response generation (Amber) -->
+  <rect x="85" y="428" width="260" height="48" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="85" y="428" width="260" height="22" rx="8" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="95" y="433" width="16" height="16" rx="3" fill="#D97706"/>
+  <text x="103" y="446" text-anchor="middle" font-size="8" font-weight="700" fill="white">G</text>
+  <text x="125" y="446" font-size="10" font-weight="600" fill="#92400E">Generation: final response</text>
+  <text x="100" y="466" font-size="9" fill="#B45309">Final response generation</text>
+
+  <!-- Tree connector to synthesis generation -->
+  <line x1="75" y1="428" x2="75" y2="452" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="75" y1="452" x2="85" y2="452" stroke="#D1D5DB" stroke-width="1"/>
+
+  <!-- Legend -->
+  <rect x="420" y="120" width="16" height="16" rx="3" fill="#2563EB"/>
+  <text x="445" y="133" font-size="10" font-weight="600" fill="#1E40AF">T</text>
+  <text x="457" y="133" font-size="10" fill="#6B7280">Trace (top-level)</text>
+
+  <rect x="420" y="145" width="16" height="16" rx="3" fill="#7C3AED"/>
+  <text x="445" y="158" font-size="10" font-weight="600" fill="#5B21B6">S</text>
+  <text x="457" y="158" font-size="10" fill="#6B7280">Span (phase / operation)</text>
+
+  <rect x="420" y="170" width="16" height="16" rx="3" fill="#D97706"/>
+  <text x="445" y="183" font-size="10" font-weight="600" fill="#92400E">G</text>
+  <text x="457" y="183" font-size="10" fill="#6B7280">Generation (LLM call)</text>
+</svg>

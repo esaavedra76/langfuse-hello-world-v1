@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 350" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shadow20" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arr20" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+  </defs>
+
+  <text x="325" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">The Augmented LLM</text>
+  <text x="325" y="48" text-anchor="middle" font-size="12" fill="#6B7280">Foundational building block of all agentic systems</text>
+
+  <!-- Central LLM -->
+  <rect x="215" y="105" width="220" height="100" rx="16" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2.5" filter="url(#shadow20)"/>
+  <text x="325" y="145" text-anchor="middle" font-size="22" font-weight="800" fill="#5B21B6">LLM</text>
+  <text x="325" y="170" text-anchor="middle" font-size="12" fill="#7C3AED">Reasoning + Decision Making</text>
+  <text x="325" y="190" text-anchor="middle" font-size="10" fill="#A78BFA">Core intelligence layer</text>
+
+  <!-- Retrieval (left) -->
+  <rect x="20" y="80" width="150" height="75" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" filter="url(#shadow20)"/>
+  <text x="95" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Retrieval</text>
+  <text x="95" y="130" text-anchor="middle" font-size="10" fill="#3B82F6">Vector DBs, Search,</text>
+  <text x="95" y="144" text-anchor="middle" font-size="10" fill="#3B82F6">Documents</text>
+
+  <line x1="170" y1="120" x2="215" y2="140" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+  <line x1="215" y1="150" x2="170" y2="130" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+
+  <!-- Tools (right) -->
+  <rect x="480" y="80" width="150" height="75" rx="12" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shadow20)"/>
+  <text x="555" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Tools</text>
+  <text x="555" y="130" text-anchor="middle" font-size="10" fill="#059669">APIs, Code Exec,</text>
+  <text x="555" y="144" text-anchor="middle" font-size="10" fill="#059669">DB Queries</text>
+
+  <line x1="435" y1="140" x2="480" y2="120" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+  <line x1="480" y1="130" x2="435" y2="150" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+
+  <!-- Memory (bottom) -->
+  <rect x="240" y="250" width="170" height="75" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow20)"/>
+  <text x="325" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">Memory</text>
+  <text x="325" y="300" text-anchor="middle" font-size="10" fill="#B45309">Short-term, Episodic,</text>
+  <text x="325" y="314" text-anchor="middle" font-size="10" fill="#B45309">Semantic, Procedural</text>
+
+  <line x1="310" y1="205" x2="310" y2="250" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+  <line x1="340" y1="250" x2="340" y2="205" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arr20)"/>
+
+  <!-- Agent Loop label -->
+  <rect x="20" y="210" width="150" height="60" rx="10" fill="#FEF2F2" stroke="#F87171" stroke-width="1.5"/>
+  <text x="95" y="235" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">+ Agent Loop</text>
+  <text x="95" y="255" text-anchor="middle" font-size="9" fill="#DC2626">Planning, Orchestration,</text>
+  <text x="95" y="267" text-anchor="middle" font-size="9" fill="#DC2626">Iteration Control</text>
+
+  <!-- Planning label -->
+  <rect x="480" y="210" width="150" height="60" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="555" y="235" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46">+ Planning</text>
+  <text x="555" y="255" text-anchor="middle" font-size="9" fill="#059669">Decompose goals,</text>
+  <text x="555" y="267" text-anchor="middle" font-size="9" fill="#059669">Track progress</text>
+
+  <!-- Formula -->
+  <text x="325" y="340" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">Agent = LLM + Retrieval + Tools + Memory + Planning + Loop</text>
+</svg>

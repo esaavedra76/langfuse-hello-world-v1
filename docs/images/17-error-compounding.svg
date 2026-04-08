@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="barGrad99" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="barGrad97" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="barGrad95" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+  </defs>
+
+  <text x="350" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">Error Compounding in Agent Systems</text>
+  <text x="350" y="52" text-anchor="middle" font-size="12" fill="#6B7280">End-to-end accuracy drops dramatically as agent steps increase</text>
+
+  <!-- Y-axis -->
+  <line x1="80" y1="80" x2="80" y2="280" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="40" y="178" text-anchor="middle" font-size="10" fill="#6B7280" transform="rotate(-90,40,178)">End-to-End Accuracy</text>
+
+  <!-- Y-axis labels -->
+  <text x="72" y="84" text-anchor="end" font-size="9" fill="#9CA3AF">100%</text>
+  <line x1="75" y1="80" x2="80" y2="80" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="72" y="134" text-anchor="end" font-size="9" fill="#9CA3AF">75%</text>
+  <line x1="75" y1="130" x2="650" y2="130" stroke="#F3F4F6" stroke-width="1"/>
+  <text x="72" y="184" text-anchor="end" font-size="9" fill="#9CA3AF">50%</text>
+  <line x1="75" y1="180" x2="650" y2="180" stroke="#F3F4F6" stroke-width="1"/>
+  <text x="72" y="234" text-anchor="end" font-size="9" fill="#9CA3AF">25%</text>
+  <line x1="75" y1="230" x2="650" y2="230" stroke="#F3F4F6" stroke-width="1"/>
+
+  <!-- X-axis -->
+  <line x1="80" y1="280" x2="660" y2="280" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="370" y="320" text-anchor="middle" font-size="10" fill="#6B7280">Number of Agent Steps</text>
+
+  <!-- Group labels on X-axis -->
+  <text x="155" y="298" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">5 steps</text>
+  <text x="340" y="298" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">10 steps</text>
+  <text x="530" y="298" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">20 steps</text>
+
+  <!-- 5 steps group -->
+  <!-- 99% per step → 95% -->
+  <rect x="105" y="90" width="28" height="190" rx="3" fill="url(#barGrad99)"/>
+  <text x="119" y="82" text-anchor="middle" font-size="9" font-weight="600" fill="#2563EB">95%</text>
+
+  <!-- 97% per step → 86% -->
+  <rect x="140" y="107" width="28" height="173" rx="3" fill="url(#barGrad97)"/>
+  <text x="154" y="100" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">86%</text>
+
+  <!-- 95% per step → 77% -->
+  <rect x="175" y="126" width="28" height="154" rx="3" fill="url(#barGrad95)"/>
+  <text x="189" y="120" text-anchor="middle" font-size="9" font-weight="600" fill="#DC2626">77%</text>
+
+  <!-- 10 steps group -->
+  <!-- 99% → 90% -->
+  <rect x="295" y="100" width="28" height="180" rx="3" fill="url(#barGrad99)"/>
+  <text x="309" y="93" text-anchor="middle" font-size="9" font-weight="600" fill="#2563EB">90%</text>
+
+  <!-- 97% → 74% -->
+  <rect x="330" y="132" width="28" height="148" rx="3" fill="url(#barGrad97)"/>
+  <text x="344" y="125" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">74%</text>
+
+  <!-- 95% → 60% -->
+  <rect x="365" y="160" width="28" height="120" rx="3" fill="url(#barGrad95)"/>
+  <text x="379" y="153" text-anchor="middle" font-size="9" font-weight="600" fill="#DC2626">60%</text>
+
+  <!-- 20 steps group -->
+  <!-- 99% → 82% -->
+  <rect x="485" y="116" width="28" height="164" rx="3" fill="url(#barGrad99)"/>
+  <text x="499" y="110" text-anchor="middle" font-size="9" font-weight="600" fill="#2563EB">82%</text>
+
+  <!-- 97% → 54% -->
+  <rect x="520" y="172" width="28" height="108" rx="3" fill="url(#barGrad97)"/>
+  <text x="534" y="166" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">54%</text>
+
+  <!-- 95% → 36% -->
+  <rect x="555" y="208" width="28" height="72" rx="3" fill="url(#barGrad95)"/>
+  <text x="569" y="202" text-anchor="middle" font-size="9" font-weight="600" fill="#DC2626">36%</text>
+
+  <!-- Legend -->
+  <rect x="370" y="70" width="280" height="30" rx="6" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="385" y="78" width="12" height="12" rx="2" fill="#3B82F6"/>
+  <text x="402" y="88" font-size="9" fill="#6B7280">99%/step</text>
+  <rect x="460" y="78" width="12" height="12" rx="2" fill="#F59E0B"/>
+  <text x="477" y="88" font-size="9" fill="#6B7280">97%/step</text>
+  <rect x="535" y="78" width="12" height="12" rx="2" fill="#EF4444"/>
+  <text x="552" y="88" font-size="9" fill="#6B7280">95%/step</text>
+</svg>

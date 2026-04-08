@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Inter, Segoe UI, system-ui, sans-serif">
+  <defs>
+    <filter id="shGr" x="-4%" y="-4%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.1"/>
+    </filter>
+    <marker id="arrGr" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#6B7280"/>
+    </marker>
+    <marker id="arrGrG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <text x="400" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1F2937">GraphRAG: How It Works</text>
+  <text x="400" y="52" text-anchor="middle" font-size="12" fill="#6B7280">6-step knowledge graph construction and traversal</text>
+
+  <!-- Step 1: Ingest Documents -->
+  <rect x="40" y="80" width="30" height="30" rx="15" fill="#6B7280" stroke="none"/>
+  <text x="55" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">1</text>
+  <rect x="80" y="75" width="250" height="42" rx="10" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5" filter="url(#shGr)"/>
+  <text x="205" y="93" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">Ingest source documents</text>
+  <text x="205" y="109" text-anchor="middle" font-size="11" fill="#6B7280">chunk text for processing</text>
+
+  <line x1="205" y1="117" x2="205" y2="145" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrGr)"/>
+
+  <!-- Step 2: Entity Extraction -->
+  <rect x="40" y="150" width="30" height="30" rx="15" fill="#2563EB" stroke="none"/>
+  <text x="55" y="170" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">2</text>
+  <rect x="80" y="145" width="250" height="50" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shGr)"/>
+  <text x="205" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#1E40AF">EXTRACT ENTITIES</text>
+  <text x="205" y="183" text-anchor="middle" font-size="11" fill="#3B82F6">LLM identifies entities and relations</text>
+
+  <line x1="205" y1="195" x2="205" y2="223" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrGr)"/>
+
+  <!-- Step 3: Build Graph -->
+  <rect x="40" y="228" width="30" height="30" rx="15" fill="#7C3AED" stroke="none"/>
+  <text x="55" y="248" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">3</text>
+  <rect x="80" y="223" width="250" height="50" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" filter="url(#shGr)"/>
+  <text x="205" y="243" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">BUILD KNOWLEDGE GRAPH</text>
+  <text x="205" y="261" text-anchor="middle" font-size="11" fill="#7C3AED">nodes, edges, communities</text>
+
+  <!-- Graph visual -->
+  <line x1="330" y1="248" x2="380" y2="248" stroke="#7C3AED" stroke-width="1.5" marker-end="url(#arrGr)"/>
+  <circle cx="410" cy="235" r="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <circle cx="450" cy="255" r="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <circle cx="410" cy="265" r="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <line x1="420" y1="240" x2="442" y2="250" stroke="#7C3AED" stroke-width="1"/>
+  <line x1="420" y1="260" x2="440" y2="258" stroke="#7C3AED" stroke-width="1"/>
+  <line x1="410" y1="247" x2="410" y2="253" stroke="#7C3AED" stroke-width="1"/>
+
+  <line x1="205" y1="273" x2="205" y2="301" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrGr)"/>
+
+  <!-- Step 4: Query + Traverse -->
+  <rect x="40" y="306" width="30" height="30" rx="15" fill="#D97706" stroke="none"/>
+  <text x="55" y="326" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">4</text>
+  <rect x="80" y="301" width="250" height="50" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shGr)"/>
+  <text x="205" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#92400E">TRAVERSE GRAPH</text>
+  <text x="205" y="339" text-anchor="middle" font-size="11" fill="#B45309">find relevant subgraph for query</text>
+
+  <line x1="205" y1="351" x2="205" y2="379" stroke="#6B7280" stroke-width="1.5" marker-end="url(#arrGr)"/>
+
+  <!-- Step 5: Assemble Context -->
+  <rect x="40" y="384" width="30" height="30" rx="15" fill="#DC2626" stroke="none"/>
+  <text x="55" y="404" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">5</text>
+  <rect x="80" y="379" width="250" height="50" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5" filter="url(#shGr)"/>
+  <text x="205" y="399" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B">ASSEMBLE CONTEXT</text>
+  <text x="205" y="417" text-anchor="middle" font-size="11" fill="#DC2626">entities + relations + summaries</text>
+
+  <line x1="330" y1="404" x2="420" y2="404" stroke="#059669" stroke-width="1.5" marker-end="url(#arrGrG)"/>
+
+  <!-- Step 6: Generate -->
+  <rect x="440" y="80" width="30" height="30" rx="15" fill="#059669" stroke="none"/>
+  <text x="455" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">6</text>
+  <rect x="480" y="75" width="180" height="42" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#shGr)"/>
+  <text x="570" y="93" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">LLM GENERATES</text>
+  <text x="570" y="109" text-anchor="middle" font-size="11" fill="#059669">graph-grounded answer</text>
+
+  <rect x="430" y="378" width="200" height="56" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shGr)"/>
+  <text x="530" y="400" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">GENERATE</text>
+  <text x="530" y="418" text-anchor="middle" font-size="11" fill="#059669">LLM answers using</text>
+  <text x="530" y="430" text-anchor="middle" font-size="11" fill="#059669">graph-structured context</text>
+
+  <line x1="530" y1="378" x2="530" y2="350" stroke="#059669" stroke-width="1.5" marker-end="url(#arrGrG)"/>
+  <rect x="475" y="313" width="110" height="35" rx="17" fill="#D1FAE5" stroke="#059669" stroke-width="2" filter="url(#shGr)"/>
+  <text x="530" y="335" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">Answer</text>
+
+  <!-- Legend -->
+  <rect x="560" y="440" width="220" height="75" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="670" y="458" text-anchor="middle" font-size="10" font-weight="600" fill="#374151">Legend</text>
+  <rect x="575" y="466" width="12" height="12" rx="3" fill="#EFF6FF" stroke="#2563EB" stroke-width="1"/>
+  <text x="595" y="477" font-size="10" fill="#6B7280">Extraction</text>
+  <rect x="575" y="484" width="12" height="12" rx="3" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1"/>
+  <text x="595" y="495" font-size="10" fill="#6B7280">Graph Build</text>
+  <rect x="680" y="466" width="12" height="12" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+  <text x="700" y="477" font-size="10" fill="#6B7280">Traversal</text>
+  <rect x="680" y="484" width="12" height="12" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+  <text x="700" y="495" font-size="10" fill="#6B7280">Generation</text>
+</svg>
