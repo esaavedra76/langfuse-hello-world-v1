@@ -189,7 +189,11 @@
       "Bash(find labs/lab*/ -name \"mcp_server*\")",
       "Bash(find labs/lab*/ -name \"*.py\" ! -path \"*__pycache__*\")",
       "Bash(find labs/lab*/ -name \"*ocr*.py\" ! -path \"*__pycache__*\")",
-      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")"
+      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")",
+      "WebFetch(domain:docs.langflow.org)",
+      "WebFetch(domain:hub.docker.com)",
+      "Bash(docker restart langflow:*)",
+      "Bash(export TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDRlYjc3Ni0yOGQ2LTQwYTMtOGZhZC05NWYxN2M5ZWI3ZDkiLCJ0eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzc1Njc0Nzk0fQ.51xh6Xjlc3rza05L6DAN4E8ajZBCdUkGR_Q18-n4cOg\")"
     ]
   }
 }

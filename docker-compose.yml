@@ -1,9 +1,11 @@
 # =============================================================================
-# Langfuse v3 Hello World — Full Stack + Ollama
+# Langfuse v3 Hello World — Full Stack + Ollama + Langflow
 # =============================================================================
-# Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama
+# Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
+#           Langflow (visual AI workflow builder)
 # Run:  docker compose up -d
-# UI:   http://localhost:3000  (auto-created user: saavedraerwin@gmail.com / Asdf1234)
+# UI:   http://localhost:3000  (Langfuse — auto-created user: saavedraerwin@gmail.com / Asdf1234)
+#       http://localhost:7860  (Langflow — visual flow builder)
 # Ollama: http://localhost:11434
 # =============================================================================
 
@@ -27,6 +29,36 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
+  # Langflow — Visual AI workflow builder with Langfuse observability
+  # ---------------------------------------------------------------------------
+  langflow:
+    image: langflowai/langflow:1.8.4
+    container_name: langflow
+    restart: always
+    user: root
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "7860:7860"
+    environment:
+      # Langflow core
+      LANGFLOW_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/langflow
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_AUTO_LOGIN: "true"
+      LANGFLOW_SECRET_KEY: langflow-dev-secret-key
+
+      # Langfuse observability — traces flow executions to the local Langfuse instance
+      LANGFUSE_SECRET_KEY: sk-lf-hello-world
+      LANGFUSE_PUBLIC_KEY: pk-lf-hello-world
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+
+      # Ollama — makes local models available inside Langflow components
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - langflow_data:/app/langflow
 
   # ---------------------------------------------------------------------------
   # Langfuse Worker — async event processing
@@ -208,6 +240,7 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - langfuse_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-langflow-db.sh:/docker-entrypoint-initdb.d/init-langflow-db.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 3s
@@ -220,4 +253,5 @@ volumes:
   langfuse_clickhouse_logs:
   langfuse_minio_data:
   langfuse_redis_data:
+  langflow_data:
   ollama_data:
