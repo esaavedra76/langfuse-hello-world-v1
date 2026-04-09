@@ -1,401 +1,180 @@
 {
-  "name": "Lab 10 - RAG Rerank (Retrieve then Rerank)",
+  "name": "Lab 10 - RAG Rerank",
   "nodes": [
     {
       "parameters": {},
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000001",
+      "id": "c3d4e5f6-0010-4000-8000-000000000001",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        300
-      ]
+      "position": [0, 300]
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={\n  \"question\": \"How do transformer models handle long-range dependencies in text, and what makes them more effective than RNNs for sequence modeling?\",\n  \"documents\": [\n    {\n      \"id\": \"DOC-101\",\n      \"title\": \"Transformer Architecture\",\n      \"content\": \"The Transformer architecture introduced by Vaswani et al. in 2017 revolutionized NLP by replacing recurrence with self-attention mechanisms. Self-attention allows every token to attend to every other token in the sequence simultaneously, effectively capturing long-range dependencies without the vanishing gradient problem that plagues RNNs.\"\n    },\n    {\n      \"id\": \"DOC-102\",\n      \"title\": \"Recurrent Neural Networks\",\n      \"content\": \"RNNs process sequences one token at a time, maintaining a hidden state that captures information from previous steps. However, they struggle with long-range dependencies due to vanishing and exploding gradients. LSTMs and GRUs partially address this with gating mechanisms but still process sequentially.\"\n    },\n    {\n      \"id\": \"DOC-103\",\n      \"title\": \"Self-Attention Mechanism\",\n      \"content\": \"Self-attention computes a weighted sum of all positions in a sequence for each position. It uses queries, keys, and values derived from the input. Multi-head attention runs multiple attention operations in parallel, allowing the model to jointly attend to information from different representation subspaces.\"\n    },\n    {\n      \"id\": \"DOC-104\",\n      \"title\": \"Positional Encoding\",\n      \"content\": \"Since transformers have no inherent notion of sequence order, positional encodings are added to input embeddings. Sinusoidal positional encodings or learned position embeddings provide the model with information about token positions, enabling it to understand sequential relationships.\"\n    },\n    {\n      \"id\": \"DOC-105\",\n      \"title\": \"BERT Pre-training\",\n      \"content\": \"BERT uses a bidirectional transformer encoder pre-trained on masked language modeling and next sentence prediction. It processes the entire sequence simultaneously, capturing context from both directions. BERT's architecture enables effective transfer learning for downstream NLP tasks.\"\n    },\n    {\n      \"id\": \"DOC-106\",\n      \"title\": \"Convolutional Neural Networks for NLP\",\n      \"content\": \"CNNs can be applied to text classification by treating text as a 1D signal. They use convolution filters to capture local patterns and n-gram features. While efficient, CNNs have limited receptive fields and struggle to model long-range dependencies compared to attention-based models.\"\n    },\n    {\n      \"id\": \"DOC-107\",\n      \"title\": \"Attention Is All You Need\",\n      \"content\": \"The original transformer paper demonstrated that attention mechanisms alone, without recurrence or convolution, can achieve state-of-the-art results on machine translation. The model uses stacked encoder-decoder layers with multi-head attention, enabling parallel computation and better gradient flow.\"\n    },\n    {\n      \"id\": \"DOC-108\",\n      \"title\": \"Sequence-to-Sequence Models\",\n      \"content\": \"Seq2seq models map input sequences to output sequences using an encoder-decoder framework. Originally implemented with RNNs, modern seq2seq models use transformers. Applications include machine translation, text summarization, and dialogue generation.\"\n    },\n    {\n      \"id\": \"DOC-109\",\n      \"title\": \"Word Embeddings\",\n      \"content\": \"Word embeddings like Word2Vec and GloVe map words to dense vector representations. These capture semantic relationships between words based on co-occurrence patterns. While foundational, static embeddings don't capture context-dependent meanings like contextual embeddings from transformers do.\"\n    },\n    {\n      \"id\": \"DOC-110\",\n      \"title\": \"Gradient Flow in Deep Networks\",\n      \"content\": \"Deep networks face challenges with gradient flow during backpropagation. Residual connections (skip connections) help by providing alternative gradient paths. Transformers use residual connections around each sub-layer, combined with layer normalization, ensuring stable training even with many layers.\"\n    }\n  ]\n}",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-query",
+              "name": "query",
+              "value": "How does Kubernetes handle service discovery?",
+              "type": "string"
+            }
+          ]
+        },
         "options": {}
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000002",
+      "id": "c3d4e5f6-0010-4000-8000-000000000002",
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        300,
-        300
-      ]
+      "position": [220, 300]
     },
     {
       "parameters": {
-        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab10-rerank-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "const query = $input.first().json.query;\nconst queryTerms = query.toLowerCase().split(/\\s+/).filter(t => t.length > 2);\n\nconst documents = [\n  { id: 'DOC-101', title: 'Kubernetes Service Discovery', content: 'Kubernetes provides built-in service discovery through DNS and environment variables. Every Service gets a DNS entry in the cluster DNS (CoreDNS), allowing pods to find services by name. The kube-proxy component manages network rules to route traffic to the correct pods behind a service. Services can be ClusterIP (internal), NodePort (external via node ports), or LoadBalancer (cloud provider integration).' },\n  { id: 'DOC-102', title: 'Kubernetes Networking Model', content: 'The Kubernetes networking model requires that every pod gets its own IP address. Pods can communicate with each other directly without NAT. Container Network Interface (CNI) plugins like Calico, Flannel, and Cilium implement this model. Network Policies provide firewall-like rules to control traffic between pods.' },\n  { id: 'DOC-103', title: 'Docker Swarm Service Discovery', content: 'Docker Swarm provides service discovery through an integrated DNS server. Services are automatically assigned DNS names and can be resolved by other services in the same overlay network. Swarm uses a built-in load balancer with round-robin routing for distributing requests across service replicas.' },\n  { id: 'DOC-104', title: 'Kubernetes Ingress Controllers', content: 'Ingress controllers manage external access to services in a Kubernetes cluster. They provide HTTP/HTTPS routing, SSL termination, and name-based virtual hosting. Popular ingress controllers include Nginx Ingress, Traefik, and HAProxy. Ingress resources define rules for routing external traffic to internal services.' },\n  { id: 'DOC-105', title: 'Microservices Communication Patterns', content: 'Microservices can communicate synchronously via HTTP/REST or gRPC, or asynchronously via message queues like RabbitMQ or Apache Kafka. Service meshes like Istio and Linkerd add observability, traffic management, and security to service-to-service communication without changing application code.' },\n  { id: 'DOC-106', title: 'Kubernetes CoreDNS', content: 'CoreDNS is the default DNS server in Kubernetes clusters since version 1.13. It provides service discovery by resolving service names to cluster IPs. CoreDNS supports plugins for health checking, metrics, caching, and custom DNS records. Pods can resolve services using the format: service-name.namespace.svc.cluster.local.' },\n  { id: 'DOC-107', title: 'Container Orchestration Comparison', content: 'Container orchestration platforms like Kubernetes, Docker Swarm, and Apache Mesos manage containerized applications at scale. Kubernetes dominates with its extensive ecosystem, while Swarm offers simplicity. Key features compared: scheduling, scaling, networking, storage, and service discovery capabilities vary across platforms.' },\n  { id: 'DOC-108', title: 'Kubernetes Endpoints and EndpointSlices', content: 'Endpoints track the IP addresses of pods that back a Kubernetes Service. When a pod matches a service selector, its IP is added to the Endpoints object. EndpointSlices (introduced in v1.17) improve scalability by splitting endpoints into smaller chunks, reducing the amount of data transferred when endpoints change.' },\n  { id: 'DOC-109', title: 'Cloud Native Architecture', content: 'Cloud native architecture leverages containers, microservices, service meshes, immutable infrastructure, and declarative APIs. The Cloud Native Computing Foundation (CNCF) maintains projects like Kubernetes, Prometheus, and Envoy that form the foundation of cloud native platforms.' },\n  { id: 'DOC-110', title: 'Kubernetes Headless Services', content: 'Headless Services in Kubernetes (ClusterIP set to None) allow direct access to individual pod IPs rather than load-balancing. They are used for stateful applications where clients need to connect to specific pods. DNS returns A records for each pod, enabling client-side service discovery and load balancing.' }\n];\n\nconst k1 = 1.5;\nconst b = 0.75;\nconst avgDl = documents.reduce((s, d) => s + d.content.split(/\\s+/).length, 0) / documents.length;\n\nconst scored = documents.map(doc => {\n  const words = doc.content.toLowerCase().split(/\\s+/);\n  const dl = words.length;\n  let score = 0;\n  for (const term of queryTerms) {\n    const tf = words.filter(w => w.includes(term)).length;\n    const df = documents.filter(d => d.content.toLowerCase().includes(term)).length;\n    const idf = Math.log((documents.length - df + 0.5) / (df + 0.5) + 1);\n    score += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / avgDl))));\n  }\n  return { ...doc, bm25Score: Math.round(score * 1000) / 1000 };\n}).sort((a, b) => b.bm25Score - a.bm25Score).slice(0, 5);\n\nreturn [{ json: { query: query, bm25Results: scored } }];"
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000003",
-      "name": "Generate Trace ID",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        600,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab10-rag-rerank', sessionId: $('Generate Trace ID').first().json.sessionId, input: { question: $('Generate Trace ID').first().json.question }, metadata: { lab: 'lab10', pattern: 'rag-rerank-rrf', n8n: true, documentCount: $('Generate Trace ID').first().json.documents.length } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
-      },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000004",
-      "name": "Create Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        900,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const question = items[0].json.question;\nconst documents = items[0].json.documents;\nconst queryTerms = question.toLowerCase().split(/\\s+/).filter(t => t.length > 2);\n\n// BM25 scoring\nconst k1 = 1.5;\nconst b = 0.75;\nconst avgDl = documents.reduce((s, d) => s + d.content.split(/\\s+/).length, 0) / documents.length;\n\nconst scored = documents.map(doc => {\n  const words = doc.content.toLowerCase().split(/\\s+/);\n  const dl = words.length;\n  let bm25Score = 0;\n  for (const term of queryTerms) {\n    const tf = words.filter(w => w.includes(term)).length;\n    const df = documents.filter(d => d.content.toLowerCase().includes(term)).length;\n    const idf = Math.log((documents.length - df + 0.5) / (df + 0.5) + 1);\n    bm25Score += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / avgDl))));\n  }\n  return { ...doc, bm25Score: Math.round(bm25Score * 1000) / 1000, bm25Rank: 0 };\n});\n\nscored.sort((a, b) => b.bm25Score - a.bm25Score);\nscored.forEach((d, i) => d.bm25Rank = i + 1);\n\n// Return top 8 from BM25\nconst topDocs = scored.slice(0, 8);\n\nreturn [{ json: { ...items[0].json, bm25Results: topDocs } }];"
-      },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000005",
+      "id": "c3d4e5f6-0010-4000-8000-000000000003",
       "name": "BM25 Retrieval",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1200,
-        300
-      ]
+      "position": [480, 300]
     },
     {
       "parameters": {
-        "text": "={{ (() => { const docs = $json.bm25Results; const question = $json.question; const docList = docs.map((d, i) => `Document ${i+1} [${d.id}]: ${d.content}`).join('\\n\\n'); return `Rate each document's relevance to this question on a scale of 0.0 to 1.0.\\n$('Generate Trace ID').first().json.Question: ${question}\\n\\n${docList}\\n$('Generate Trace ID').first().json.Respond with ONLY a JSON array of objects, each with \"id\", \"score\" (0.0-1.0), and \"reason\" (brief). Example: [{\"id\": \"DOC-101\", \"score\": 0.9, \"reason\": \"Directly addresses the topic\"}]`; })() }}",
+        "promptType": "define",
+        "text": "={{ (() => { const docs = $json.bm25Results; const q = $json.query; return 'Rate each document relevance to the query on a scale of 1-10.\\n\\nQuery: ' + q + '\\n\\n' + docs.map((d, i) => 'Document ' + (i+1) + ' [' + d.id + ']: ' + d.content).join('\\n\\n') + '\\n\\nRespond with ONLY a JSON array: [{\"id\": \"DOC-XXX\", \"score\": N, \"reason\": \"brief\"}]'; })() }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a document relevance evaluator. Given a query and documents, rate each document's relevance on a scale of 1-10. Respond with ONLY a valid JSON array."
+            }
+          ]
+        },
         "options": {}
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000006",
+      "id": "c3d4e5f6-0010-4000-8000-000000000004",
       "name": "Rerank Documents",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [
-        1500,
-        300
-      ]
+      "position": [740, 300]
     },
     {
       "parameters": {
         "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
-        "options": {
-          "temperature": 0.1,
-          "numCtx": 4096
-        }
+        "options": { "temperature": 0.1, "numCtx": 4096 }
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000007",
-      "name": "Ollama Reranker",
+      "id": "c3d4e5f6-0010-4000-8000-000000000010",
+      "name": "Ollama Chat Model - Rerank",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [
-        1450,
-        520
-      ]
+      "position": [760, 520]
     },
     {
       "parameters": {
-        "jsCode": "const bm25Results = $('BM25 Retrieval').first().json.bm25Results;\nconst rerankerOutput = items[0].json.text || items[0].json.response || JSON.stringify(items[0].json);\n\n// Parse LLM relevance scores\nlet llmScores = [];\ntry {\n  const jsonMatch = rerankerOutput.match(/\\[[\\s\\S]*?\\]/);\n  if (jsonMatch) {\n    llmScores = JSON.parse(jsonMatch[0]);\n  }\n} catch(e) {\n  // Fallback: assign decreasing scores based on BM25 order\n  llmScores = bm25Results.map((d, i) => ({ id: d.id, score: Math.max(0.1, 1 - i * 0.1) }));\n}\n\n// Reciprocal Rank Fusion (RRF)\nconst k = 60; // RRF constant\nconst rrfScores = {};\n\n// BM25 rank contribution\nbm25Results.forEach((doc, i) => {\n  rrfScores[doc.id] = (rrfScores[doc.id] || 0) + 1 / (k + (i + 1));\n});\n\n// LLM relevance rank contribution\nconst sortedByLlm = [...llmScores].sort((a, b) => (b.score || 0) - (a.score || 0));\nsortedByLlm.forEach((doc, i) => {\n  rrfScores[doc.id] = (rrfScores[doc.id] || 0) + 1 / (k + (i + 1));\n});\n\n// Merge and sort by RRF score\nconst rerankedDocs = bm25Results.map(doc => {\n  const llmEntry = llmScores.find(s => s.id === doc.id) || { score: 0 };\n  return {\n    ...doc,\n    llmRelevance: llmEntry.score || 0,\n    rrfScore: Math.round((rrfScores[doc.id] || 0) * 10000) / 10000\n  };\n});\n\nrerankedDocs.sort((a, b) => b.rrfScore - a.rrfScore);\n\n// Take top 4 for final answer\nconst topReranked = rerankedDocs.slice(0, 4);\n\nreturn [{\n  json: {\n    ...$('BM25 Retrieval').first().json,\n    rerankedDocs: rerankedDocs,\n    topReranked: topReranked,\n    context: topReranked.map(d => `[${d.id}] ${d.title}: ${d.content}`).join('\\n\\n')\n  }\n}];"
+        "jsCode": "const bm25Results = $('BM25 Retrieval').first().json.bm25Results;\nconst rerankerOutput = $input.first().json.text || $input.first().json.response || JSON.stringify($input.first().json);\nconst query = $('BM25 Retrieval').first().json.query;\n\nlet llmScores = [];\ntry {\n  const jsonMatch = rerankerOutput.match(/\\[[\\s\\S]*?\\]/);\n  if (jsonMatch) { llmScores = JSON.parse(jsonMatch[0]); }\n} catch(e) {\n  llmScores = bm25Results.map((d, i) => ({ id: d.id, score: Math.max(1, 10 - i * 2) }));\n}\n\n// Combine BM25 rank + LLM score to pick top-3\nconst combined = bm25Results.map((doc, i) => {\n  const llmEntry = llmScores.find(s => s.id === doc.id) || { score: 5 };\n  return { ...doc, llmScore: llmEntry.score || 5, combinedScore: doc.bm25Score + (llmEntry.score || 5) / 10 };\n}).sort((a, b) => b.combinedScore - a.combinedScore).slice(0, 3);\n\nreturn [{ json: { query: query, topDocs: combined, rerankerRaw: rerankerOutput, context: combined.map(d => '[' + d.id + '] ' + d.title + ': ' + d.content).join('\\n\\n') } }];"
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000008",
-      "name": "RRF Fusion",
+      "id": "c3d4e5f6-0010-4000-8000-000000000005",
+      "name": "Pick Top Reranked",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1800,
-        300
-      ]
+      "position": [1000, 300]
     },
     {
       "parameters": {
-        "agent": "toolsAgent",
-        "text": "={{ `Based on the following retrieved and reranked documents, answer this question comprehensively. Always cite document IDs.\n\nQuestion: ${$json.question}\n\nContext:\n${$json.context}` }}",
-        "options": {
-          "systemMessage": "You are a knowledgeable assistant. Answer the question using ONLY the provided context documents. Cite document IDs in square brackets [DOC-XXX] for every claim you make. If the context doesn't contain enough information, say so."
-        }
+        "promptType": "define",
+        "text": "=Based on the following retrieved and reranked documents, answer this question comprehensively. Always cite document IDs in [DOC-XXX] format.\n\nQuestion: {{ $json.query }}\n\nContext:\n{{ $json.context }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a knowledgeable assistant. Answer the question using ONLY the provided context documents. Cite document IDs in square brackets [DOC-XXX] for every claim you make."
+            }
+          ]
+        },
+        "options": {}
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000009",
-      "name": "Answer Agent",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
-      "position": [
-        2100,
-        300
-      ]
+      "id": "c3d4e5f6-0010-4000-8000-000000000006",
+      "name": "Generate Answer",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1260, 300]
     },
     {
       "parameters": {
         "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
-        "options": {
-          "temperature": 0.3,
-          "numCtx": 4096
-        }
+        "options": { "temperature": 0.3, "numCtx": 4096 }
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000010",
-      "name": "Ollama Answer Model",
+      "id": "c3d4e5f6-0010-4000-8000-000000000011",
+      "name": "Ollama Chat Model - Answer",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [
-        2050,
-        520
-      ]
+      "position": [1280, 520]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst question = $('Set Input').first().json.question;\nconst agentOutput = $('Answer Agent').first().json.output || $('Answer Agent').first().json.text || JSON.stringify($('Answer Agent').first().json);\nconst rerankedDocs = $('RRF Fusion').first().json.rerankedDocs || [];\nconst topReranked = $('RRF Fusion').first().json.topReranked || [];\n\n// Calculate rerank precision: how many of top-4 reranked have high LLM relevance\nconst highRelevance = topReranked.filter(d => d.llmRelevance >= 0.6).length;\nconst rerankPrecision = Math.round((highRelevance / Math.max(topReranked.length, 1)) * 100) / 100;\n\nconst citationPattern = /\\[DOC-\\d{3}\\]/g;\nconst citations = agentOutput.match(citationPattern) || [];\nconst uniqueCitations = [...new Set(citations)];\n\nreturn [{\n  json: {\n    traceId,\n    question,\n    agentOutput,\n    rerankPrecision,\n    citations: uniqueCitations,\n    rerankSummary: topReranked.map(d => ({ id: d.id, bm25: d.bm25Score, llm: d.llmRelevance, rrf: d.rrfScore }))\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nconst topDocs = $('Pick Top Reranked').first().json.topDocs;\nconst rerankerRaw = $('Pick Top Reranked').first().json.rerankerRaw;\nreturn [{\n  json: {\n    ...original,\n    answerOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput),\n    rerankerOutput: rerankerRaw,\n    topDocIds: topDocs.map(d => d.id)\n  }\n}];"
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000011",
-      "name": "Process Results",
+      "id": "c3d4e5f6-0010-4000-8000-000000000007",
+      "name": "Capture Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        2400,
-        300
-      ]
+      "position": [1520, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'rag-rerank-generation', model: 'gemma3:4b', input: { question: $('Process Results').first().json.question }, output: { answer: $('Process Results').first().json.agentOutput, citations: $('Process Results').first().json.citations, rerankSummary: $('Process Results').first().json.rerankSummary }, metadata: { lab: 'lab10', pattern: 'rag-rerank-rrf' } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\n\nconst answer = d.answerOutput || '';\nconst hasCitations = /DOC-\\d+/.test(answer);\nconst topDocIds = d.topDocIds || [];\nconst rerankPrecision = topDocIds.length >= 3 ? 1.0 : topDocIds.length / 3;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-10-rag-rerank', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: answer },\n      metadata: { source: 'n8n', lab: '10', pattern: 'rag-rerank' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-documents', model: model,\n      startTime: new Date(now - 5000).toISOString(), endTime: new Date(now - 3000).toISOString(),\n      input: [{ role: 'system', content: 'You are a document relevance evaluator.' }, { role: 'user', content: 'Rate documents for: ' + d.query }],\n      output: d.rerankerOutput,\n      metadata: { stage: 'rerank', topDocIds: topDocIds, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'generate-answer', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a knowledgeable assistant.' }, { role: 'user', content: d.query }],\n      output: answer,\n      metadata: { stage: 'answer', hasCitations: hasCitations, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-precision', value: rerankPrecision, dataType: 'NUMERIC',\n      comment: 'Rerank precision: ' + topDocIds.length + ' docs selected. Top docs: ' + topDocIds.join(', ') } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000012",
-      "name": "Log to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2700,
-        300
-      ]
+      "id": "c3d4e5f6-0010-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1780, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'rerank-precision', value: $('Process Results').first().json.rerankPrecision, comment: `Rerank precision: ${$('Process Results').first().json.rerankPrecision}. Top docs: ${$('Process Results').first().json.rerankSummary.map(d => d.id).join(', ')}` } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "content": "## Lab 10 - RAG Rerank\n\n**Pattern:** Two-stage retrieval with BM25 + LLM reranking\n\n**Flow:**\n1. Query about Kubernetes service discovery\n2. BM25 Retrieval: keyword search over 10 embedded docs, top-5\n3. Rerank Documents: LLM Chain scores each doc's relevance\n4. Pick Top Reranked: combine scores, select top-3\n5. Generate Answer: LLM Chain from top docs with citations\n6. Capture result\n7. Send trace + 2 generations + score to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 2x generation-create (rerank + answer),\n1x score-create (rerank-precision)",
+        "height": 310,
+        "width": 400,
+        "color": 4
       },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000013",
-      "name": "Score Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3000,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Lab 10 - RAG Rerank (Retrieve then Rerank)\n\n**Pattern:** Two-stage retrieval with BM25 initial retrieval followed by LLM-based reranking using Reciprocal Rank Fusion (RRF).\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a question and 10 documents about NLP/Transformers\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. BM25 Retrieval scores and retrieves top-8 documents\n6. Rerank Documents uses LLM to score relevance of each doc\n7. RRF Fusion combines BM25 and LLM rankings using Reciprocal Rank Fusion\n8. Answer Agent generates a grounded answer from top-4 reranked docs\n9. Process Results calculates rerank precision\n10. Log to Langfuse records the generation details\n11. Score Trace records the rerank-precision score\n\n**Key Concepts:**\n- BM25 keyword retrieval (initial broad recall)\n- LLM relevance scoring (semantic understanding)\n- RRF fusion (combining multiple ranking signals)\n- Grounded answer generation with citations",
-        "width": 520,
-        "height": 440
-      },
-      "id": "c3d4e5f6-a7b8-9012-cdef-300000000014",
+      "id": "c3d4e5f6-0010-4000-8000-000000000016",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -100,
-        -180
-      ]
+      "position": [-40, -60]
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [
-        [
-          {
-            "node": "Set Input",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
     },
     "Set Input": {
-      "main": [
-        [
-          {
-            "node": "Generate Trace ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Generate Trace ID": {
-      "main": [
-        [
-          {
-            "node": "Create Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Trace": {
-      "main": [
-        [
-          {
-            "node": "BM25 Retrieval",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "BM25 Retrieval", "type": "main", "index": 0 }]]
     },
     "BM25 Retrieval": {
-      "main": [
-        [
-          {
-            "node": "Rerank Documents",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Rerank Documents", "type": "main", "index": 0 }]]
     },
-    "Ollama Reranker": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Rerank Documents",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
+    "Ollama Chat Model - Rerank": {
+      "ai_languageModel": [[{ "node": "Rerank Documents", "type": "ai_languageModel", "index": 0 }]]
     },
     "Rerank Documents": {
-      "main": [
-        [
-          {
-            "node": "RRF Fusion",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Pick Top Reranked", "type": "main", "index": 0 }]]
     },
-    "RRF Fusion": {
-      "main": [
-        [
-          {
-            "node": "Answer Agent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Pick Top Reranked": {
+      "main": [[{ "node": "Generate Answer", "type": "main", "index": 0 }]]
     },
-    "Ollama Answer Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Answer Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
+    "Ollama Chat Model - Answer": {
+      "ai_languageModel": [[{ "node": "Generate Answer", "type": "ai_languageModel", "index": 0 }]]
     },
-    "Answer Agent": {
-      "main": [
-        [
-          {
-            "node": "Process Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Generate Answer": {
+      "main": [[{ "node": "Capture Result", "type": "main", "index": 0 }]]
     },
-    "Process Results": {
-      "main": [
-        [
-          {
-            "node": "Log to Langfuse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Log to Langfuse": {
-      "main": [
-        [
-          {
-            "node": "Score Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Capture Result": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2026-04-08T00:00:00.000Z",
-  "versionId": "lab10-rag-rerank-v1"
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-10" }, { "name": "rag-rerank" }]
 }

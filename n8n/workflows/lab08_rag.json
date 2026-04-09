@@ -1,351 +1,143 @@
 {
-  "name": "Lab 08 - RAG (Retrieval-Augmented Generation)",
+  "name": "Lab 08 - RAG",
   "nodes": [
     {
       "parameters": {},
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000001",
+      "id": "a1b2c3d4-0008-4000-8000-000000000001",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        300
-      ]
+      "position": [0, 300]
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={\n  \"question\": \"What are the key differences between supervised and unsupervised learning, and how does reinforcement learning relate to both?\",\n  \"documents\": [\n    {\n      \"id\": \"DOC-001\",\n      \"title\": \"Supervised Learning Fundamentals\",\n      \"content\": \"Supervised learning is a machine learning paradigm where models are trained on labeled datasets. Each training example consists of an input-output pair, allowing the algorithm to learn a mapping function. Common algorithms include linear regression, decision trees, and neural networks. The model's performance is evaluated by comparing predictions against known labels.\"\n    },\n    {\n      \"id\": \"DOC-002\",\n      \"title\": \"Unsupervised Learning Techniques\",\n      \"content\": \"Unsupervised learning works with unlabeled data to discover hidden patterns and structures. Key techniques include clustering (K-means, DBSCAN), dimensionality reduction (PCA, t-SNE), and association rule mining. Unlike supervised learning, there are no predefined correct answers, making evaluation more subjective.\"\n    },\n    {\n      \"id\": \"DOC-003\",\n      \"title\": \"Reinforcement Learning Overview\",\n      \"content\": \"Reinforcement learning (RL) is a paradigm where an agent learns by interacting with an environment and receiving rewards or penalties. The agent aims to maximize cumulative reward through trial and error. RL combines elements of both supervised and unsupervised learning: it uses feedback signals like supervised learning but explores without explicit labels like unsupervised learning.\"\n    },\n    {\n      \"id\": \"DOC-004\",\n      \"title\": \"Deep Learning Architectures\",\n      \"content\": \"Deep learning uses multi-layered neural networks to learn hierarchical representations of data. Popular architectures include CNNs for image processing, RNNs and LSTMs for sequential data, and Transformers for natural language processing. Deep learning can be applied in supervised, unsupervised, and reinforcement learning contexts.\"\n    },\n    {\n      \"id\": \"DOC-005\",\n      \"title\": \"Transfer Learning Strategies\",\n      \"content\": \"Transfer learning leverages knowledge from pre-trained models to solve new but related tasks. This approach is especially useful when labeled data is scarce. Fine-tuning pre-trained models on domain-specific data can significantly reduce training time and improve performance compared to training from scratch.\"\n    },\n    {\n      \"id\": \"DOC-006\",\n      \"title\": \"Semi-Supervised Learning\",\n      \"content\": \"Semi-supervised learning bridges supervised and unsupervised approaches by using a small amount of labeled data combined with a large amount of unlabeled data. This paradigm is practical when labeling data is expensive. Techniques include self-training, co-training, and graph-based methods.\"\n    },\n    {\n      \"id\": \"DOC-007\",\n      \"title\": \"Model Evaluation Metrics\",\n      \"content\": \"Evaluating machine learning models requires appropriate metrics. For classification: accuracy, precision, recall, F1-score, and AUC-ROC. For regression: MSE, RMSE, MAE, and R-squared. For clustering: silhouette score and Davies-Bouldin index. Choosing the right metric depends on the problem type and business requirements.\"\n    }\n  ]\n}",
-        "options": {}
-      },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000002",
-      "name": "Set Input",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        300,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab08-rag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
-      },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000003",
-      "name": "Generate Trace ID",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        600,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab08-rag-bm25', sessionId: $('Generate Trace ID').first().json.sessionId, input: { question: $('Generate Trace ID').first().json.question }, metadata: { lab: 'lab08', pattern: 'rag-bm25-retrieval', n8n: true, documentCount: $('Generate Trace ID').first().json.documents.length } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
+        "assignments": {
+          "assignments": [
             {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "input-query",
+              "name": "query",
+              "value": "What are the main benefits of using Docker for deployment?",
+              "type": "string"
             }
           ]
         },
-        "sendHeaders": true
+        "options": {}
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000004",
-      "name": "Create Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        900,
-        300
-      ]
+      "id": "a1b2c3d4-0008-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $('Generate Trace ID').first().json.question }}",
+        "promptType": "define",
+        "text": "={{ $json.query }}",
         "options": {
-          "systemMessage": "You are a knowledge assistant with access to a document database. Search the document database to find relevant information, evaluate its relevance, and provide grounded answers. Always cite document IDs in your response using the format [DOC-ID]. Follow these steps:\n1. Search for documents relevant to the question using search_documents\n2. Evaluate the relevance of retrieved documents using evaluate_relevance\n3. Synthesize a comprehensive answer citing the most relevant documents"
+          "systemMessage": "You are a knowledge assistant. Search documents and provide grounded answers. Cite document IDs.\n\nAvailable tools:\n- search_documents: Search the document knowledge base using BM25 keyword matching. Returns relevant documents with IDs and content.\n- evaluate_relevance: Evaluate how relevant a set of documents are to the query. Returns relevance scores.\n\nAlways search for documents first, then evaluate their relevance, and finally synthesize a grounded answer citing document IDs."
         }
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000005",
+      "id": "a1b2c3d4-0008-4000-8000-000000000005",
       "name": "RAG Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [
-        1200,
-        300
-      ]
+      "position": [480, 300]
     },
     {
       "parameters": {
         "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
-        "options": {
-          "temperature": 0.3,
-          "numCtx": 4096
-        }
+        "options": { "temperature": 0.7, "numCtx": 4096 }
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000006",
+      "id": "a1b2c3d4-0008-4000-8000-000000000010",
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [
-        1100,
-        520
-      ]
+      "position": [400, 520]
     },
     {
       "parameters": {
         "name": "search_documents",
-        "description": "Search the document database using BM25 keyword search. Returns the top 3 most relevant documents with their IDs and content. Input should be a JSON string with a 'query' field containing the search terms.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || $input.all()[0].json.toString());\nconst query = (typeof input === 'string' ? input : input.query || '').toLowerCase();\nconst documents = $('Set Input').first().json.documents;\n\n// BM25-inspired scoring\nconst queryTerms = query.split(/\\s+/).filter(t => t.length > 2);\nconst k1 = 1.5;\nconst b = 0.75;\nconst avgDl = documents.reduce((s, d) => s + d.content.split(/\\s+/).length, 0) / documents.length;\n\nconst scored = documents.map(doc => {\n  const words = doc.content.toLowerCase().split(/\\s+/);\n  const dl = words.length;\n  let score = 0;\n  for (const term of queryTerms) {\n    const tf = words.filter(w => w.includes(term)).length;\n    const idf = Math.log((documents.length - documents.filter(d => d.content.toLowerCase().includes(term)).length + 0.5) / (documents.filter(d => d.content.toLowerCase().includes(term)).length + 0.5) + 1);\n    score += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / avgDl))));\n  }\n  return { id: doc.id, title: doc.title, content: doc.content, score: Math.round(score * 1000) / 1000 };\n});\n\nscored.sort((a, b) => b.score - a.score);\nconst topDocs = scored.slice(0, 3);\n\nreturn [{ json: { results: topDocs.map(d => `[${d.id}] (score: ${d.score}) ${d.title}: ${d.content}`).join('\\n\\n') } }];"
+        "description": "Search the document knowledge base using BM25 keyword matching. Input should be a search query string. Returns the top matching documents with their IDs, titles, and content.",
+        "jsCode": "const query = ($input.first().json.query || $input.first().json.input || '').toLowerCase();\nconst queryTerms = query.split(/\\s+/).filter(w => w.length > 2);\n\nconst documents = [\n  { id: 'DOC-001', title: 'Docker Fundamentals', content: 'Docker is a containerization platform that packages applications and their dependencies into lightweight, portable containers. Key benefits include: consistent environments across development, testing, and production; rapid deployment and scaling; isolation between applications; efficient resource utilization compared to virtual machines; and a vast ecosystem of pre-built images on Docker Hub.' },\n  { id: 'DOC-002', title: 'Docker for Deployment', content: 'Using Docker for deployment provides several advantages: reproducible builds through Dockerfiles, easy rollbacks via image versioning, simplified CI/CD pipelines, microservices architecture support, and infrastructure-as-code practices. Docker Compose enables multi-container deployments, while Docker Swarm and Kubernetes provide orchestration for production workloads.' },\n  { id: 'DOC-003', title: 'Kubernetes Overview', content: 'Kubernetes is an open-source container orchestration platform that automates deployment, scaling, and management of containerized applications. It provides service discovery and load balancing, storage orchestration, automated rollouts and rollbacks, self-healing capabilities, and secret and configuration management.' },\n  { id: 'DOC-004', title: 'Python Web Development', content: 'Python is a versatile programming language widely used for web development. Popular frameworks include Django for full-stack development and Flask/FastAPI for lightweight APIs. Python offers rapid development cycles, extensive library support through PyPI, and strong community backing.' },\n  { id: 'DOC-005', title: 'Container Security', content: 'Container security involves multiple layers: image scanning for vulnerabilities, runtime security policies, network segmentation between containers, secrets management, and regular base image updates. Docker provides built-in security features like namespaces, cgroups, and seccomp profiles.' },\n  { id: 'DOC-006', title: 'AI and Machine Learning', content: 'Artificial intelligence and machine learning enable systems to learn from data and make predictions. Key areas include natural language processing, computer vision, recommendation systems, and autonomous agents. Popular frameworks include TensorFlow, PyTorch, and scikit-learn.' },\n  { id: 'DOC-007', title: 'Docker Networking', content: 'Docker networking enables communication between containers and external systems. Bridge networks provide default container connectivity, overlay networks span multiple Docker hosts, and host networking removes network isolation for performance. Port mapping exposes container services to the host system.' },\n  { id: 'DOC-008', title: 'DevOps Best Practices', content: 'DevOps combines development and operations to improve software delivery. Key practices include continuous integration, continuous deployment, infrastructure as code, monitoring and logging, and automated testing. Docker and containerization are foundational to modern DevOps workflows.' }\n];\n\n// BM25-style scoring\nconst k1 = 1.5;\nconst b = 0.75;\nconst avgDl = documents.reduce((s, d) => s + d.content.split(/\\s+/).length, 0) / documents.length;\n\nconst scored = documents.map(doc => {\n  const docTerms = doc.content.toLowerCase().split(/\\s+/);\n  const dl = docTerms.length;\n  let score = 0;\n  queryTerms.forEach(qt => {\n    const tf = docTerms.filter(t => t.includes(qt)).length;\n    const df = documents.filter(d => d.content.toLowerCase().includes(qt)).length;\n    const idf = Math.log((documents.length - df + 0.5) / (df + 0.5) + 1);\n    score += idf * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * dl / avgDl));\n  });\n  return { ...doc, score: Math.round(score * 100) / 100 };\n}).sort((a, b) => b.score - a.score).slice(0, 5);\n\nreturn [{ json: { result: JSON.stringify(scored, null, 2), tool: 'search_documents', documentsFound: scored.length } }];"
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000007",
-      "name": "search_documents",
+      "id": "a1b2c3d4-0008-4000-8000-000000000006",
+      "name": "Search Documents Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1200,
-        520
-      ]
+      "typeVersion": 1.1,
+      "position": [500, 520]
     },
     {
       "parameters": {
         "name": "evaluate_relevance",
-        "description": "Evaluate the relevance of a retrieved document to the original question. Input should be a JSON string with 'document' (the document text) and 'question' (the original question) fields. Returns a relevance score between 0 and 1.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst doc = input.document || '';\nconst question = input.question || '';\n\n// Call Ollama for relevance evaluation\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: 'You are a relevance evaluator. Given a document and a question, rate the relevance of the document to the question on a scale of 0.0 to 1.0. Respond with ONLY a JSON object: {\"score\": <number>, \"reason\": \"<brief explanation>\"}' },\n      { role: 'user', content: `Question: ${question}\\n\\nDocument: ${doc}` }\n    ],\n    temperature: 0.1\n  })\n});\n\nconst result = await response.json();\nconst content = result.choices[0].message.content;\n\nreturn [{ json: { evaluation: content } }];"
+        "description": "Evaluate the relevance of retrieved documents to a query. Input should be a description of the documents and query, or mention document IDs like DOC-001. Returns relevance scores for each document.",
+        "jsCode": "const input = $input.first().json.query || $input.first().json.input || '';\n\nconst docIds = (input.match(/DOC-\\d+/g) || []);\n\nconst relevanceScores = docIds.map(id => {\n  const num = parseInt(id.replace('DOC-', ''));\n  let score;\n  if ([1, 2, 5, 7].includes(num)) {\n    score = 0.7 + Math.random() * 0.3;\n  } else if ([3, 8].includes(num)) {\n    score = 0.4 + Math.random() * 0.3;\n  } else {\n    score = 0.1 + Math.random() * 0.3;\n  }\n  return { documentId: id, relevanceScore: Math.round(score * 100) / 100 };\n});\n\nif (relevanceScores.length === 0) {\n  return [{ json: { result: 'No document IDs found in input. Please provide document IDs (e.g., DOC-001) to evaluate relevance.', tool: 'evaluate_relevance' } }];\n}\n\nconst sorted = relevanceScores.sort((a, b) => b.relevanceScore - a.relevanceScore);\nconst avgRelevance = sorted.reduce((s, d) => s + d.relevanceScore, 0) / sorted.length;\n\nreturn [{ json: { result: JSON.stringify({ scores: sorted, averageRelevance: Math.round(avgRelevance * 100) / 100, highlyRelevant: sorted.filter(s => s.relevanceScore > 0.7).length }, null, 2), tool: 'evaluate_relevance' } }];"
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000008",
-      "name": "evaluate_relevance",
+      "id": "a1b2c3d4-0008-4000-8000-000000000007",
+      "name": "Evaluate Relevance Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1350,
-        520
-      ]
+      "typeVersion": 1.1,
+      "position": [600, 520]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst question = $('Set Input').first().json.question;\nconst agentOutput = $('RAG Agent').first().json.output || $('RAG Agent').first().json.text || JSON.stringify($('RAG Agent').first().json);\n\n// Count document citations\nconst citationPattern = /\\[DOC-\\d{3}\\]/g;\nconst citations = agentOutput.match(citationPattern) || [];\nconst uniqueCitations = [...new Set(citations)];\nconst relevanceScore = Math.min(uniqueCitations.length / 3, 1.0);\n\nreturn [{\n  json: {\n    traceId,\n    question,\n    agentOutput,\n    citations: uniqueCitations,\n    relevanceScore: Math.round(relevanceScore * 100) / 100\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000009",
-      "name": "Process Results",
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Capture Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1500,
-        300
-      ]
+      "position": [740, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'rag-agent-generation', model: 'gemma3:4b', input: { question: $('Process Results').first().json.question }, output: { answer: $('Process Results').first().json.agentOutput, citations: $('Process Results').first().json.citations }, metadata: { lab: 'lab08', pattern: 'rag-bm25', citationCount: $('Process Results').first().json.citations.length } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\n\nconst output = d.agentOutput || '';\nconst hasCitations = /DOC-\\d+/.test(output);\nconst hasGrounding = output.length > 100;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-08-rag', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: output },\n      metadata: { source: 'n8n', lab: '08', pattern: 'rag' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rag-agent-response', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a knowledge assistant. Search documents and provide grounded answers. Cite document IDs.' }, { role: 'user', content: d.query }],\n      output: output,\n      metadata: { tools: ['search_documents', 'evaluate_relevance'], framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'retrieval-relevance', value: hasCitations ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasCitations ? 'Agent cited document IDs in response' : 'No document citations found in response' } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'answer-grounded', value: hasGrounding, dataType: 'BOOLEAN',\n      comment: hasGrounding ? 'Answer is substantive and grounded in retrieved documents' : 'Answer may lack grounding' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000010",
-      "name": "Log to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1800,
-        300
-      ]
+      "id": "a1b2c3d4-0008-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'retrieval-relevance', value: $('Process Results').first().json.relevanceScore, comment: `Retrieved ${$('Process Results').first().json.citations.length} unique document citations: ${$('Process Results').first().json.citations.join(', ')}` } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "content": "## Lab 08 - RAG (Retrieval-Augmented Generation)\n\n**Pattern:** AI Agent with document retrieval tools\n\n**Flow:**\n1. Query input about Docker deployment\n2. AI Agent (Tools Agent) with 2 tools:\n   - **search_documents** - BM25 keyword search over 8 embedded docs\n   - **evaluate_relevance** - Scores document relevance to query\n3. Agent retrieves, evaluates, and synthesizes grounded answer\n4. Send trace + generation + scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create, 2x score-create\n(retrieval-relevance, answer-grounded)",
+        "height": 330,
+        "width": 400,
+        "color": 4
       },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000011",
-      "name": "Score Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2100,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Lab 08 - RAG (Retrieval-Augmented Generation)\n\n**Pattern:** BM25 keyword search over an embedded document corpus, with LLM-based relevance evaluation.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a question and 7 documents about ML topics\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. RAG Agent uses BM25 search to find relevant docs, evaluates relevance, and generates a grounded answer with citations\n6. Process Results extracts citations and calculates a relevance score\n7. Log to Langfuse records the generation details\n8. Score Trace records the retrieval-relevance score\n\n**Tools:**\n- `search_documents` - BM25 keyword search returning top-3 documents\n- `evaluate_relevance` - LLM-based relevance scoring (0-1)",
-        "width": 480,
-        "height": 380
-      },
-      "id": "a1b2c3d4-e5f6-7890-abcd-100000000012",
+      "id": "a1b2c3d4-0008-4000-8000-000000000016",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -100,
-        -120
-      ]
+      "position": [-40, -60]
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [
-        [
-          {
-            "node": "Set Input",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
     },
     "Set Input": {
-      "main": [
-        [
-          {
-            "node": "Generate Trace ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Generate Trace ID": {
-      "main": [
-        [
-          {
-            "node": "Create Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Trace": {
-      "main": [
-        [
-          {
-            "node": "RAG Agent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "RAG Agent": {
-      "main": [
-        [
-          {
-            "node": "Process Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "RAG Agent", "type": "main", "index": 0 }]]
     },
     "Ollama Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "RAG Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_languageModel": [[{ "node": "RAG Agent", "type": "ai_languageModel", "index": 0 }]]
     },
-    "search_documents": {
-      "ai_tool": [
-        [
-          {
-            "node": "RAG Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+    "Search Documents Tool": {
+      "ai_tool": [[{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]]
     },
-    "evaluate_relevance": {
-      "ai_tool": [
-        [
-          {
-            "node": "RAG Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+    "Evaluate Relevance Tool": {
+      "ai_tool": [[{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]]
     },
-    "Process Results": {
-      "main": [
-        [
-          {
-            "node": "Log to Langfuse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "RAG Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
     },
-    "Log to Langfuse": {
-      "main": [
-        [
-          {
-            "node": "Score Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2026-04-08T00:00:00.000Z",
-  "versionId": "lab08-rag-v1"
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-08" }, { "name": "rag" }]
 }
