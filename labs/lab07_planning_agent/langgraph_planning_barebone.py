@@ -255,7 +255,7 @@ planning_agent = graph.compile()
 # -- Agent entry point --------------------------------------------------------
 
 
-@observe(name="planning-agent")
+@observe(name="planning-agent", as_type="agent")
 def execute_goal(goal: str) -> dict:
     langfuse.update_current_span(input=goal, metadata={"pattern": "planning", "framework": FRAMEWORK})
     result = planning_agent.invoke({

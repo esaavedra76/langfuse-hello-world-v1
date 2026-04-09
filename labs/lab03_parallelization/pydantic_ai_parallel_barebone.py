@@ -102,7 +102,7 @@ aggregator_agent = Agent(model, system_prompt=AGGREGATE_PROMPT)
 # Core logic
 # ---------------------------------------------------------------------------
 
-@observe(name="parallel-analysis")
+@observe(name="parallel-analysis", as_type="chain")
 async def analyze_review(review: str) -> dict:
     langfuse.update_current_span(
         input=review,

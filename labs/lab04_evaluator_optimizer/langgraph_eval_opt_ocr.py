@@ -70,7 +70,7 @@ def extract_node(state: EvalOptState) -> dict:
     ])}
 
 
-@observe(name="evaluate")
+@observe(name="evaluate", as_type="evaluator")
 def evaluate_node(state: EvalOptState) -> dict:
     # Evaluator is text-only — compares extraction against expected content
     eval_text = traced_llm_call([

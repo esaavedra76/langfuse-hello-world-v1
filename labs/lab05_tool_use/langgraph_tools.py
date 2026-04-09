@@ -129,7 +129,7 @@ def _parse_args(raw: str, tool_name: str) -> dict:
     return args
 
 
-@observe(name="execute-tool")
+@observe(name="execute-tool", as_type="tool")
 def execute_tool(tool_line: str) -> str:
     match = re.match(r"(\w+)\((.+)\)", tool_line.strip(), re.DOTALL)
     if not match:

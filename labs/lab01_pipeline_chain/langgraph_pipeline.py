@@ -76,7 +76,7 @@ graph.add_edge("summarize", END)
 pipeline = graph.compile()
 
 
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(feedback: str) -> dict:
     langfuse.update_current_span(
         input=feedback,

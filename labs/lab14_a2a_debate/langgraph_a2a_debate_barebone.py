@@ -255,7 +255,7 @@ def propose_node(state: DebateState) -> dict:
     return {"proposals": proposals, "perspectives_argued": perspectives_argued}
 
 
-@observe(name="judge-debate")
+@observe(name="judge-debate", as_type="evaluator")
 def judge_node(state: DebateState) -> dict:
     topic = state["topic"]
     proposals = state["proposals"]
@@ -328,7 +328,7 @@ debate_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="a2a-debate")
+@observe(name="a2a-debate", as_type="agent")
 def run_debate(topic_data: dict) -> dict:
     topic = topic_data["topic"]
     perspectives = topic_data.get("perspectives", [])

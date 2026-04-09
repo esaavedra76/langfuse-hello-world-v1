@@ -130,7 +130,7 @@ def _parse_args(raw: str, tool_name: str) -> dict:
     return args
 
 
-@observe(name="execute-tool")
+@observe(name="execute-tool", as_type="tool")
 def execute_tool(tool_line: str) -> str:
     """Parse a TOOL: line and dispatch to the MCP server."""
     # No-args case

@@ -77,7 +77,7 @@ def write_summary(topic: str, research_notes: str) -> str:
 
 # ── Planning agent ───────────────────────────────────────────────────────────
 
-@observe(name="planning-agent")
+@observe(name="planning-agent", as_type="agent")
 def execute_goal(goal: str) -> dict:
     langfuse.update_current_span(
         input=goal,

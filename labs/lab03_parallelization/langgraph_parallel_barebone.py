@@ -216,7 +216,7 @@ analyzer = graph.compile()
 # Core logic
 # ---------------------------------------------------------------------------
 
-@observe(name="parallel-analysis")
+@observe(name="parallel-analysis", as_type="chain")
 def analyze_review(review: str) -> dict:
     langfuse.update_current_span(
         input=review,

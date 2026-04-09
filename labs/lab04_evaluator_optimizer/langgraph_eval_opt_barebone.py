@@ -222,7 +222,7 @@ def generate_node(state: EvalOptState) -> dict:
     ])}
 
 
-@observe(name="evaluate")
+@observe(name="evaluate", as_type="evaluator")
 def evaluate_node(state: EvalOptState) -> dict:
     eval_text = traced_llm_call([
         {"role": "system", "content": EVALUATOR_PROMPT},

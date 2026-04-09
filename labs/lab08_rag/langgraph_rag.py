@@ -64,7 +64,7 @@ class RAGState(TypedDict):
 
 # ── Graph nodes ──────────────────────────────────────────────────────────
 
-@observe(name="retrieve")
+@observe(name="retrieve", as_type="retriever")
 def retrieve_node(state: RAGState) -> dict:
     query = state["query"]
     docs = bm25_search(query, DOCUMENTS)

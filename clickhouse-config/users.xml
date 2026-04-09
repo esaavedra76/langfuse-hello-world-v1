@@ -1,0 +1,13 @@
+<clickhouse>
+    <profiles>
+        <default>
+            <!-- Allow queries to use up to 4 GB RAM (default is ~10 GB but can OOM on constrained hosts) -->
+            <max_memory_usage>4000000000</max_memory_usage>
+            <!-- 120s query timeout (default 30s can be too short for traces.metrics) -->
+            <max_execution_time>120</max_execution_time>
+            <!-- Allow spilling to disk instead of aborting when memory is tight -->
+            <max_bytes_before_external_group_by>2000000000</max_bytes_before_external_group_by>
+            <max_bytes_before_external_sort>2000000000</max_bytes_before_external_sort>
+        </default>
+    </profiles>
+</clickhouse>

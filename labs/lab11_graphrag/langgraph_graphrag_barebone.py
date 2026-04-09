@@ -224,7 +224,7 @@ def extract_query_entities_node(state: GraphRAGState) -> dict:
     return {"query_entities": entities}
 
 
-@observe(name="graph-traverse")
+@observe(name="graph-traverse", as_type="retriever")
 def graph_traverse_node(state: GraphRAGState) -> dict:
     all_doc_ids, all_traversed = set(), set()
     for entity in state["query_entities"]:

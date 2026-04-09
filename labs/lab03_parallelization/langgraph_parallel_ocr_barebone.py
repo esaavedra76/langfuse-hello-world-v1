@@ -314,7 +314,7 @@ analyzer = graph.compile()
 # Core logic
 # ---------------------------------------------------------------------------
 
-@observe(name="parallel-analysis")
+@observe(name="parallel-analysis", as_type="chain")
 def analyze_document(sample: dict) -> dict:
     image_name = sample["image"]
     img_path = IMAGES_DIR / image_name

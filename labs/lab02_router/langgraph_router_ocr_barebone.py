@@ -229,7 +229,7 @@ router = graph.compile()
 # ---------------------------------------------------------------------------
 # Core logic
 # ---------------------------------------------------------------------------
-@observe(name="router")
+@observe(name="router", as_type="chain")
 def route_and_handle(image_name: str, expected: str) -> dict:
     langfuse.update_current_span(
         input={"image": image_name},
