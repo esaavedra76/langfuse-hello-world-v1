@@ -409,7 +409,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 109 scripts (barebone variants are zero-dependency alternatives)", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 109 scripts (barebone variants inline all code; labs 05, 09, 12-14 require Docker services)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [

@@ -12,12 +12,14 @@ All lab scripts share a common module (`labs/_lab_common.py`) that provides mode
 
 ### Barebone Variants
 
-Each lab also includes **barebone** versions (`*_barebone.py`) that are fully self-contained — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
+Each lab also includes **barebone** versions (`*_barebone.py`) that inline all code — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
 
 - LLM client setup (direct `requests.post` to Ollama `/api/chat` or framework-native model config)
 - System prompts as string constants
 - Langfuse initialization and scoring helpers
 - Display and timing logic
+
+> **Note:** Labs 05, 09, 12-14 barebone variants still require running Docker services (MCP servers and/or A2A server) — the code is self-contained but agent/tool execution is remote by design. Run `docker compose up -d` before executing these labs.
 
 Use barebone scripts when you want to **understand every line** without chasing imports, or as **copy-paste starting points** for your own projects. Use the standard scripts when you want clean, DRY code that leverages shared infrastructure.
 
@@ -26,7 +28,9 @@ Use barebone scripts when you want to **understand every line** without chasing 
 | Variant | Imports from | Prompts | LLM calls | Best for |
 |---------|-------------|---------|-----------|----------|
 | **Standard** (`pydantic_ai_pipeline.py`) | `_lab_common`, `prompt_loader` | External `.txt` files | Via shared `llm_client` | Production patterns, DRY code |
-| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, self-contained demos |
+| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages* | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, understanding every line |
+
+\* Labs 05, 09 require MCP Docker servers; Labs 12-14 require A2A Docker server.
 
 ### OCR Variants
 
