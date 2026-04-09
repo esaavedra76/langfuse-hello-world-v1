@@ -96,20 +96,37 @@ def _parse_args(raw: str, tool_name: str) -> dict:
     if not raw or not raw.strip():
         return {}
 
-    # Try key=value format first: name=value, name=value
-    kv_pairs = re.findall(r"(\w+)\s*=\s*([^,]+?)(?:,|$)", raw)
-    if kv_pairs:
-        return {k.strip(): v.strip().strip("'\"") for k, v in kv_pairs}
+    param_names = _TOOL_PARAMS.get(tool_name, [])
+
+    # Try key=value format: split on known-param boundaries so commas inside
+    # values (e.g. sensor_ids=a,b, hours_back=24) don't break the split.
+    if "=" in raw and param_names:
+        pattern = r",\s*(?=" + "|".join(re.escape(p) + r"\s*=" for p in param_names) + ")"
+        parts = re.split(pattern, raw)
+        args = {}
+        for part in parts:
+            if "=" in part:
+                k, v = part.split("=", 1)
+                args[k.strip()] = v.strip().strip("'\"")
+        if args:
+            return args
 
     # Fallback: positional args — map to parameter names by order
     parts = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw)]
-    param_names = _TOOL_PARAMS.get(tool_name, [])
     args = {}
-    for i, val in enumerate(parts):
-        if i < len(param_names):
-            args[param_names[i]] = val
-        else:
-            args[f"arg{i}"] = val
+    if len(parts) > len(param_names) and param_names:
+        # More args than params — first param likely contains commas (e.g. sensor_ids)
+        excess = len(parts) - len(param_names)
+        args[param_names[0]] = ",".join(parts[: excess + 1])
+        for i, val in enumerate(parts[excess + 1 :], 1):
+            if i < len(param_names):
+                args[param_names[i]] = val
+    else:
+        for i, val in enumerate(parts):
+            if i < len(param_names):
+                args[param_names[i]] = val
+            else:
+                args[f"arg{i}"] = val
     return args
 
 
@@ -151,7 +168,7 @@ def tool_loop_node(state: ToolState) -> dict:
         return {"final_answer": content.split("ANSWER:", 1)[-1].strip(),
                 "messages": messages + [{"role": "assistant", "content": content}]}
     if "TOOL:" in content:
-        tool_line = content.split("TOOL:", 1)[-1].strip()
+        tool_line = content.split("TOOL:", 1)[-1].split("\n")[0].strip()
         result = execute_tool(tool_line)
         tool_calls.append(tool_line)
         messages += [{"role": "assistant", "content": content},

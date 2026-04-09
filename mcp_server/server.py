@@ -13,9 +13,18 @@ import os
 import json
 import random
 import math
+import time
+import logging
 import datetime
 from pymongo import MongoClient
 from fastmcp import FastMCP
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+log = logging.getLogger("mcp-iot")
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongodb:27017")
 MONGO_DB = os.getenv("MONGO_DB", "iot_sensors")
@@ -171,13 +180,17 @@ def list_sensors(location: str = "") -> str:
     Returns:
         JSON array of sensor metadata.
     """
+    t0 = time.perf_counter()
+    log.info("list_sensors | location=%r", location or "(all)")
     query = {}
     if location.strip():
         query["location"] = location.strip().lower()
     docs = list(sensors_col.find(query, {"_id": 0}))
     if not docs:
         locations = sensors_col.distinct("location")
+        log.info("list_sensors | no results | %.1fms", (time.perf_counter() - t0) * 1000)
         return f"No sensors found. Available locations: {', '.join(locations)}"
+    log.info("list_sensors | %d sensors returned | %.1fms", len(docs), (time.perf_counter() - t0) * 1000)
     return json.dumps(docs, indent=2)
 
 
@@ -193,10 +206,14 @@ def get_sensor_info(sensor_id: str) -> str:
     Returns:
         JSON object with sensor details, or an error if not found.
     """
+    t0 = time.perf_counter()
+    log.info("get_sensor_info | sensor_id=%r", sensor_id)
     doc = sensors_col.find_one({"sensor_id": sensor_id.strip()}, {"_id": 0})
     if not doc:
         ids = sensors_col.distinct("sensor_id")
+        log.warning("get_sensor_info | not found: %r | %.1fms", sensor_id, (time.perf_counter() - t0) * 1000)
         return f"Sensor '{sensor_id}' not found. Available: {', '.join(ids)}"
+    log.info("get_sensor_info | found %r (%s) | %.1fms", doc["name"], doc["type"], (time.perf_counter() - t0) * 1000)
     return json.dumps(doc, indent=2)
 
 
@@ -212,15 +229,19 @@ def get_latest_reading(sensor_id: str) -> str:
     Returns:
         JSON object with the latest reading (timestamp, value, unit).
     """
+    t0 = time.perf_counter()
+    log.info("get_latest_reading | sensor_id=%r", sensor_id)
     doc = measurements_col.find_one(
         {"sensor_id": sensor_id.strip()},
         {"_id": 0},
         sort=[("timestamp", -1)],
     )
     if not doc:
+        log.warning("get_latest_reading | no readings for %r | %.1fms", sensor_id, (time.perf_counter() - t0) * 1000)
         return f"No readings found for sensor '{sensor_id}'."
     sensor = sensors_col.find_one({"sensor_id": sensor_id.strip()}, {"_id": 0})
     doc["unit"] = sensor["unit"] if sensor else "unknown"
+    log.info("get_latest_reading | %r = %s %s @ %s | %.1fms", sensor_id, doc["value"], doc["unit"], doc["timestamp"], (time.perf_counter() - t0) * 1000)
     return json.dumps(_serialize_doc(doc), indent=2)
 
 
@@ -238,15 +259,19 @@ def query_measurements(sensor_id: str, hours_back: int = 24, limit: int = 50) ->
     Returns:
         JSON array of measurements sorted by time descending.
     """
+    t0 = time.perf_counter()
     hours_back = max(1, min(int(hours_back), 720))
     limit = max(1, min(int(limit), 200))
+    log.info("query_measurements | sensor_id=%r hours_back=%d limit=%d", sensor_id, hours_back, limit)
     cutoff = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours_back)
     docs = list(measurements_col.find(
         {"sensor_id": sensor_id.strip(), "timestamp": {"$gte": cutoff}},
         {"_id": 0},
     ).sort("timestamp", -1).limit(limit))
     if not docs:
+        log.info("query_measurements | no results for %r | %.1fms", sensor_id, (time.perf_counter() - t0) * 1000)
         return f"No measurements found for '{sensor_id}' in the last {hours_back} hours."
+    log.info("query_measurements | %d rows returned | %.1fms", len(docs), (time.perf_counter() - t0) * 1000)
     return json.dumps([_serialize_doc(d) for d in docs], indent=2)
 
 
@@ -263,7 +288,9 @@ def aggregate_measurements(sensor_id: str, hours_back: int = 24) -> str:
     Returns:
         JSON object with min, max, avg, count, and the sensor's unit.
     """
+    t0 = time.perf_counter()
     hours_back = max(1, min(int(hours_back), 720))
+    log.info("aggregate_measurements | sensor_id=%r hours_back=%d", sensor_id, hours_back)
     cutoff = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours_back)
     pipeline = [
         {"$match": {"sensor_id": sensor_id.strip(), "timestamp": {"$gte": cutoff}}},
@@ -279,6 +306,7 @@ def aggregate_measurements(sensor_id: str, hours_back: int = 24) -> str:
     ]
     results = list(measurements_col.aggregate(pipeline))
     if not results:
+        log.info("aggregate_measurements | no data for %r | %.1fms", sensor_id, (time.perf_counter() - t0) * 1000)
         return f"No measurements found for '{sensor_id}' in the last {hours_back} hours."
     r = results[0]
     r.pop("_id", None)
@@ -288,6 +316,8 @@ def aggregate_measurements(sensor_id: str, hours_back: int = 24) -> str:
     r["avg"] = round(r["avg"], 2)
     r["first_ts"] = r["first_ts"].isoformat() + "Z"
     r["last_ts"] = r["last_ts"].isoformat() + "Z"
+    log.info("aggregate_measurements | %r: avg=%.2f min=%.2f max=%.2f count=%d | %.1fms",
+             sensor_id, r["avg"], r["min"], r["max"], r["count"], (time.perf_counter() - t0) * 1000)
     return json.dumps(r, indent=2)
 
 
@@ -304,8 +334,10 @@ def compare_sensors(sensor_ids: str, hours_back: int = 24) -> str:
     Returns:
         JSON array with aggregated stats for each sensor.
     """
+    t0 = time.perf_counter()
     hours_back = max(1, min(int(hours_back), 720))
     ids = [s.strip() for s in sensor_ids.split(",") if s.strip()]
+    log.info("compare_sensors | sensors=%s hours_back=%d", ids, hours_back)
     if not ids:
         return "Error: provide at least one sensor_id."
     cutoff = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours_back)
@@ -332,6 +364,7 @@ def compare_sensors(sensor_ids: str, hours_back: int = 24) -> str:
             results.append(r)
         else:
             results.append({"sensor_id": sid, "error": "no data"})
+    log.info("compare_sensors | %d sensors compared | %.1fms", len(ids), (time.perf_counter() - t0) * 1000)
     return json.dumps(results, indent=2)
 
 
@@ -348,7 +381,9 @@ def detect_anomalies(sensor_id: str, hours_back: int = 168) -> str:
     Returns:
         JSON array of anomalous readings with timestamps and values.
     """
+    t0 = time.perf_counter()
     hours_back = max(1, min(int(hours_back), 720))
+    log.info("detect_anomalies | sensor_id=%r hours_back=%d", sensor_id, hours_back)
     cutoff = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=hours_back)
     docs = list(measurements_col.find(
         {"sensor_id": sensor_id.strip(), "timestamp": {"$gte": cutoff}, "anomaly": True},
@@ -357,9 +392,11 @@ def detect_anomalies(sensor_id: str, hours_back: int = 168) -> str:
     sensor = sensors_col.find_one({"sensor_id": sensor_id.strip()}, {"_id": 0})
     unit = sensor["unit"] if sensor else "unknown"
     if not docs:
+        log.info("detect_anomalies | no anomalies for %r | %.1fms", sensor_id, (time.perf_counter() - t0) * 1000)
         return f"No anomalies found for '{sensor_id}' in the last {hours_back} hours."
     for d in docs:
         d["unit"] = unit
+    log.info("detect_anomalies | %d anomalies found for %r | %.1fms", len(docs), sensor_id, (time.perf_counter() - t0) * 1000)
     return json.dumps([_serialize_doc(d) for d in docs], indent=2)
 
 
@@ -375,11 +412,14 @@ def get_sensor_summary(location: str = "") -> str:
     Returns:
         JSON array with each sensor's latest value and 24h aggregated stats.
     """
+    t0 = time.perf_counter()
+    log.info("get_sensor_summary | location=%r", location or "(all)")
     sensor_query = {}
     if location.strip():
         sensor_query["location"] = location.strip().lower()
     sensor_docs = list(sensors_col.find(sensor_query, {"_id": 0}))
     if not sensor_docs:
+        log.info("get_sensor_summary | no sensors found | %.1fms", (time.perf_counter() - t0) * 1000)
         return "No sensors found."
 
     cutoff = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=24)
@@ -419,6 +459,7 @@ def get_sensor_summary(location: str = "") -> str:
             entry["max_24h"] = a["max_24h"]
             entry["readings_24h"] = a["count_24h"]
         summaries.append(entry)
+    log.info("get_sensor_summary | %d sensors summarized | %.1fms", len(summaries), (time.perf_counter() - t0) * 1000)
     return json.dumps(summaries, indent=2)
 
 
