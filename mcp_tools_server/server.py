@@ -11,9 +11,18 @@ Transport:    Streamable HTTP on port 8002
 
 import os
 import json
+import time
+import logging
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
 from fastmcp import FastMCP
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+log = logging.getLogger("mcp-tools")
 
 mcp = FastMCP("research-tools-server")
 
@@ -39,11 +48,15 @@ def calculator(expression: str) -> str:
     Returns:
         The result of the calculation or an error message.
     """
+    t0 = time.perf_counter()
+    log.info("calculator | expression=%r", expression)
     try:
         allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
         result = eval(expression, {"__builtins__": {}}, allowed)
+        log.info("calculator | result=%s | %.1fms", result, (time.perf_counter() - t0) * 1000)
         return f"Result: {result}"
     except Exception as e:
+        log.warning("calculator | error: %s | %.1fms", e, (time.perf_counter() - t0) * 1000)
         return f"Error: {e}"
 
 
@@ -59,9 +72,13 @@ def knowledge_lookup(topic: str) -> str:
     Returns:
         Information about the topic or available topics if not found.
     """
+    t0 = time.perf_counter()
+    log.info("knowledge_lookup | topic=%r", topic)
     topic = topic.lower().strip()
     if topic in KNOWLEDGE_BASE:
+        log.info("knowledge_lookup | found %r (%d chars) | %.1fms", topic, len(KNOWLEDGE_BASE[topic]), (time.perf_counter() - t0) * 1000)
         return KNOWLEDGE_BASE[topic]
+    log.warning("knowledge_lookup | not found: %r | %.1fms", topic, (time.perf_counter() - t0) * 1000)
     return f"No information found for '{topic}'. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
 
 
@@ -78,18 +95,24 @@ def text_analyzer(text: str, metric: str) -> str:
     Returns:
         The requested text metric.
     """
+    t0 = time.perf_counter()
+    log.info("text_analyzer | metric=%r text_len=%d", metric, len(text))
     metric = metric.lower()
     if metric == "words":
-        return f"Word count: {len(text.split())}"
+        result = f"Word count: {len(text.split())}"
     elif metric == "chars":
-        return f"Character count: {len(text)}"
+        result = f"Character count: {len(text)}"
     elif metric == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
+        result = f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
     elif metric == "keywords":
         words = text.lower().split()
         keywords = [w for w in set(words) if len(w) > 4 and words.count(w) <= 2]
-        return f"Keywords: {', '.join(sorted(keywords)[:10])}"
-    return f"Unknown metric '{metric}'. Use: words, chars, sentences, keywords"
+        result = f"Keywords: {', '.join(sorted(keywords)[:10])}"
+    else:
+        log.warning("text_analyzer | unknown metric %r | %.1fms", metric, (time.perf_counter() - t0) * 1000)
+        return f"Unknown metric '{metric}'. Use: words, chars, sentences, keywords"
+    log.info("text_analyzer | %s | %.1fms", result, (time.perf_counter() - t0) * 1000)
+    return result
 
 
 # =============================================================================
