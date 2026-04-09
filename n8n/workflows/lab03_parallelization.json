@@ -40,7 +40,7 @@
       "name": "Sentiment Analysis",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [520, 100]
+      "position": [520, 80]
     },
     {
       "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
@@ -48,7 +48,17 @@
       "name": "Ollama - Sentiment",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [540, -80]
+      "position": [540, -100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst orig = $('Set Input').first().json;\nreturn [{ json: { review: orig.review, analysisType: 'sentiment', result: out.text || out.response || JSON.stringify(out) } }];"
+      },
+      "id": "c1000001-0003-4000-8000-000000000004",
+      "name": "Capture Sentiment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 80]
     },
     {
       "parameters": {
@@ -57,7 +67,7 @@
         "messages": { "messageValues": [{ "message": "You are a product feature extractor. List every distinct feature or aspect mentioned in this review as bullet points. Include whether each is praised or criticized." }] },
         "options": {}
       },
-      "id": "c1000001-0003-4000-8000-000000000004",
+      "id": "c1000001-0003-4000-8000-000000000005",
       "name": "Feature Extraction",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
@@ -73,16 +83,26 @@
     },
     {
       "parameters": {
+        "jsCode": "const out = $input.first().json;\nconst orig = $('Set Input').first().json;\nreturn [{ json: { review: orig.review, analysisType: 'features', result: out.text || out.response || JSON.stringify(out) } }];"
+      },
+      "id": "c1000001-0003-4000-8000-000000000006",
+      "name": "Capture Features",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [780, 300]
+    },
+    {
+      "parameters": {
         "promptType": "define",
         "text": "={{ $json.review }}",
         "messages": { "messageValues": [{ "message": "You are a product improvement advisor. Based on this review, provide 3-5 specific, actionable recommendations for the product team." }] },
         "options": {}
       },
-      "id": "c1000001-0003-4000-8000-000000000005",
+      "id": "c1000001-0003-4000-8000-000000000007",
       "name": "Recommendations",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [520, 500]
+      "position": [520, 540]
     },
     {
       "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
@@ -90,30 +110,50 @@
       "name": "Ollama - Recs",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [540, 720]
+      "position": [540, 740]
     },
     {
       "parameters": {
-        "jsCode": "const original = $('Set Input').first().json;\nconst sentimentOut = $('Sentiment Analysis').first().json;\nconst featuresOut = $('Feature Extraction').first().json;\nconst recsOut = $('Recommendations').first().json;\n\nreturn [{\n  json: {\n    ...original,\n    sentiment: sentimentOut.text || sentimentOut.response || JSON.stringify(sentimentOut),\n    features: featuresOut.text || featuresOut.response || JSON.stringify(featuresOut),\n    recommendations: recsOut.text || recsOut.response || JSON.stringify(recsOut)\n  }\n}];"
+        "jsCode": "const out = $input.first().json;\nconst orig = $('Set Input').first().json;\nreturn [{ json: { review: orig.review, analysisType: 'recommendations', result: out.text || out.response || JSON.stringify(out) } }];"
       },
-      "id": "c1000001-0003-4000-8000-000000000006",
-      "name": "Collect All Results",
+      "id": "c1000001-0003-4000-8000-000000000008",
+      "name": "Capture Recs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [840, 300]
+      "position": [780, 540]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "c1000001-0003-4000-8000-000000000020",
+      "name": "Merge All",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1040, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst review = items[0].review;\nlet sentiment = '', features = '', recommendations = '';\nfor (const item of items) {\n  if (item.analysisType === 'sentiment') sentiment = item.result;\n  if (item.analysisType === 'features') features = item.result;\n  if (item.analysisType === 'recommendations') recommendations = item.result;\n}\nreturn [{ json: { review, sentiment, features, recommendations } }];"
+      },
+      "id": "c1000001-0003-4000-8000-000000000021",
+      "name": "Combine Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 300]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Product Review:\n{{ $json.review }}\n\nSentiment Analysis:\n{{ $json.sentiment }}\n\nFeatures Found:\n{{ $json.features }}\n\nRecommendations:\n{{ $json.recommendations }}\n\nWrite a concise executive summary combining all the above analyses.",
+        "text": "=Product Review:\n{{ $json.review }}\n\nSentiment:\n{{ $json.sentiment }}\n\nFeatures:\n{{ $json.features }}\n\nRecommendations:\n{{ $json.recommendations }}\n\nWrite a concise executive summary combining all analyses.",
         "messages": { "messageValues": [{ "message": "You write executive summaries that synthesize multiple analysis perspectives into a clear, actionable overview." }] },
         "options": {}
       },
-      "id": "c1000001-0003-4000-8000-000000000007",
+      "id": "c1000001-0003-4000-8000-000000000009",
       "name": "Aggregate Summary",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1080, 300]
+      "position": [1520, 300]
     },
     {
       "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
@@ -121,31 +161,31 @@
       "name": "Ollama - Summary",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 520]
+      "position": [1540, 520]
     },
     {
       "parameters": {
-        "jsCode": "const chainOutput = $input.first().json;\nconst prev = $('Collect All Results').first().json;\nreturn [{\n  json: {\n    ...prev,\n    summary: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
+        "jsCode": "const out = $input.first().json;\nconst prev = $('Combine Results').first().json;\nreturn [{ json: { ...prev, summary: out.text || out.response || JSON.stringify(out) } }];"
       },
-      "id": "c1000001-0003-4000-8000-000000000008",
+      "id": "c1000001-0003-4000-8000-000000000014",
       "name": "Capture Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 300]
+      "position": [1760, 300]
     },
     {
       "parameters": {
-        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\nconst hasAll = d.sentiment && d.features && d.recommendations && d.summary;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 9000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-03-parallelization', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { review: d.review }, output: { summary: d.summary },\n      metadata: { source: 'n8n', lab: '03', pattern: 'parallelization' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'sentiment-analysis', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.sentiment,\n      metadata: { analysis: 'sentiment', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'feature-extraction', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.features,\n      metadata: { analysis: 'features', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'recommendations', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.recommendations,\n      metadata: { analysis: 'recommendations', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 4000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'aggregate-summary', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'user', content: 'Sentiment: ' + d.sentiment + '\\nFeatures: ' + d.features + '\\nRecs: ' + d.recommendations }],\n      output: d.summary, metadata: { analysis: 'aggregate', framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'parallel-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 4 analyses completed' : 'Some analyses may be incomplete' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\nconst hasAll = d.sentiment && d.features && d.recommendations && d.summary;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 9000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-03-parallelization', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { review: d.review }, output: { summary: d.summary },\n      metadata: { source: 'n8n', lab: '03', pattern: 'parallelization' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'sentiment-analysis', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.sentiment,\n      metadata: { analysis: 'sentiment', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'feature-extraction', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.features,\n      metadata: { analysis: 'features', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'recommendations', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.recommendations,\n      metadata: { analysis: 'recommendations', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 4000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'aggregate-summary', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'user', content: 'All analyses combined' }], output: d.summary,\n      metadata: { analysis: 'aggregate', framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'parallel-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 4 analyses completed' : 'Some analyses may be incomplete' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
       },
-      "id": "c1000001-0003-4000-8000-000000000009",
+      "id": "c1000001-0003-4000-8000-000000000015",
       "name": "Send All to Langfuse",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 300]
+      "position": [2000, 300]
     },
     {
       "parameters": {
-        "content": "## Lab 03 - Parallelization\n\n**Pattern:** Fan-out parallel analysis\n\n**Flow:**\n1. Product review input\n2. 3 parallel analyses (sentiment, features, recs)\n3. Collect all results\n4. Aggregate executive summary\n5. Send trace + 4 generations + score to Langfuse\n\n**Note:** The 3 analyses share the same\nstartTime in Langfuse to show parallelism",
+        "content": "## Lab 03 - Parallelization\n\n**Pattern:** Fan-out parallel analysis\n\n**Flow:**\n1. Product review input\n2. 3 PARALLEL analyses fan out:\n   - Sentiment (top branch)\n   - Features (middle branch)\n   - Recommendations (bottom branch)\n3. Merge all results\n4. Aggregate executive summary\n5. Send to Langfuse",
         "height": 310,
         "width": 380,
         "color": 4
@@ -178,15 +218,27 @@
       "ai_languageModel": [[{ "node": "Recommendations", "type": "ai_languageModel", "index": 0 }]]
     },
     "Sentiment Analysis": {
-      "main": [[{ "node": "Collect All Results", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Capture Sentiment", "type": "main", "index": 0 }]]
     },
     "Feature Extraction": {
-      "main": [[{ "node": "Collect All Results", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Capture Features", "type": "main", "index": 0 }]]
     },
     "Recommendations": {
-      "main": [[{ "node": "Collect All Results", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Capture Recs", "type": "main", "index": 0 }]]
     },
-    "Collect All Results": {
+    "Capture Sentiment": {
+      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+    },
+    "Capture Features": {
+      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+    },
+    "Capture Recs": {
+      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+    },
+    "Merge All": {
+      "main": [[{ "node": "Combine Results", "type": "main", "index": 0 }]]
+    },
+    "Combine Results": {
       "main": [[{ "node": "Aggregate Summary", "type": "main", "index": 0 }]]
     },
     "Ollama - Summary": {
