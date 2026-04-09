@@ -7,6 +7,9 @@ Agent-to-Agent protocol with specialist routing:
   3. Specialists execute sub-tasks via A2A task lifecycle
   4. Coordinator synthesizes specialist results into final answer
 
+Specialist agents run on the remote A2A server (Docker container)
+which owns the knowledge base and calls Ollama for LLM inference.
+
 Uses LangGraph StateGraph with Langfuse tracing.
 """
 
@@ -18,17 +21,13 @@ from labs._lab_common import (
     langfuse, observe, propagate_attributes, traced_llm_call,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from labs._a2a_protocol import (
-    AgentCard, A2AAgent, AgentRegistry, Task, Artifact, TaskState,
-    create_task, route_task,
-)
+from labs._a2a_protocol import A2AClient
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from prompt_loader import load_prompt, load_user_inputs
 
 _lab12_data = load_user_inputs("lab12_a2a_communication.json")
 AGENT_DEFS = _lab12_data["agents"]
-KNOWLEDGE_BASE = _lab12_data["knowledge_base"]
 QUERIES = _lab12_data["queries"]
 FRAMEWORK = "langgraph"
 
@@ -38,63 +37,18 @@ SPECIALIST_PROMPT = load_prompt("lab12_specialist.txt")
 SYNTHESIZE_PROMPT = load_prompt("lab12_synthesize.txt")
 
 
-# ── Knowledge base search ────────────────────────────────────────────────
+# ── Register specialists on remote A2A server ───────────────────────────
 
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
-
-
-# ── Build A2A agent registry ────────────────────────────────────────────
-
-def _make_specialist_handler(agent_def):
-    """Create a handler function for a specialist agent."""
-    capabilities = ", ".join(agent_def["capabilities"])
-    prompt = SPECIALIST_PROMPT.replace("{capabilities}", capabilities)
-
-    @observe(name=f"specialist-{agent_def['name']}")
-    def handler(task: Task) -> Artifact:
-        # Search KB for relevant context
-        docs = search_kb(task.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Sub-task: {task.input_text}{context}"},
-        ]
-        result = traced_llm_call(messages)
-
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"agent": agent_def["name"], "kb_docs": [d["id"] for d in docs]},
-        )
-        return Artifact(content=result, metadata={"agent": agent_def["name"]})
-
-    return handler
-
-
-REGISTRY = AgentRegistry()
+a2a_client = A2AClient()
+a2a_client.clear_agents()
 for agent_def in AGENT_DEFS:
-    card = AgentCard(
+    capabilities = ", ".join(agent_def["capabilities"])
+    a2a_client.register_agent(
         name=agent_def["name"],
         description=agent_def["description"],
         capabilities=agent_def["capabilities"],
+        system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", capabilities),
     )
-    agent = A2AAgent(card, _make_specialist_handler(agent_def))
-    REGISTRY.register(agent)
 
 
 # ── Graph state ──────────────────────────────────────────────────────────
@@ -112,7 +66,7 @@ class A2AState(TypedDict):
 
 @observe(name="discover-agents")
 def discover_node(state: A2AState) -> dict:
-    cards = REGISTRY.list_cards()
+    cards = a2a_client.list_agents()
     langfuse.update_current_span(
         output={"agent_count": len(cards), "agents": [c["name"] for c in cards]},
     )
@@ -161,20 +115,12 @@ def execute_node(state: A2AState) -> dict:
         agent_name = decision.get("agent", "")
         subtask = decision.get("subtask", query)
 
-        # Find agent by name
-        matching = [a for a in REGISTRY.discover_all() if a.card.name == agent_name]
-        if not matching:
-            # Fallback: find by capability
-            matching = REGISTRY.discover(agent_name)
-
-        if matching:
-            agent = matching[0]
-            task = create_task(subtask, sender="coordinator", receiver=agent.card.agent_id)
-            completed = route_task(REGISTRY, task)
-            results.append(completed.to_dict())
+        try:
+            task_result = a2a_client.send_task(agent_name, subtask, sender="coordinator")
+            results.append(task_result)
             agents_used.append(agent_name)
-        else:
-            results.append({"agent": agent_name, "error": "Agent not found", "state": "failed"})
+        except Exception as e:
+            results.append({"agent": agent_name, "error": str(e), "state": "failed"})
 
     langfuse.update_current_span(
         output={
@@ -315,7 +261,7 @@ def run_a2a(query_data: dict) -> dict:
 if __name__ == "__main__":
     print_header(12, "A2A Agent Communication", FRAMEWORK)
 
-    print(f"\n  Registered agents: {[c['name'] for c in REGISTRY.list_cards()]}")
+    print(f"\n  Registered agents: {[c['name'] for c in a2a_client.list_agents()]}")
 
     for i, query_data in enumerate(QUERIES, 1):
         query = query_data["query"]

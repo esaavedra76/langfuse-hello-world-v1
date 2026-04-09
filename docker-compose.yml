@@ -2,12 +2,14 @@
 # Langfuse v3 Hello World — Full Stack + Ollama
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
-#           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools)
+#           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools),
+#           A2A Agent Server (remote agent execution)
 # Run:  docker compose up -d
 # UI:   http://localhost:3000  (auto-created user: saavedraerwin@gmail.com / Asdf1234)
 # Ollama:     http://localhost:11434
 # MCP Server (IoT):   http://localhost:8001/mcp  (streamable HTTP)
 # MCP Tools Server:   http://localhost:8002/mcp  (streamable HTTP)
+# A2A Agent Server:   http://localhost:8003      (REST API + Swagger at /docs)
 # =============================================================================
 
 services:
@@ -46,6 +48,22 @@ services:
       MONGO_URI: mongodb://mongodb:27017
       MONGO_DB: iot_sensors
       MCP_PORT: "8001"
+      PYTHONUNBUFFERED: "1"
+
+  # ---------------------------------------------------------------------------
+  # A2A Agent Server — Remote A2A agent execution (FastAPI + Ollama)
+  # ---------------------------------------------------------------------------
+  a2a-server:
+    build: ./a2a_server
+    container_name: a2a-server
+    restart: always
+    ports:
+      - "8003:8003"
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
+      OLLAMA_THINK: ${OLLAMA_THINK:-false}
+      A2A_PORT: "8003"
       PYTHONUNBUFFERED: "1"
 
   # ---------------------------------------------------------------------------

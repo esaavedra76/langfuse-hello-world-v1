@@ -2,9 +2,12 @@
 Lab 14 - A2A Multi-Agent Debate (Pydantic AI)
 
 Multiple agents argue different perspectives on a topic, then a judge evaluates:
-  1. Propose: Each perspective agent presents their argument via tools
+  1. Propose: Each perspective agent presents argument via remote A2A server
   2. Judge: A judge agent scores all arguments and picks a winner
   3. Synthesize: The judge's verdict becomes the final answer
+
+Perspective agents run on the remote A2A server (Docker container)
+which calls Ollama for LLM inference. The judge runs locally.
 
 Uses Pydantic AI Agent with Langfuse tracing.
 """
@@ -18,6 +21,7 @@ from labs._lab_common import (
     get_pydantic_model, pydantic_model_settings,
     score_trace, print_header, print_result, print_footer, Timer,
 )
+from labs._a2a_protocol import A2AClient
 from pydantic_ai import Agent
 from prompt_loader import load_prompt, load_user_inputs
 
@@ -29,6 +33,7 @@ PROPOSER_PROMPT = load_prompt("lab14_proposer.txt")
 JUDGE_PROMPT = load_prompt("lab14_judge.txt")
 
 model = get_pydantic_model()
+a2a_client = A2AClient()
 
 # ── Debate state (module-level for tool access) ─────────────────────────
 
@@ -60,13 +65,23 @@ def submit_argument(perspective: str, topic: str) -> str:
         perspective: The perspective to argue from (e.g., 'advocate', 'critic', 'pragmatist').
         topic: The debate topic to argue about.
     """
-    prompt = PROPOSER_PROMPT.replace("{perspective}", perspective)
+    # Register perspective agent on the remote A2A server
+    a2a_client.register_agent(
+        name=perspective,
+        description=f"Debate agent arguing from the {perspective} perspective",
+        capabilities=[perspective, "debate", "argumentation"],
+        system_prompt=PROPOSER_PROMPT.replace("{perspective}", perspective),
+    )
 
-    messages = [
-        {"role": "system", "content": prompt},
-        {"role": "user", "content": f"Topic: {topic}\n\nPresent your argument from the {perspective} perspective."},
-    ]
-    argument = traced_llm_call(messages)
+    result = a2a_client.send_task(
+        perspective,
+        f"{topic}\n\nPresent your argument from the {perspective} perspective.",
+        sender="coordinator",
+    )
+
+    argument = ""
+    if result.get("state") == "completed" and result.get("artifacts"):
+        argument = result["artifacts"][0]["content"]
 
     _debate_arguments.append({
         "perspective": perspective,
@@ -120,6 +135,7 @@ def _count_tool_calls(result) -> dict:
 def run_debate(topic_data: dict) -> dict:
     global _debate_arguments
     _debate_arguments = []
+    a2a_client.clear_agents()
 
     topic = topic_data["topic"]
     perspectives = topic_data.get("perspectives", [])

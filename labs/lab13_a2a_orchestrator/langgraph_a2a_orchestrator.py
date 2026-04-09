@@ -4,9 +4,12 @@ Lab 13 - A2A Orchestrator-Worker (LangGraph)
 Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: LLM breaks the task into 2-5 independent sub-tasks
-  2. Dispatch Workers: Create A2A workers on-the-fly for each sub-task type
-  3. Execute: Workers run sub-tasks via A2A task lifecycle
+  2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
+  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
   4. Synthesize: Orchestrator combines worker outputs into a final answer
+
+Worker agents run on the remote A2A server (Docker container)
+which owns the knowledge base and calls Ollama for LLM inference.
 
 Uses LangGraph StateGraph with Langfuse tracing.
 """
@@ -19,16 +22,12 @@ from labs._lab_common import (
     langfuse, observe, propagate_attributes, traced_llm_call,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from labs._a2a_protocol import (
-    AgentCard, A2AAgent, AgentRegistry, Task, Artifact, TaskState,
-    create_task, route_task,
-)
+from labs._a2a_protocol import A2AClient
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from prompt_loader import load_prompt, load_user_inputs
 
 _lab13_data = load_user_inputs("lab13_a2a_orchestrator.json")
-KNOWLEDGE_BASE = _lab13_data["knowledge_base"]
 COMPLEX_TASKS = _lab13_data["complex_tasks"]
 FRAMEWORK = "langgraph"
 
@@ -36,66 +35,20 @@ ORCHESTRATOR_PROMPT = load_prompt("lab13_orchestrator.txt")
 WORKER_PROMPT = load_prompt("lab13_worker.txt")
 SYNTHESIZE_PROMPT = load_prompt("lab13_synthesize.txt")
 
-
-# -- Knowledge base search ──────────────────────────────────────────────
-
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
+a2a_client = A2AClient()
 
 
-# -- Dynamic worker creation ───────────────────────────────────────────
-
-def _make_worker_handler(worker_type):
-    """Create a handler function for a worker agent of the given type."""
-    prompt = WORKER_PROMPT.replace("{worker_type}", worker_type)
-
-    @observe(name=f"worker-{worker_type}")
-    def handler(task: Task) -> Artifact:
-        docs = search_kb(task.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Sub-task: {task.input_text}{context}"},
-        ]
-        result = traced_llm_call(messages)
-
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"worker_type": worker_type, "kb_docs": [d["id"] for d in docs]},
-        )
-        return Artifact(content=result, metadata={"worker_type": worker_type})
-
-    return handler
-
-
-def create_worker_registry(subtasks):
-    """Create a fresh A2A registry with workers for the given subtasks."""
-    registry = AgentRegistry()
+def register_workers(subtasks):
+    """Register worker agents on the remote A2A server for the given subtasks."""
+    a2a_client.clear_agents()
     for st in subtasks:
         worker_type = st.get("worker_type", "research")
-        card = AgentCard(
+        a2a_client.register_agent(
             name=f"{worker_type}-worker",
             description=f"Worker agent specializing in {worker_type}",
             capabilities=[worker_type],
+            system_prompt=WORKER_PROMPT.replace("{worker_type}", worker_type),
         )
-        agent = A2AAgent(card, _make_worker_handler(worker_type))
-        registry.register(agent)
-    return registry
 
 
 # -- Graph state ────────────────────────────────────────────────────────
@@ -140,7 +93,7 @@ def decompose_node(state: OrchestratorState) -> dict:
 @observe(name="dispatch-workers")
 def dispatch_workers_node(state: OrchestratorState) -> dict:
     subtasks = state["subtasks"]
-    registry = create_worker_registry(subtasks)
+    register_workers(subtasks)
     results = []
     workers_spawned = 0
 
@@ -148,21 +101,16 @@ def dispatch_workers_node(state: OrchestratorState) -> dict:
         worker_type = st.get("worker_type", "research")
         description = st.get("description", "")
 
-        matching = registry.discover(worker_type)
-        if matching:
-            agent = matching[0]
-            task = create_task(
-                description,
-                sender="orchestrator",
-                receiver=agent.card.agent_id,
+        try:
+            task_result = a2a_client.send_task(
+                f"{worker_type}-worker", description, sender="orchestrator",
             )
-            completed = route_task(registry, task)
-            results.append(completed.to_dict())
+            results.append(task_result)
             workers_spawned += 1
-        else:
+        except Exception as e:
             results.append({
                 "worker_type": worker_type,
-                "error": "No worker available",
+                "error": str(e),
                 "state": "failed",
             })
 
