@@ -74,10 +74,6 @@
             {
               "name": "Authorization",
               "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
             }
           ]
         }
@@ -252,45 +248,14 @@
     },
     {
       "parameters": {
-        "jsCode": "const d = $('Capture Summary Output').first().json;\nconst ids = $('Generate IDs').first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst now = Date.now();\nconst hasExtract = d.extractedIssues && d.extractedIssues.length > 10;\nconst hasClassify = d.classification && d.classification.length > 5;\nconst hasAll = hasExtract && hasClassify && d.actionSummary;\nconst classValid = /positive|negative|neutral/i.test(d.classification || '') && /high|medium|low/i.test(d.classification || '');\n\nconst payload = { batch: [\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'extract-issues', model: model,\n      startTime: new Date(now - 6000).toISOString(), endTime: new Date(now - 4000).toISOString(),\n      input: [{ role: 'system', content: 'You extract key issues from customer feedback.' }, { role: 'user', content: d.feedback }],\n      output: d.extractedIssues, metadata: { stage: 1, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'classify-feedback', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now - 2000).toISOString(),\n      input: [{ role: 'system', content: 'You classify feedback.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues }],\n      output: d.classification, metadata: { stage: 2, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'summarize-actions', model: model,\n      startTime: new Date(now - 2000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You write action summaries.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues + '\\nClassification: ' + d.classification }],\n      output: d.actionSummary, metadata: { stage: 3, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'pipeline-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 3 stages produced output' : 'Some stages may be incomplete' } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'classification-valid', value: classValid, dataType: 'BOOLEAN',\n      comment: 'Sentiment and urgency present in classification' } }\n] };\n\nreturn [{ json: { ...d, langfusePayload: JSON.stringify(payload) } }];"
+        "jsCode": "const d = $('Capture Summary Output').first().json;\nconst ids = $('Generate IDs').first().json;\nconst model = 'gemma4:e2b';\nconst url = 'http://langfuse-web:3000/api/public/ingestion';\nconst auth = 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst now = Date.now();\nconst hasExtract = d.extractedIssues && d.extractedIssues.length > 10;\nconst hasClassify = d.classification && d.classification.length > 5;\nconst hasAll = hasExtract && hasClassify && d.actionSummary;\nconst classValid = /positive|negative|neutral/i.test(d.classification || '') && /high|medium|low/i.test(d.classification || '');\n\nconst payload = { batch: [\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'extract-issues', model: model,\n      startTime: new Date(now - 6000).toISOString(), endTime: new Date(now - 4000).toISOString(),\n      input: [{ role: 'system', content: 'You extract key issues from customer feedback.' }, { role: 'user', content: d.feedback }],\n      output: d.extractedIssues, metadata: { stage: 1, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'classify-feedback', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now - 2000).toISOString(),\n      input: [{ role: 'system', content: 'You classify feedback.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues }],\n      output: d.classification, metadata: { stage: 2, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'summarize-actions', model: model,\n      startTime: new Date(now - 2000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You write action summaries.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues + '\\nClassification: ' + d.classification }],\n      output: d.actionSummary, metadata: { stage: 3, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'pipeline-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 3 stages produced output' : 'Some stages may be incomplete' } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'classification-valid', value: classValid, dataType: 'BOOLEAN',\n      comment: 'Sentiment and urgency present in classification' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: url,\n  headers: { 'Authorization': auth, 'Content-Type': 'application/json' },\n  body: payload,\n  json: true\n});\n\nreturn [{ json: { ...d, langfuseResult: result, status: 'logged' } }];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000014",
-      "name": "Build Langfuse Payload",
+      "name": "Log & Score to Langfuse",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         2200,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ $json.langfusePayload }}",
-        "options": {},
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        }
-      },
-      "id": "a1b2c3d4-0001-4000-8000-000000000017",
-      "name": "Send to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2420,
         300
       ]
     },
@@ -448,18 +413,7 @@
       "main": [
         [
           {
-            "node": "Build Langfuse Payload",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Build Langfuse Payload": {
-      "main": [
-        [
-          {
-            "node": "Send to Langfuse",
+            "node": "Log & Score to Langfuse",
             "type": "main",
             "index": 0
           }
