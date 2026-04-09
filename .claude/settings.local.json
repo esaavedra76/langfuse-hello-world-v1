@@ -189,7 +189,8 @@
       "Bash(find labs/lab*/ -name \"mcp_server*\")",
       "Bash(find labs/lab*/ -name \"*.py\" ! -path \"*__pycache__*\")",
       "Bash(find labs/lab*/ -name \"*ocr*.py\" ! -path \"*__pycache__*\")",
-      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")"
+      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")",
+      "Bash(find /d/Documents/PycharmProjects/langfuse-hello-world-v1/labs -name \"*.py\" -exec grep -l \"mcp\\\\|MCP\" {} \\\\;)"
     ]
   }
 }
