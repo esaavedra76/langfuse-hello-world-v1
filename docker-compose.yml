@@ -65,6 +65,10 @@ services:
       OLLAMA_THINK: ${OLLAMA_THINK:-false}
       A2A_PORT: "8003"
       PYTHONUNBUFFERED: "1"
+      # Langfuse — independent tracing for A2A server operations
+      LANGFUSE_PUBLIC_KEY: pk-lf-hello-world
+      LANGFUSE_SECRET_KEY: sk-lf-hello-world
+      LANGFUSE_HOST: http://langfuse-web:3000
 
   # ---------------------------------------------------------------------------
   # MCP Tools Server — Research tools over HTTP (FastMCP)

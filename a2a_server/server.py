@@ -13,7 +13,6 @@ Docs:         http://localhost:8003/docs
 """
 
 import os
-import json
 import time
 import uuid
 import logging
@@ -22,6 +21,7 @@ import requests as http_requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import uvicorn
+from langfuse import get_client, observe
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,6 +37,8 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma4:e2b")
 OLLAMA_THINK = os.getenv("OLLAMA_THINK", "false").lower() in ("true", "1", "yes")
 A2A_PORT = int(os.getenv("A2A_PORT", "8003"))
 MAX_TOKENS = int(os.getenv("A2A_MAX_TOKENS", "2048"))
+
+langfuse = get_client()
 
 app = FastAPI(
     title="A2A Agent Server",
@@ -71,8 +73,10 @@ KNOWLEDGE_BASE = [
 ]
 
 
+@observe(name="search-kb", as_type="retriever")
 def search_kb(query: str, top_k: int = 3) -> list[dict]:
     """Simple keyword search over the built-in knowledge base."""
+    langfuse.update_current_span(input={"query": query, "top_k": top_k})
     query_terms = set(query.lower().split())
     scores = []
     for doc in KNOWLEDGE_BASE:
@@ -81,7 +85,9 @@ def search_kb(query: str, top_k: int = 3) -> list[dict]:
         if score > 0:
             scores.append((score, doc))
     scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
+    results = [doc for _, doc in scores[:top_k]]
+    langfuse.update_current_span(output={"docs": [d["id"] for d in results], "count": len(results)})
+    return results
 
 
 # ── Agent Registry ────────────────────────────────────────────────────
@@ -92,12 +98,18 @@ _agents: dict[str, dict] = {}
 
 # ── Ollama LLM Call ───────────────────────────────────────────────────
 
+@observe(name="call-ollama", as_type="generation")
 def call_ollama(
     messages: list[dict],
     max_tokens: int = MAX_TOKENS,
     temperature: float = 0.7,
 ) -> str:
     """Call Ollama native API and return the response content."""
+    langfuse.update_current_generation(
+        input=messages,
+        model=OLLAMA_MODEL,
+        metadata={"provider": "ollama", "think": OLLAMA_THINK},
+    )
     t0 = time.perf_counter()
     resp = http_requests.post(
         f"{OLLAMA_BASE_URL}/api/chat",
@@ -114,9 +126,17 @@ def call_ollama(
         timeout=300,
     )
     resp.raise_for_status()
-    content = resp.json().get("message", {}).get("content", "")
+    data = resp.json()
+    content = data.get("message", {}).get("content", "")
     elapsed_ms = (time.perf_counter() - t0) * 1000
     log.info("ollama | model=%s | %.0fms | %d chars", OLLAMA_MODEL, elapsed_ms, len(content))
+    # Extract token usage if available
+    usage = {}
+    if "prompt_eval_count" in data:
+        usage["input"] = data["prompt_eval_count"]
+    if "eval_count" in data:
+        usage["output"] = data["eval_count"]
+    langfuse.update_current_generation(output=content, usage_details=usage or None)
     return content
 
 
@@ -195,6 +215,64 @@ def list_agents():
     ]
 
 
+@observe(name="a2a-task", as_type="agent")
+def _execute_task(agent: dict, task_id: str, input_text: str, sender: str) -> TaskResponse:
+    """Execute a task: search KB, call LLM, return result. Traced as a Langfuse agent."""
+    langfuse.update_current_span(
+        input={"task_id": task_id, "agent": agent["name"], "input": input_text, "sender": sender},
+        metadata={"agent_id": agent["agent_id"], "capabilities": agent["capabilities"]},
+    )
+    t0 = time.perf_counter()
+    try:
+        # Search knowledge base for context
+        docs = search_kb(input_text)
+        context = ""
+        if docs:
+            context = "\n\nRelevant knowledge:\n" + "\n".join(
+                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
+            )
+
+        # Build messages and call LLM
+        messages = [
+            {"role": "system", "content": agent["system_prompt"]},
+            {"role": "user", "content": f"Sub-task: {input_text}{context}"},
+        ]
+        result = call_ollama(messages)
+        elapsed = time.perf_counter() - t0
+
+        log.info("task %s | completed | %.2fs | %d chars", task_id, elapsed, len(result))
+        response = TaskResponse(
+            task_id=task_id,
+            input=input_text,
+            sender=sender,
+            receiver=agent["agent_id"],
+            state="completed",
+            artifacts=[ArtifactResponse(
+                content=result,
+                metadata={"agent": agent["name"], "kb_docs": [d["id"] for d in docs]},
+            )],
+            elapsed_s=round(elapsed, 2),
+        )
+        langfuse.update_current_span(output={"state": "completed", "chars": len(result)})
+        return response
+    except Exception as e:
+        elapsed = time.perf_counter() - t0
+        log.error("task %s | failed | %.2fs | %s", task_id, elapsed, e)
+        langfuse.update_current_span(
+            output={"state": "failed", "error": str(e)},
+            metadata={"elapsed_s": round(elapsed, 2)},
+        )
+        return TaskResponse(
+            task_id=task_id,
+            input=input_text,
+            sender=sender,
+            receiver=agent.get("agent_id", "unknown"),
+            state="failed",
+            error=str(e),
+            elapsed_s=round(elapsed, 2),
+        )
+
+
 @app.post("/tasks/send", response_model=TaskResponse)
 def send_task(body: TaskRequest):
     """Submit a task to a registered agent. The agent searches the knowledge
@@ -220,51 +298,11 @@ def send_task(body: TaskRequest):
         raise HTTPException(status_code=404, detail=f"Agent '{body.agent_name}' not found")
 
     task_id = str(uuid.uuid4())[:8]
-    t0 = time.perf_counter()
     log.info("task %s | agent=%s | input=%s", task_id, agent["name"], body.input_text[:80])
 
-    try:
-        # Search knowledge base for context
-        docs = search_kb(body.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-
-        # Build messages and call LLM
-        messages = [
-            {"role": "system", "content": agent["system_prompt"]},
-            {"role": "user", "content": f"Sub-task: {body.input_text}{context}"},
-        ]
-        result = call_ollama(messages)
-        elapsed = time.perf_counter() - t0
-
-        log.info("task %s | completed | %.2fs | %d chars", task_id, elapsed, len(result))
-        return TaskResponse(
-            task_id=task_id,
-            input=body.input_text,
-            sender=body.sender,
-            receiver=agent["agent_id"],
-            state="completed",
-            artifacts=[ArtifactResponse(
-                content=result,
-                metadata={"agent": agent["name"], "kb_docs": [d["id"] for d in docs]},
-            )],
-            elapsed_s=round(elapsed, 2),
-        )
-    except Exception as e:
-        elapsed = time.perf_counter() - t0
-        log.error("task %s | failed | %.2fs | %s", task_id, elapsed, e)
-        return TaskResponse(
-            task_id=task_id,
-            input=body.input_text,
-            sender=body.sender,
-            receiver=agent.get("agent_id", "unknown"),
-            state="failed",
-            error=str(e),
-            elapsed_s=round(elapsed, 2),
-        )
+    result = _execute_task(agent, task_id, body.input_text, body.sender)
+    langfuse.flush()
+    return result
 
 
 @app.delete("/agents")
