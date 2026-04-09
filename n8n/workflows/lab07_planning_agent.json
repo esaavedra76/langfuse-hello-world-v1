@@ -1,0 +1,438 @@
+{
+  "name": "Lab 07 - Planning Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "71a2c3d4-0007-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-task",
+              "name": "researchTask",
+              "value": "Compare React, Vue, and Angular for building a large-scale enterprise dashboard application. Consider developer experience, performance, ecosystem maturity, and long-term maintainability. Provide a recommendation with justification.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000003",
+      "name": "Generate IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-07-planning-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { researchTask: $json.researchTask }, metadata: { source: 'n8n', lab: '07', pattern: 'planning-agent' } } }] }) }}",
+        "options": {}
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000004",
+      "name": "Create Langfuse Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Research task: {{ $json.researchTask }}\n\nCreate a numbered plan to complete this research task. Each step should be a specific, actionable research action. Use 3-6 steps.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a research planning expert. Given a research task, create a clear numbered plan with specific, actionable steps. Each step should be one focused action.\n\nFormat your response as ONLY a numbered list, one step per line:\n1. <step description>\n2. <step description>\n...\n\nDo not include any other text, preamble, or explanation. Just the numbered steps."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000005",
+      "name": "Create Plan",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.5,
+          "numCtx": 4096
+        }
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000020",
+      "name": "Ollama Chat Model - Planner",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [900, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst planText = item.text || item.response || '';\n\n// Parse numbered steps from the plan\nconst stepRegex = /^\\d+\\.\\s*(.+)$/gm;\nconst steps = [];\nlet match;\nwhile ((match = stepRegex.exec(planText)) !== null) {\n  steps.push(match[1].trim());\n}\n\n// If regex didn't find steps, split by newlines\nif (steps.length === 0) {\n  const lines = planText.split('\\n').filter(l => l.trim().length > 0);\n  lines.forEach(line => {\n    const cleaned = line.replace(/^\\d+[.)\\-]\\s*/, '').trim();\n    if (cleaned.length > 0) steps.push(cleaned);\n  });\n}\n\n// Create individual items for each step\nreturn steps.map((step, index) => ({\n  json: {\n    ...item,\n    planText,\n    currentStep: step,\n    stepNumber: index + 1,\n    totalSteps: steps.length,\n    allSteps: steps,\n    stepResults: []\n  }\n}));"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000006",
+      "name": "Parse Plan into Steps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "=Research task context: {{ $json.researchTask }}\n\nYou are executing step {{ $json.stepNumber }} of {{ $json.totalSteps }} in the research plan.\n\nCurrent step: {{ $json.currentStep }}\n\nFull plan:\n{{ $json.planText }}\n\nExecute this step thoroughly using the available tools. Provide detailed findings.",
+        "options": {
+          "systemMessage": "You are a research execution agent. You are executing one step of a larger research plan. Use the available tools to complete the current step thoroughly:\n\n- Use research_topic to gather information about specific technologies or concepts\n- Use compare_items to create structured comparisons between technologies\n- Use write_summary to synthesize findings into clear summaries\n\nBe thorough and specific. Reference actual data, features, and capabilities."
+        }
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000007",
+      "name": "Execute Step",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1360, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000021",
+      "name": "Ollama Chat Model - Executor",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1260, 520]
+    },
+    {
+      "parameters": {
+        "name": "research_topic",
+        "description": "Researches a specific technology topic and returns detailed information including description, key features, strengths, weaknesses, and use cases. Input should be the topic name as a string (e.g., 'React', 'Vue', 'Angular').",
+        "jsCode": "// Research topic tool - provides detailed info about frameworks/technologies\nconst topic = ($input.first().json.query || $input.first().json.input || '').toLowerCase().trim();\n\nconst topics = {\n  'react': {\n    name: 'React',\n    type: 'UI Library',\n    creator: 'Meta (Facebook)',\n    firstRelease: '2013',\n    latestMajor: 'React 18 (2022)',\n    language: 'JavaScript/TypeScript',\n    architecture: 'Component-based with virtual DOM, one-way data flow',\n    keyFeatures: ['JSX syntax', 'Virtual DOM', 'Hooks API', 'Concurrent rendering', 'Server Components', 'Suspense', 'React Native for mobile'],\n    strengths: ['Massive ecosystem', 'Large talent pool', 'Flexible architecture', 'Strong community', 'Meta backing', 'React Native for cross-platform'],\n    weaknesses: ['Not a full framework (need routing, state management)', 'JSX learning curve', 'Frequent paradigm shifts (classes -> hooks)', 'Decision fatigue from too many choices'],\n    performance: 'Good with virtual DOM, excellent with concurrent features in React 18',\n    enterpriseAdoption: 'Very high - used by Meta, Netflix, Airbnb, Uber, Twitter',\n    bundleSize: '~42KB minified (react + react-dom)',\n    learningCurve: 'Moderate - easy basics, complex ecosystem'\n  },\n  'vue': {\n    name: 'Vue.js',\n    type: 'Progressive Framework',\n    creator: 'Evan You',\n    firstRelease: '2014',\n    latestMajor: 'Vue 3 (2020)',\n    language: 'JavaScript/TypeScript',\n    architecture: 'Component-based with reactive data binding, Composition API',\n    keyFeatures: ['Single-File Components', 'Composition API', 'Reactive system', 'Built-in transitions', 'Vuex/Pinia state management', 'Vue Router', 'Nuxt.js for SSR'],\n    strengths: ['Gentle learning curve', 'Excellent documentation', 'Single-file components', 'Built-in state management', 'Progressive adoption', 'Smaller bundle size'],\n    weaknesses: ['Smaller ecosystem than React', 'Fewer enterprise jobs', 'Single maintainer risk (mitigated by community)', 'Less React Native equivalent'],\n    performance: 'Excellent - proxy-based reactivity in Vue 3 is very efficient',\n    enterpriseAdoption: 'Growing - used by Alibaba, GitLab, Nintendo, BMW',\n    bundleSize: '~33KB minified',\n    learningCurve: 'Low - easiest to learn of the three'\n  },\n  'angular': {\n    name: 'Angular',\n    type: 'Full Framework',\n    creator: 'Google',\n    firstRelease: '2016 (Angular 2+)',\n    latestMajor: 'Angular 17 (2023)',\n    language: 'TypeScript (required)',\n    architecture: 'Component-based with dependency injection, RxJS observables, zones',\n    keyFeatures: ['TypeScript-first', 'Dependency injection', 'RxJS integration', 'Angular CLI', 'Built-in routing', 'Forms (reactive & template)', 'Angular Universal for SSR', 'Signals (v16+)'],\n    strengths: ['Full framework - everything included', 'Strong typing with TypeScript', 'Enterprise-grade architecture', 'Google backing', 'Consistent patterns', 'Built-in testing utilities'],\n    weaknesses: ['Steep learning curve', 'Verbose boilerplate', 'Larger bundle size', 'Complex dependency injection', 'RxJS complexity'],\n    performance: 'Good - improved significantly with Ivy renderer and Signals',\n    enterpriseAdoption: 'Very high in enterprise - used by Google, Microsoft, Samsung, Deutsche Bank',\n    bundleSize: '~143KB minified',\n    learningCurve: 'High - steepest learning curve, requires TypeScript + RxJS + DI knowledge'\n  },\n  'developer experience': {\n    topic: 'Developer Experience Comparison',\n    react: 'Flexible, many choices. Create React App or Vite for setup. Large community support.',\n    vue: 'Best DX of the three. Vue CLI or Vite. Excellent error messages. Intuitive API.',\n    angular: 'Opinionated but consistent. Angular CLI is powerful. Steeper initial learning curve but productive at scale.'\n  },\n  'enterprise dashboard': {\n    topic: 'Enterprise Dashboard Considerations',\n    keyFactors: ['Component library availability', 'State management', 'TypeScript support', 'Testing infrastructure', 'Long-term stability', 'Hiring availability'],\n    recommendation: 'For large enterprise dashboards, Angular and React are most commonly chosen. Angular offers more structure out of the box. React offers more flexibility. Vue is viable but has a smaller enterprise footprint.'\n  }\n};\n\nconst result = topics[topic];\nif (result) {\n  return [{ json: { result: JSON.stringify(result, null, 2), topic: topic, tool: 'research_topic' } }];\n} else {\n  // Try partial match\n  const partialMatch = Object.entries(topics).find(([key]) => topic.includes(key) || key.includes(topic));\n  if (partialMatch) {\n    return [{ json: { result: JSON.stringify(partialMatch[1], null, 2), topic: partialMatch[0], tool: 'research_topic' } }];\n  }\n  return [{ json: { result: 'Topic not found: ' + topic + '. Available: ' + Object.keys(topics).join(', '), topic: topic, tool: 'research_topic' } }];\n}"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000008",
+      "name": "Research Topic Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [1360, 520]
+    },
+    {
+      "parameters": {
+        "name": "compare_items",
+        "description": "Creates a structured comparison between two or more items/technologies. Input should be a JSON string with an 'items' array of item names and a 'criteria' array of comparison criteria. Example: {\"items\": [\"React\", \"Vue\"], \"criteria\": [\"performance\", \"learning curve\"]}",
+        "jsCode": "// Compare items tool - creates structured comparisons\nconst input = $input.first().json.query || $input.first().json.input || '';\n\nlet items, criteria;\ntry {\n  const parsed = JSON.parse(input);\n  items = parsed.items || [];\n  criteria = parsed.criteria || ['performance', 'ease of use', 'ecosystem'];\n} catch {\n  // If not JSON, try to extract items from text\n  items = input.split(/\\s+(?:vs|and|,)\\s+/i).map(s => s.trim());\n  criteria = ['performance', 'ease of use', 'ecosystem', 'community'];\n}\n\nconst data = {\n  'react': { performance: '8/10', easeOfUse: '7/10', ecosystem: '10/10', community: '10/10', typeScript: '9/10', enterpriseReady: '9/10', learningCurve: '6/10', bundleSize: '42KB', maintainability: '8/10' },\n  'vue': { performance: '9/10', easeOfUse: '9/10', ecosystem: '7/10', community: '7/10', typeScript: '8/10', enterpriseReady: '7/10', learningCurve: '9/10', bundleSize: '33KB', maintainability: '8/10' },\n  'angular': { performance: '7/10', easeOfUse: '5/10', ecosystem: '8/10', community: '8/10', typeScript: '10/10', enterpriseReady: '10/10', learningCurve: '4/10', bundleSize: '143KB', maintainability: '9/10' }\n};\n\nconst comparison = { items: [], criteria: criteria };\nitems.forEach(item => {\n  const key = item.toLowerCase().trim();\n  if (data[key]) {\n    comparison.items.push({ name: item, scores: data[key] });\n  }\n});\n\nif (comparison.items.length > 0) {\n  return [{ json: { result: JSON.stringify(comparison, null, 2), tool: 'compare_items' } }];\n} else {\n  return [{ json: { result: 'Could not find comparison data for: ' + items.join(', ') + '. Available: react, vue, angular', tool: 'compare_items' } }];\n}"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000009",
+      "name": "Compare Items Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [1460, 520]
+    },
+    {
+      "parameters": {
+        "name": "write_summary",
+        "description": "Writes a structured summary of research findings. Input should be a JSON string with 'topic' (the subject), 'findings' (key findings as a string or array), and 'format' (optional: 'brief' or 'detailed'). Returns a formatted summary.",
+        "jsCode": "// Write summary tool - formats research findings into a summary\nconst input = $input.first().json.query || $input.first().json.input || '';\n\nlet topic, findings, format;\ntry {\n  const parsed = JSON.parse(input);\n  topic = parsed.topic || 'Research Summary';\n  findings = parsed.findings || '';\n  format = parsed.format || 'detailed';\n} catch {\n  topic = 'Research Summary';\n  findings = input;\n  format = 'detailed';\n}\n\nconst findingsText = Array.isArray(findings) ? findings.join('\\n- ') : findings;\n\nlet summary = '';\nif (format === 'brief') {\n  summary = `## ${topic}\\n\\nKey findings:\\n- ${findingsText}\\n`;\n} else {\n  summary = `## ${topic}\\n\\n### Key Findings\\n- ${findingsText}\\n\\n### Analysis\\nBased on the research conducted, the findings above represent the current state of ${topic.toLowerCase()}. These insights should be considered alongside organizational context, team expertise, and project-specific requirements.\\n\\n### Next Steps\\nConsider conducting a proof-of-concept with the top candidates to validate these findings in your specific context.\\n`;\n}\n\nreturn [{ json: { result: summary, topic: topic, format: format, tool: 'write_summary' } }];"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000010",
+      "name": "Write Summary Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [1560, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst stepResult = item.text || item.output || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    stepResult,\n    stepCompleted: true\n  }\n}];"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000011",
+      "name": "Capture Step Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1620, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate all step results into a single output\nconst items = $input.all();\nconst firstItem = items[0].json;\n\nconst stepResults = items.map(item => ({\n  step: item.json.stepNumber,\n  description: item.json.currentStep,\n  result: item.json.stepResult\n}));\n\nconst allResults = stepResults.map(s => \n  `### Step ${s.step}: ${s.description}\\n${s.result}`\n).join('\\n\\n');\n\nreturn [{\n  json: {\n    traceId: firstItem.traceId,\n    traceEventId: firstItem.traceEventId,\n    researchTask: firstItem.researchTask,\n    planText: firstItem.planText,\n    totalSteps: firstItem.totalSteps,\n    stepResults,\n    allResults,\n    stepsCompleted: items.length\n  }\n}];"
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000012",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1840, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'create-plan', model: 'gemma3:4b', input: { researchTask: $json.researchTask }, output: $json.planText, metadata: { stage: 'planning', totalSteps: $json.totalSteps } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'execute-plan-steps', model: 'gemma3:4b', input: { plan: $json.planText, stepsExecuted: $json.stepsCompleted }, output: $json.allResults, metadata: { stage: 'execution', stepsCompleted: $json.stepsCompleted, tools: ['research_topic', 'compare_items', 'write_summary'] } } }] }) }}",
+        "options": {}
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000013",
+      "name": "Log Generations to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2060, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'plan-execution-completeness', value: $json.stepsCompleted / $json.totalSteps, comment: $json.stepsCompleted + ' of ' + $json.totalSteps + ' steps completed' } }, { type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'planning-agent-success', value: 1, comment: 'Planning agent created and executed research plan successfully' } }] }) }}",
+        "options": {}
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000014",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2280, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lab 07 - Planning Agent\n\n**Pattern:** Plan then execute step by step\n\n**Flow:**\n1. Research task input\n2. Planner LLM creates numbered research plan\n3. Code node parses plan into individual steps\n4. Loop: AI Agent executes each step with tools:\n   - **research_topic** - gathers tech info\n   - **compare_items** - structured comparisons\n   - **write_summary** - formats findings\n5. Aggregate all step results\n6. Log to Langfuse\n\n**Langfuse Integration:**\n- Trace created at start\n- Planning + execution logged as generations\n- Plan completeness + success scored",
+        "height": 400,
+        "width": 410,
+        "color": 1
+      },
+      "id": "71a2c3d4-0007-4000-8000-000000000015",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -100]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Generate IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Langfuse Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Langfuse Trace": {
+      "main": [
+        [
+          {
+            "node": "Create Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Planner": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Create Plan",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Plan": {
+      "main": [
+        [
+          {
+            "node": "Parse Plan into Steps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Plan into Steps": {
+      "main": [
+        [
+          {
+            "node": "Execute Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Executor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Execute Step",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Topic Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Execute Step",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Items Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Execute Step",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Summary Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Execute Step",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Step": {
+      "main": [
+        [
+          {
+            "node": "Capture Step Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Step Result": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Log Generations to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Generations to Langfuse": {
+      "main": [
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-07"
+    },
+    {
+      "name": "planning-agent"
+    }
+  ]
+}

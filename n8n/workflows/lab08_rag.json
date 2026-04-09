@@ -1,0 +1,258 @@
+{
+  "name": "Lab 08 - RAG (Retrieval-Augmented Generation)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"question\": \"What are the key differences between supervised and unsupervised learning, and how does reinforcement learning relate to both?\",\n  \"documents\": [\n    {\n      \"id\": \"DOC-001\",\n      \"title\": \"Supervised Learning Fundamentals\",\n      \"content\": \"Supervised learning is a machine learning paradigm where models are trained on labeled datasets. Each training example consists of an input-output pair, allowing the algorithm to learn a mapping function. Common algorithms include linear regression, decision trees, and neural networks. The model's performance is evaluated by comparing predictions against known labels.\"\n    },\n    {\n      \"id\": \"DOC-002\",\n      \"title\": \"Unsupervised Learning Techniques\",\n      \"content\": \"Unsupervised learning works with unlabeled data to discover hidden patterns and structures. Key techniques include clustering (K-means, DBSCAN), dimensionality reduction (PCA, t-SNE), and association rule mining. Unlike supervised learning, there are no predefined correct answers, making evaluation more subjective.\"\n    },\n    {\n      \"id\": \"DOC-003\",\n      \"title\": \"Reinforcement Learning Overview\",\n      \"content\": \"Reinforcement learning (RL) is a paradigm where an agent learns by interacting with an environment and receiving rewards or penalties. The agent aims to maximize cumulative reward through trial and error. RL combines elements of both supervised and unsupervised learning: it uses feedback signals like supervised learning but explores without explicit labels like unsupervised learning.\"\n    },\n    {\n      \"id\": \"DOC-004\",\n      \"title\": \"Deep Learning Architectures\",\n      \"content\": \"Deep learning uses multi-layered neural networks to learn hierarchical representations of data. Popular architectures include CNNs for image processing, RNNs and LSTMs for sequential data, and Transformers for natural language processing. Deep learning can be applied in supervised, unsupervised, and reinforcement learning contexts.\"\n    },\n    {\n      \"id\": \"DOC-005\",\n      \"title\": \"Transfer Learning Strategies\",\n      \"content\": \"Transfer learning leverages knowledge from pre-trained models to solve new but related tasks. This approach is especially useful when labeled data is scarce. Fine-tuning pre-trained models on domain-specific data can significantly reduce training time and improve performance compared to training from scratch.\"\n    },\n    {\n      \"id\": \"DOC-006\",\n      \"title\": \"Semi-Supervised Learning\",\n      \"content\": \"Semi-supervised learning bridges supervised and unsupervised approaches by using a small amount of labeled data combined with a large amount of unlabeled data. This paradigm is practical when labeling data is expensive. Techniques include self-training, co-training, and graph-based methods.\"\n    },\n    {\n      \"id\": \"DOC-007\",\n      \"title\": \"Model Evaluation Metrics\",\n      \"content\": \"Evaluating machine learning models requires appropriate metrics. For classification: accuracy, precision, recall, F1-score, and AUC-ROC. For regression: MSE, RMSE, MAE, and R-squared. For clustering: silhouette score and Davies-Bouldin index. Choosing the right metric depends on the problem type and business requirements.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab08-rag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000003",
+      "name": "Generate Trace ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab08-rag-bm25', sessionId: $json.sessionId, input: { question: $json.question }, metadata: { lab: 'lab08', pattern: 'rag-bm25-retrieval', n8n: true, documentCount: $json.documents.length } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000004",
+      "name": "Create Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "text": "={{ $json.question }}",
+        "options": {
+          "systemMessage": "You are a knowledge assistant with access to a document database. Search the document database to find relevant information, evaluate its relevance, and provide grounded answers. Always cite document IDs in your response using the format [DOC-ID]. Follow these steps:\n1. Search for documents relevant to the question using search_documents\n2. Evaluate the relevance of retrieved documents using evaluate_relevance\n3. Synthesize a comprehensive answer citing the most relevant documents"
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000005",
+      "name": "RAG Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.3,
+          "numCtx": 4096
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000006",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1100, 520]
+    },
+    {
+      "parameters": {
+        "name": "search_documents",
+        "description": "Search the document database using BM25 keyword search. Returns the top 3 most relevant documents with their IDs and content. Input should be a JSON string with a 'query' field containing the search terms.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || $input.all()[0].json.toString());\nconst query = (typeof input === 'string' ? input : input.query || '').toLowerCase();\nconst documents = $('Set Input').first().json.documents;\n\n// BM25-inspired scoring\nconst queryTerms = query.split(/\\s+/).filter(t => t.length > 2);\nconst k1 = 1.5;\nconst b = 0.75;\nconst avgDl = documents.reduce((s, d) => s + d.content.split(/\\s+/).length, 0) / documents.length;\n\nconst scored = documents.map(doc => {\n  const words = doc.content.toLowerCase().split(/\\s+/);\n  const dl = words.length;\n  let score = 0;\n  for (const term of queryTerms) {\n    const tf = words.filter(w => w.includes(term)).length;\n    const idf = Math.log((documents.length - documents.filter(d => d.content.toLowerCase().includes(term)).length + 0.5) / (documents.filter(d => d.content.toLowerCase().includes(term)).length + 0.5) + 1);\n    score += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / avgDl))));\n  }\n  return { id: doc.id, title: doc.title, content: doc.content, score: Math.round(score * 1000) / 1000 };\n});\n\nscored.sort((a, b) => b.score - a.score);\nconst topDocs = scored.slice(0, 3);\n\nreturn [{ json: { results: topDocs.map(d => `[${d.id}] (score: ${d.score}) ${d.title}: ${d.content}`).join('\\n\\n') } }];"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000007",
+      "name": "search_documents",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1200, 520]
+    },
+    {
+      "parameters": {
+        "name": "evaluate_relevance",
+        "description": "Evaluate the relevance of a retrieved document to the original question. Input should be a JSON string with 'document' (the document text) and 'question' (the original question) fields. Returns a relevance score between 0 and 1.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst doc = input.document || '';\nconst question = input.question || '';\n\n// Call Ollama for relevance evaluation\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: 'You are a relevance evaluator. Given a document and a question, rate the relevance of the document to the question on a scale of 0.0 to 1.0. Respond with ONLY a JSON object: {\"score\": <number>, \"reason\": \"<brief explanation>\"}' },\n      { role: 'user', content: `Question: ${question}\\n\\nDocument: ${doc}` }\n    ],\n    temperature: 0.1\n  })\n});\n\nconst result = await response.json();\nconst content = result.choices[0].message.content;\n\nreturn [{ json: { evaluation: content } }];"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000008",
+      "name": "evaluate_relevance",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1350, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst question = $('Set Input').first().json.question;\nconst agentOutput = $('RAG Agent').first().json.output || $('RAG Agent').first().json.text || JSON.stringify($('RAG Agent').first().json);\n\n// Count document citations\nconst citationPattern = /\\[DOC-\\d{3}\\]/g;\nconst citations = agentOutput.match(citationPattern) || [];\nconst uniqueCitations = [...new Set(citations)];\nconst relevanceScore = Math.min(uniqueCitations.length / 3, 1.0);\n\nreturn [{\n  json: {\n    traceId,\n    question,\n    agentOutput,\n    citations: uniqueCitations,\n    relevanceScore: Math.round(relevanceScore * 100) / 100\n  }\n}];"
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000009",
+      "name": "Process Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'rag-agent-generation', model: 'gemma3:4b', input: { question: $json.question }, output: { answer: $json.agentOutput, citations: $json.citations }, metadata: { lab: 'lab08', pattern: 'rag-bm25', citationCount: $json.citations.length } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000010",
+      "name": "Log to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'retrieval-relevance', value: $json.relevanceScore, comment: `Retrieved ${$json.citations.length} unique document citations: ${$json.citations.join(', ')}` } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000011",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 08 - RAG (Retrieval-Augmented Generation)\n\n**Pattern:** BM25 keyword search over an embedded document corpus, with LLM-based relevance evaluation.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a question and 7 documents about ML topics\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. RAG Agent uses BM25 search to find relevant docs, evaluates relevance, and generates a grounded answer with citations\n6. Process Results extracts citations and calculates a relevance score\n7. Log to Langfuse records the generation details\n8. Score Trace records the retrieval-relevance score\n\n**Tools:**\n- `search_documents` - BM25 keyword search returning top-3 documents\n- `evaluate_relevance` - LLM-based relevance scoring (0-1)",
+        "width": 480,
+        "height": 380
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-100000000012",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -120]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Set Input", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate Trace ID": {
+      "main": [
+        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Trace": {
+      "main": [
+        [{ "node": "RAG Agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "RAG Agent": {
+      "main": [
+        [{ "node": "Process Results", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "RAG Agent", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "search_documents": {
+      "ai_tool": [
+        [{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "evaluate_relevance": {
+      "ai_tool": [
+        [{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "Process Results": {
+      "main": [
+        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log to Langfuse": {
+      "main": [
+        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-04-08T00:00:00.000Z",
+  "versionId": "lab08-rag-v1"
+}

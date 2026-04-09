@@ -1,0 +1,275 @@
+{
+  "name": "Lab 12 - A2A Communication (Agent-to-Agent)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"task\": \"We are building a new real-time data processing API that handles financial transactions. Please analyze it from security, performance, and architecture perspectives. The API receives JSON payloads averaging 2KB at a rate of 10,000 requests per second, stores results in PostgreSQL, and uses Redis for caching. It runs on Kubernetes with 3 replicas.\",\n  \"specialists\": {\n    \"security\": {\n      \"name\": \"Security Analyst\",\n      \"expertise\": \"Application security, authentication, encryption, OWASP, threat modeling, data protection, compliance\",\n      \"system_prompt\": \"You are a senior security analyst. Analyze the given system for security vulnerabilities, authentication requirements, data protection needs, and compliance considerations. Provide specific, actionable recommendations. Be thorough but concise.\"\n    },\n    \"performance\": {\n      \"name\": \"Performance Engineer\",\n      \"expertise\": \"Load testing, optimization, caching strategies, database tuning, latency analysis, throughput optimization\",\n      \"system_prompt\": \"You are a senior performance engineer. Analyze the given system for performance bottlenecks, optimization opportunities, caching effectiveness, and scalability concerns. Provide specific metrics and recommendations. Be thorough but concise.\"\n    },\n    \"architecture\": {\n      \"name\": \"Solutions Architect\",\n      \"expertise\": \"System design, microservices, event-driven architecture, cloud patterns, reliability, maintainability\",\n      \"system_prompt\": \"You are a senior solutions architect. Analyze the given system architecture for design patterns, scalability, maintainability, and reliability. Suggest architectural improvements and best practices. Be thorough but concise.\"\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab12-a2a-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000003",
+      "name": "Generate Trace ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab12-a2a-communication', sessionId: $json.sessionId, input: { task: $json.task }, metadata: { lab: 'lab12', pattern: 'a2a-communication', n8n: true, specialistCount: Object.keys($json.specialists).length } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000004",
+      "name": "Create Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "text": "={{ $json.task }}",
+        "options": {
+          "systemMessage": "You are a Coordinator Agent responsible for routing complex tasks to specialist agents. Follow this process:\n\n1. First, use discover_agents to see which specialist agents are available\n2. Analyze the task and determine which specialists should handle which aspects\n3. Use route_to_specialist to send each relevant subtask to the appropriate specialist (security, performance, or architecture)\n4. After receiving all specialist responses, use synthesize_results to combine them into a unified analysis\n5. Present the final synthesized analysis to the user\n\nAlways consult ALL relevant specialists for a comprehensive analysis. Do not try to answer domain-specific questions yourself."
+        }
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000005",
+      "name": "Coordinator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.5,
+          "numCtx": 4096
+        }
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000006",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1100, 540]
+    },
+    {
+      "parameters": {
+        "name": "discover_agents",
+        "description": "Discover available specialist agents and their expertise areas. No input required. Returns a list of available specialists with their names and capabilities.",
+        "jsCode": "const specialists = $('Set Input').first().json.specialists;\n\nlet result = '=== Available Specialist Agents ===\\n\\n';\nfor (const [key, spec] of Object.entries(specialists)) {\n  result += `Agent ID: ${key}\\nName: ${spec.name}\\nExpertise: ${spec.expertise}\\n\\n`;\n}\nresult += 'Use route_to_specialist with the agent ID (security, performance, or architecture) and a specific subtask to consult a specialist.';\n\nreturn [{ json: { result } }];"
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000007",
+      "name": "discover_agents",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1200, 540]
+    },
+    {
+      "parameters": {
+        "name": "route_to_specialist",
+        "description": "Route a subtask to a specialist agent. Input should be a JSON string with 'specialist' (one of: security, performance, architecture) and 'subtask' (the specific question or analysis to perform) fields. Returns the specialist's analysis.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst specialistId = (typeof input === 'string' ? input : input.specialist || '').toLowerCase();\nconst subtask = input.subtask || input.task || '';\n\nconst specialists = $('Set Input').first().json.specialists;\nconst specialist = specialists[specialistId];\n\nif (!specialist) {\n  return [{ json: { result: `Unknown specialist '${specialistId}'. Available: ${Object.keys(specialists).join(', ')}` } }];\n}\n\nconst mainTask = $('Set Input').first().json.task;\n\n// Call Ollama to simulate the specialist agent\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: specialist.system_prompt },\n      { role: 'user', content: `Context: ${mainTask}\\n\\nSpecific task: ${subtask}` }\n    ],\n    temperature: 0.4,\n    max_tokens: 1024\n  })\n});\n\nconst result = await response.json();\nconst analysis = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== ${specialist.name} Analysis ===\\n\\n${analysis}` } }];"
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000008",
+      "name": "route_to_specialist",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1350, 540]
+    },
+    {
+      "parameters": {
+        "name": "synthesize_results",
+        "description": "Synthesize and combine multiple specialist analysis results into a unified recommendation. Input should be a JSON string with 'analyses' field containing an array of specialist analyses or a single string with all analyses combined.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst analyses = typeof input === 'string' ? input : (input.analyses || input.text || JSON.stringify(input));\n\n// Call Ollama to synthesize\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: 'You are a synthesis specialist. Combine multiple specialist analyses into a unified, actionable report. Identify common themes, conflicts between recommendations, and priority actions. Structure your output with: Executive Summary, Key Findings, Priority Actions, and Risk Matrix.' },\n      { role: 'user', content: `Synthesize these specialist analyses into a unified report:\\n\\n${analyses}` }\n    ],\n    temperature: 0.3,\n    max_tokens: 1024\n  })\n});\n\nconst result = await response.json();\nconst synthesis = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== Synthesized Analysis ===\\n\\n${synthesis}` } }];"
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000009",
+      "name": "synthesize_results",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1500, 540]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst task = $('Set Input').first().json.task;\nconst agentOutput = $('Coordinator Agent').first().json.output || $('Coordinator Agent').first().json.text || JSON.stringify($('Coordinator Agent').first().json);\n\n// Detect routing patterns\nconst specialistMentions = {\n  security: /security|vulnerab|auth|encrypt|owasp|threat/i.test(agentOutput),\n  performance: /performance|latency|throughput|optimi|cach|bottleneck/i.test(agentOutput),\n  architecture: /architecture|design|pattern|microservice|scalab|reliab/i.test(agentOutput)\n};\n\nconst agentsConsulted = Object.entries(specialistMentions).filter(([k, v]) => v).map(([k]) => k);\nconst routingAccuracy = Math.round((agentsConsulted.length / 3) * 100) / 100;\n\nreturn [{\n  json: {\n    traceId,\n    task,\n    agentOutput,\n    agentsConsulted,\n    agentCount: agentsConsulted.length,\n    routingAccuracy\n  }\n}];"
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000010",
+      "name": "Process Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'coordinator-agent-generation', model: 'gemma3:4b', input: { task: $json.task }, output: { analysis: $json.agentOutput, agentsConsulted: $json.agentsConsulted }, metadata: { lab: 'lab12', pattern: 'a2a-communication', agentCount: $json.agentCount } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000011",
+      "name": "Log to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'routing-accuracy', value: $json.routingAccuracy, comment: `Consulted ${$json.agentCount} of 3 specialists: ${$json.agentsConsulted.join(', ')}` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'agent-count', value: $json.agentCount, comment: `${$json.agentCount} specialist agents were consulted` } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000012",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 12 - A2A Communication (Agent-to-Agent)\n\n**Pattern:** Coordinator agent discovers and routes subtasks to specialist agents (security, performance, architecture), then synthesizes their responses.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a complex multi-domain system analysis task with specialist definitions\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. Coordinator Agent discovers available specialists, routes subtasks, and synthesizes results\n6. Process Results detects which specialists were consulted and calculates routing accuracy\n7. Log to Langfuse records the generation details\n8. Score Trace records routing-accuracy and agent-count scores\n\n**Tools:**\n- `discover_agents` - Lists available specialist agents and their expertise\n- `route_to_specialist` - Sends subtask to a named specialist (calls Ollama internally)\n- `synthesize_results` - Combines specialist outputs into unified report (calls Ollama internally)\n\n**Specialist Agents:**\n- Security Analyst - Vulnerabilities, auth, encryption, compliance\n- Performance Engineer - Optimization, caching, latency, throughput\n- Solutions Architect - Design patterns, scalability, reliability",
+        "width": 540,
+        "height": 500
+      },
+      "id": "e5f6a7b8-c9d0-1234-efab-500000000013",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -220]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Set Input", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate Trace ID": {
+      "main": [
+        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Trace": {
+      "main": [
+        [{ "node": "Coordinator Agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Coordinator Agent": {
+      "main": [
+        [{ "node": "Process Results", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "Coordinator Agent", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "discover_agents": {
+      "ai_tool": [
+        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "route_to_specialist": {
+      "ai_tool": [
+        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "synthesize_results": {
+      "ai_tool": [
+        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "Process Results": {
+      "main": [
+        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log to Langfuse": {
+      "main": [
+        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-04-08T00:00:00.000Z",
+  "versionId": "lab12-a2a-communication-v1"
+}

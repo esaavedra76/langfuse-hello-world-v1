@@ -189,7 +189,14 @@
       "Bash(find labs/lab*/ -name \"mcp_server*\")",
       "Bash(find labs/lab*/ -name \"*.py\" ! -path \"*__pycache__*\")",
       "Bash(find labs/lab*/ -name \"*ocr*.py\" ! -path \"*__pycache__*\")",
-      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")"
+      "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")",
+      "WebFetch(domain:docs.n8n.io)",
+      "WebFetch(domain:community.n8n.io)",
+      "WebFetch(domain:dev.to)",
+      "WebFetch(domain:latenode.com)",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:deepwiki.com)",
+      "WebFetch(domain:n8n.io)"
     ]
   }
 }

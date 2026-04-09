@@ -1,0 +1,576 @@
+{
+  "name": "Lab 03 - Parallelization",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c1a2c3d4-0003-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-review",
+              "name": "review",
+              "value": "I've been using the Sony WH-1000XM5 headphones for about three months now. The noise cancellation is absolutely incredible - probably the best I've experienced. The sound quality is rich and detailed, especially for jazz and classical music. Battery life easily lasts 30+ hours. However, the headband design puts too much pressure on the top of my head during long sessions (3+ hours). The carrying case is bulky compared to the XM4's folding design. The multipoint connection works flawlessly between my laptop and phone. The app is intuitive but the EQ presets could be better. At $350, it's premium pricing but justified for the ANC quality. I wish they had kept the folding mechanism from the previous generation.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000003",
+      "name": "Generate IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-03-parallelization', sessionId: 'n8n-session', userId: 'n8n-user', input: { review: $json.review }, metadata: { source: 'n8n', lab: '03', pattern: 'parallelization' } } }] }) }}",
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000004",
+      "name": "Create Langfuse Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.review }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a sentiment analysis expert. Analyze the sentiment of this product review. Provide:\n1. Overall sentiment (positive/negative/mixed)\n2. Sentiment score (0.0 to 1.0, where 1.0 is most positive)\n3. Key positive phrases\n4. Key negative phrases\n5. Emotional tone (enthusiastic, neutral, frustrated, etc.)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000005",
+      "name": "Analyze Sentiment",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [920, 80]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.5,
+          "numCtx": 4096
+        }
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000020",
+      "name": "Ollama Chat Model - Sentiment",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [940, -120]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.review }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a product feature analyst. Extract and categorize all product features mentioned in this review. For each feature provide:\n1. Feature name\n2. Category (audio, comfort, battery, connectivity, design, software, value)\n3. Rating (positive/negative/neutral)\n4. Specific detail mentioned\n\nFormat as a structured list."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000006",
+      "name": "Extract Features",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.5,
+          "numCtx": 4096
+        }
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000021",
+      "name": "Ollama Chat Model - Features",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [940, 520]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.review }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a product improvement strategist. Based on this product review, generate actionable recommendations for the product team. Provide:\n1. Top 3 improvements to prioritize\n2. Features to maintain/highlight in marketing\n3. Competitive positioning suggestions\n4. Customer retention risk assessment (low/medium/high)\n\nBe specific and reference details from the review."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000007",
+      "name": "Generate Recommendations",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [920, 540]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000022",
+      "name": "Ollama Chat Model - Recommendations",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [940, 760]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    sentimentAnalysis: item.text || item.response || ''\n  }\n}];"
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000030",
+      "name": "Capture Sentiment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 80]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    featureAnalysis: item.text || item.response || ''\n  }\n}];"
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000031",
+      "name": "Capture Features",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    recommendations: item.text || item.response || ''\n  }\n}];"
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000032",
+      "name": "Capture Recommendations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 540]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "traceId",
+              "field2": "traceId"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000008",
+      "name": "Merge All Analyses",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1440, 180]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "traceId",
+              "field2": "traceId"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000033",
+      "name": "Merge With Recommendations",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1660, 360]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Product Review:\n{{ $json.review }}\n\nSentiment Analysis:\n{{ $json.sentimentAnalysis }}\n\nFeature Analysis:\n{{ $json.featureAnalysis }}\n\nRecommendations:\n{{ $json.recommendations }}\n\nCreate a comprehensive executive summary combining all analyses.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a business analyst. Synthesize the parallel analyses (sentiment, features, recommendations) into a concise executive summary. Include: overall assessment, key findings, and top 3 action items. Keep it under 200 words."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000009",
+      "name": "Aggregate Summary",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1880, 360]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000023",
+      "name": "Ollama Chat Model - Aggregator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1900, 580]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst executiveSummary = item.text || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    executiveSummary\n  }\n}];"
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000034",
+      "name": "Capture Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2100, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'analyze-sentiment', model: 'gemma3:4b', input: { review: $json.review }, output: $json.sentimentAnalysis, metadata: { branch: 'sentiment', parallel: true } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'extract-features', model: 'gemma3:4b', input: { review: $json.review }, output: $json.featureAnalysis, metadata: { branch: 'features', parallel: true } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'generate-recommendations', model: 'gemma3:4b', input: { review: $json.review }, output: $json.recommendations, metadata: { branch: 'recommendations', parallel: true } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'aggregate-summary', model: 'gemma3:4b', input: { sentimentAnalysis: $json.sentimentAnalysis, featureAnalysis: $json.featureAnalysis, recommendations: $json.recommendations }, output: $json.executiveSummary, metadata: { stage: 'aggregation' } } }] }) }}",
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000010",
+      "name": "Log Generations to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2320, 360],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'parallel-completeness', value: 1, comment: 'All 3 parallel branches + aggregation completed' } }] }) }}",
+        "options": {}
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000011",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2540, 360],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lab 03 - Parallelization\n\n**Pattern:** Fan-out parallel analysis, fan-in aggregation\n\n**Flow:**\n1. Product review input\n2. Three parallel analysis branches:\n   - Sentiment Analysis\n   - Feature Extraction\n   - Recommendations\n3. Merge all results\n4. Aggregation LLM creates executive summary\n\n**Langfuse Integration:**\n- Trace created at start\n- Each parallel branch logged as a generation\n- Aggregation logged as final generation\n- Completeness scored",
+        "height": 370,
+        "width": 400,
+        "color": 6
+      },
+      "id": "c1a2c3d4-0003-4000-8000-000000000012",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Generate IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Langfuse Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Langfuse Trace": {
+      "main": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Features",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Sentiment": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Features": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Features",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Recommendations": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Recommendations",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Capture Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Features": {
+      "main": [
+        [
+          {
+            "node": "Capture Features",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Recommendations": {
+      "main": [
+        [
+          {
+            "node": "Capture Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Merge All Analyses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Features": {
+      "main": [
+        [
+          {
+            "node": "Merge All Analyses",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge All Analyses": {
+      "main": [
+        [
+          {
+            "node": "Merge With Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Recommendations": {
+      "main": [
+        [
+          {
+            "node": "Merge With Recommendations",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge With Recommendations": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Aggregator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Aggregate Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Summary": {
+      "main": [
+        [
+          {
+            "node": "Capture Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Summary": {
+      "main": [
+        [
+          {
+            "node": "Log Generations to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Generations to Langfuse": {
+      "main": [
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-03"
+    },
+    {
+      "name": "parallelization"
+    }
+  ]
+}

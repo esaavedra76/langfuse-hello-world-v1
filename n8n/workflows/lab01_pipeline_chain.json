@@ -1,0 +1,441 @@
+{
+  "name": "Lab 01 - Pipeline Chain",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-feedback",
+              "name": "feedback",
+              "value": "I ordered a laptop from your store last week. The delivery was fast and the packaging was excellent. However, the battery life is much shorter than advertised - I get only 4 hours instead of the promised 10. Also, the customer support chat kept disconnecting when I tried to report the issue. The laptop screen quality is amazing though, and the keyboard feels premium.",
+              "type": "string"
+            },
+            {
+              "id": "input-trace-id",
+              "name": "traceId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "input-trace-event-id",
+              "name": "traceEventId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\nconst spanIdExtract = crypto.randomUUID();\nconst spanIdClassify = crypto.randomUUID();\nconst spanIdSummarize = crypto.randomUUID();\nconst genIdExtract = crypto.randomUUID();\nconst genIdClassify = crypto.randomUUID();\nconst genIdSummarize = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId,\n    spanIdExtract,\n    spanIdClassify,\n    spanIdSummarize,\n    genIdExtract,\n    genIdClassify,\n    genIdSummarize\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "name": "Generate IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-01-pipeline-chain', sessionId: 'n8n-session', userId: 'n8n-user', input: { feedback: $json.feedback }, metadata: { source: 'n8n', lab: '01', pattern: 'pipeline-chain' } } }] }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "name": "Create Langfuse Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.feedback }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You extract key issues from customer feedback. List each issue as a bullet point. Be concise."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000005",
+      "name": "Extract Issues",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000010",
+      "name": "Ollama Chat Model - Extract",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [900, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    extractedIssues: item.text || item.response || ''\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000006",
+      "name": "Capture Extract Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Original feedback:\n{{ $json.feedback }}\n\nExtracted issues:\n{{ $json.extractedIssues }}\n\nClassify this feedback now.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You classify feedback. Given extracted issues, output exactly:\nSentiment: positive|negative|neutral\nUrgency: high|medium|low\nReason: one line explanation"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000007",
+      "name": "Classify Feedback",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1320, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000011",
+      "name": "Ollama Chat Model - Classify",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1340, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    classification: item.text || item.response || ''\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000008",
+      "name": "Capture Classify Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Original feedback:\n{{ $json.feedback }}\n\nExtracted issues:\n{{ $json.extractedIssues }}\n\nClassification:\n{{ $json.classification }}\n\nWrite the action summary now.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You write action summaries. Given the original feedback, extracted issues, and classification, write a 2-3 sentence action summary with specific recommendations."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000009",
+      "name": "Summarize Actions",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1760, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000012",
+      "name": "Ollama Chat Model - Summarize",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1780, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst actionSummary = item.text || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    actionSummary\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000013",
+      "name": "Capture Summary Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1980, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'extract-issues', model: 'gemma3:4b', input: { feedback: $json.feedback }, output: $json.extractedIssues, metadata: { stage: 1, node: 'Extract Issues' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'classify-feedback', model: 'gemma3:4b', input: { feedback: $json.feedback, extractedIssues: $json.extractedIssues }, output: $json.classification, metadata: { stage: 2, node: 'Classify Feedback' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'summarize-actions', model: 'gemma3:4b', input: { feedback: $json.feedback, extractedIssues: $json.extractedIssues, classification: $json.classification }, output: $json.actionSummary, metadata: { stage: 3, node: 'Summarize Actions' } } }] }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000014",
+      "name": "Log Generations to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'pipeline-completeness', value: 1, comment: 'All 3 pipeline stages completed successfully' } }] }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000015",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2420, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lab 01 - Pipeline Chain\n\n**Pattern:** Sequential 3-stage pipeline\n\n**Flow:**\n1. Customer feedback input\n2. Extract key issues from feedback\n3. Classify sentiment and urgency\n4. Summarize recommended actions\n\n**Langfuse Integration:**\n- Trace created at start with input\n- Each stage logged as a generation\n- Completeness score at end",
+        "height": 310,
+        "width": 380,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000016",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Generate IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Langfuse Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Langfuse Trace": {
+      "main": [
+        [
+          {
+            "node": "Extract Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Extract": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Issues",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Issues": {
+      "main": [
+        [
+          {
+            "node": "Capture Extract Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Extract Output": {
+      "main": [
+        [
+          {
+            "node": "Classify Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Classify": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Feedback",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Feedback": {
+      "main": [
+        [
+          {
+            "node": "Capture Classify Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Classify Output": {
+      "main": [
+        [
+          {
+            "node": "Summarize Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Summarize": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize Actions",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Actions": {
+      "main": [
+        [
+          {
+            "node": "Capture Summary Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Summary Output": {
+      "main": [
+        [
+          {
+            "node": "Log Generations to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Generations to Langfuse": {
+      "main": [
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-01"
+    },
+    {
+      "name": "pipeline"
+    }
+  ]
+}

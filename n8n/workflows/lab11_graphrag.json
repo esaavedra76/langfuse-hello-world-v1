@@ -1,0 +1,258 @@
+{
+  "name": "Lab 11 - GraphRAG (Knowledge Graph Retrieval)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"question\": \"How does TensorFlow relate to Google's AI research, and what other frameworks compete with it in the deep learning ecosystem?\",\n  \"knowledge_graph\": {\n    \"entities\": [\n      { \"id\": \"E001\", \"name\": \"TensorFlow\", \"type\": \"framework\", \"description\": \"Open-source machine learning framework developed by Google Brain team. Supports both eager and graph execution modes. Version 2.x simplified the API significantly.\" },\n      { \"id\": \"E002\", \"name\": \"PyTorch\", \"type\": \"framework\", \"description\": \"Open-source machine learning framework developed by Meta AI (formerly Facebook AI Research). Known for dynamic computation graphs and pythonic API. Dominant in research community.\" },\n      { \"id\": \"E003\", \"name\": \"Google Brain\", \"type\": \"organization\", \"description\": \"Deep learning AI research team at Google. Created TensorFlow and contributed to Transformer architecture. Merged with DeepMind in 2023 to form Google DeepMind.\" },\n      { \"id\": \"E004\", \"name\": \"Meta AI\", \"type\": \"organization\", \"description\": \"AI research division of Meta (formerly Facebook). Developed PyTorch, LLaMA models, and FAISS vector search. Major contributor to open-source AI.\" },\n      { \"id\": \"E005\", \"name\": \"JAX\", \"type\": \"framework\", \"description\": \"High-performance numerical computing library by Google. Provides composable transformations of NumPy programs: differentiation, vectorization, JIT compilation, parallelization.\" },\n      { \"id\": \"E006\", \"name\": \"Keras\", \"type\": \"framework\", \"description\": \"High-level neural network API. Originally standalone, became the official high-level API of TensorFlow 2.x. Keras 3 supports multiple backends including TensorFlow, JAX, and PyTorch.\" },\n      { \"id\": \"E007\", \"name\": \"Transformer\", \"type\": \"architecture\", \"description\": \"Neural network architecture based on self-attention. Introduced in 'Attention Is All You Need' paper. Foundation for BERT, GPT, and modern LLMs.\" },\n      { \"id\": \"E008\", \"name\": \"ONNX\", \"type\": \"standard\", \"description\": \"Open Neural Network Exchange. Interoperability format allowing models to be transferred between frameworks. Supported by Microsoft, Meta, and others.\" },\n      { \"id\": \"E009\", \"name\": \"DeepMind\", \"type\": \"organization\", \"description\": \"AI research laboratory acquired by Google in 2014. Known for AlphaGo, AlphaFold, and Gemini. Merged with Google Brain in 2023.\" },\n      { \"id\": \"E010\", \"name\": \"NVIDIA\", \"type\": \"organization\", \"description\": \"GPU manufacturer and AI compute provider. Develops CUDA, cuDNN, and TensorRT. Hardware and software ecosystem powers most deep learning training.\" }\n    ],\n    \"edges\": [\n      { \"source\": \"E001\", \"target\": \"E003\", \"relation\": \"developed_by\", \"weight\": 1.0 },\n      { \"source\": \"E002\", \"target\": \"E004\", \"relation\": \"developed_by\", \"weight\": 1.0 },\n      { \"source\": \"E005\", \"target\": \"E003\", \"relation\": \"developed_by\", \"weight\": 0.9 },\n      { \"source\": \"E006\", \"target\": \"E001\", \"relation\": \"integrated_with\", \"weight\": 0.95 },\n      { \"source\": \"E006\", \"target\": \"E005\", \"relation\": \"supports_backend\", \"weight\": 0.7 },\n      { \"source\": \"E006\", \"target\": \"E002\", \"relation\": \"supports_backend\", \"weight\": 0.7 },\n      { \"source\": \"E001\", \"target\": \"E002\", \"relation\": \"competes_with\", \"weight\": 0.9 },\n      { \"source\": \"E001\", \"target\": \"E005\", \"relation\": \"competes_with\", \"weight\": 0.7 },\n      { \"source\": \"E007\", \"target\": \"E003\", \"relation\": \"invented_by\", \"weight\": 1.0 },\n      { \"source\": \"E001\", \"target\": \"E007\", \"relation\": \"implements\", \"weight\": 0.8 },\n      { \"source\": \"E002\", \"target\": \"E007\", \"relation\": \"implements\", \"weight\": 0.8 },\n      { \"source\": \"E008\", \"target\": \"E001\", \"relation\": \"supports\", \"weight\": 0.6 },\n      { \"source\": \"E008\", \"target\": \"E002\", \"relation\": \"supports\", \"weight\": 0.6 },\n      { \"source\": \"E003\", \"target\": \"E009\", \"relation\": \"merged_with\", \"weight\": 1.0 },\n      { \"source\": \"E010\", \"target\": \"E001\", \"relation\": \"accelerates\", \"weight\": 0.85 },\n      { \"source\": \"E010\", \"target\": \"E002\", \"relation\": \"accelerates\", \"weight\": 0.85 }\n    ],\n    \"communities\": [\n      { \"id\": \"C1\", \"name\": \"Google AI Ecosystem\", \"members\": [\"E001\", \"E003\", \"E005\", \"E006\", \"E007\", \"E009\"], \"summary\": \"Google's AI ecosystem centered around TensorFlow and JAX frameworks, developed by Google Brain (now Google DeepMind). Includes Keras as a high-level API and the Transformer architecture.\" },\n      { \"id\": \"C2\", \"name\": \"Meta AI Ecosystem\", \"members\": [\"E002\", \"E004\"], \"summary\": \"Meta's AI ecosystem centered around PyTorch framework, developed by Meta AI. Dominant in research community with dynamic computation graphs.\" },\n      { \"id\": \"C3\", \"name\": \"AI Infrastructure\", \"members\": [\"E008\", \"E010\"], \"summary\": \"Cross-framework infrastructure including ONNX interoperability standard and NVIDIA GPU acceleration that supports all major deep learning frameworks.\" }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab11-graphrag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000003",
+      "name": "Generate Trace ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab11-graphrag', sessionId: $json.sessionId, input: { question: $json.question }, metadata: { lab: 'lab11', pattern: 'graphrag-knowledge-graph', n8n: true, entityCount: $json.knowledge_graph.entities.length, edgeCount: $json.knowledge_graph.edges.length, communityCount: $json.knowledge_graph.communities.length } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000004",
+      "name": "Create Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "text": "={{ $json.question }}",
+        "options": {
+          "systemMessage": "You are a graph-aware research assistant with access to a knowledge graph containing entities, relationships, and community structures about AI/ML frameworks and organizations. Query the knowledge graph to find entities, relationships, and community patterns. Use graph traversal for multi-hop reasoning. Follow these steps:\n1. Use query_knowledge_graph to find entities directly related to the question\n2. Use query_knowledge_graph again to explore connected entities (2-hop traversal)\n3. Use list_graph_communities to understand the broader ecosystem structure\n4. Synthesize findings into a comprehensive answer that leverages graph structure\n\nAlways reference entity IDs (e.g., [E001]) and relationship types in your answer."
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000005",
+      "name": "GraphRAG Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.3,
+          "numCtx": 4096
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000006",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1100, 540]
+    },
+    {
+      "parameters": {
+        "name": "query_knowledge_graph",
+        "description": "Query the knowledge graph to look up entities and traverse relationships. Input should be a JSON string with 'entity_name' (name to search for) and optionally 'hops' (1 or 2, default 1) for graph traversal depth. Returns matching entities and their relationships.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst entityName = (typeof input === 'string' ? input : input.entity_name || '').toLowerCase();\nconst hops = parseInt(input.hops) || 1;\n\nconst kg = $('Set Input').first().json.knowledge_graph;\nconst entities = kg.entities;\nconst edges = kg.edges;\n\n// Find matching entities\nconst matches = entities.filter(e => \n  e.name.toLowerCase().includes(entityName) || \n  e.description.toLowerCase().includes(entityName) ||\n  e.type.toLowerCase().includes(entityName)\n);\n\nif (matches.length === 0) {\n  return [{ json: { result: `No entities found matching '${entityName}'. Available entities: ${entities.map(e => e.name).join(', ')}` } }];\n}\n\n// Get direct relationships (1-hop)\nconst matchIds = new Set(matches.map(e => e.id));\nconst directEdges = edges.filter(e => matchIds.has(e.source) || matchIds.has(e.target));\n\n// Get connected entity IDs\nconst connectedIds = new Set();\ndirectEdges.forEach(e => { connectedIds.add(e.source); connectedIds.add(e.target); });\n\nlet result = '=== Matched Entities ===\\n';\nmatches.forEach(e => {\n  result += `[${e.id}] ${e.name} (${e.type}): ${e.description}\\n`;\n});\n\nresult += '\\n=== Direct Relationships (1-hop) ===\\n';\ndirectEdges.forEach(e => {\n  const src = entities.find(ent => ent.id === e.source);\n  const tgt = entities.find(ent => ent.id === e.target);\n  result += `${src.name} --[${e.relation}]--> ${tgt.name} (weight: ${e.weight})\\n`;\n});\n\n// 2-hop traversal if requested\nif (hops >= 2) {\n  const hop2Edges = edges.filter(e => \n    (connectedIds.has(e.source) || connectedIds.has(e.target)) &&\n    !directEdges.includes(e)\n  );\n  \n  if (hop2Edges.length > 0) {\n    result += '\\n=== Extended Relationships (2-hop) ===\\n';\n    hop2Edges.forEach(e => {\n      const src = entities.find(ent => ent.id === e.source);\n      const tgt = entities.find(ent => ent.id === e.target);\n      result += `${src.name} --[${e.relation}]--> ${tgt.name} (weight: ${e.weight})\\n`;\n    });\n  }\n}\n\nreturn [{ json: { result } }];"
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000007",
+      "name": "query_knowledge_graph",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1200, 540]
+    },
+    {
+      "parameters": {
+        "name": "list_graph_communities",
+        "description": "List all communities in the knowledge graph with their member entities and summaries. No input required. Returns community structures showing how entities cluster together.",
+        "jsCode": "const kg = $('Set Input').first().json.knowledge_graph;\nconst communities = kg.communities;\nconst entities = kg.entities;\n\nlet result = '=== Knowledge Graph Communities ===\\n\\n';\ncommunities.forEach(c => {\n  const members = c.members.map(id => {\n    const entity = entities.find(e => e.id === id);\n    return entity ? `  - [${entity.id}] ${entity.name} (${entity.type})` : `  - ${id} (unknown)`;\n  });\n  result += `Community: ${c.name} [${c.id}]\\nSummary: ${c.summary}\\nMembers:\\n${members.join('\\n')}\\n\\n`;\n});\n\nreturn [{ json: { result } }];"
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000008",
+      "name": "list_graph_communities",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1350, 540]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst question = $('Set Input').first().json.question;\nconst kg = $('Set Input').first().json.knowledge_graph;\nconst agentOutput = $('GraphRAG Agent').first().json.output || $('GraphRAG Agent').first().json.text || JSON.stringify($('GraphRAG Agent').first().json);\n\n// Calculate entity coverage\nconst entityPattern = /\\[E\\d{3}\\]/g;\nconst mentionedEntities = agentOutput.match(entityPattern) || [];\nconst uniqueEntities = [...new Set(mentionedEntities)];\nconst totalEntities = kg.entities.length;\nconst entityCoverage = Math.round((uniqueEntities.length / totalEntities) * 100) / 100;\n\nreturn [{\n  json: {\n    traceId,\n    question,\n    agentOutput,\n    entitiesMentioned: uniqueEntities,\n    entityCoverage,\n    totalEntities\n  }\n}];"
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000009",
+      "name": "Process Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'graphrag-generation', model: 'gemma3:4b', input: { question: $json.question }, output: { answer: $json.agentOutput, entitiesMentioned: $json.entitiesMentioned }, metadata: { lab: 'lab11', pattern: 'graphrag', entityCoverage: $json.entityCoverage } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000010",
+      "name": "Log to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'entity-coverage', value: $json.entityCoverage, comment: `Covered ${$json.entitiesMentioned.length} of ${$json.totalEntities} entities: ${$json.entitiesMentioned.join(', ')}` } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000011",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 11 - GraphRAG (Knowledge Graph Retrieval)\n\n**Pattern:** Knowledge graph-based retrieval with entity lookup, relationship traversal (up to 2 hops), and community analysis.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a question and a knowledge graph (10 entities, 16 edges, 3 communities) about AI/ML frameworks\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. GraphRAG Agent queries the knowledge graph for entities, traverses relationships, and analyzes community structures\n6. Process Results calculates entity coverage score\n7. Log to Langfuse records the generation details\n8. Score Trace records the entity-coverage score\n\n**Tools:**\n- `query_knowledge_graph` - Entity lookup + graph traversal (1 or 2 hops)\n- `list_graph_communities` - Community structure summaries\n\n**Knowledge Graph:**\n- 10 entities (frameworks, organizations, standards)\n- 16 relationship edges (developed_by, competes_with, etc.)\n- 3 communities (Google AI, Meta AI, Infrastructure)",
+        "width": 520,
+        "height": 460
+      },
+      "id": "d4e5f6a7-b8c9-0123-defa-400000000012",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -180]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Set Input", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate Trace ID": {
+      "main": [
+        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Trace": {
+      "main": [
+        [{ "node": "GraphRAG Agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "GraphRAG Agent": {
+      "main": [
+        [{ "node": "Process Results", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "GraphRAG Agent", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "query_knowledge_graph": {
+      "ai_tool": [
+        [{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "list_graph_communities": {
+      "ai_tool": [
+        [{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "Process Results": {
+      "main": [
+        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log to Langfuse": {
+      "main": [
+        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-04-08T00:00:00.000Z",
+  "versionId": "lab11-graphrag-v1"
+}

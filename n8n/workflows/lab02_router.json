@@ -1,0 +1,618 @@
+{
+  "name": "Lab 02 - Router",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b1a2c3d4-0002-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-query",
+              "name": "query",
+              "value": "My internet connection keeps dropping every few minutes. I've already tried restarting my router and modem, but the issue persists. I'm using the 500Mbps plan and my contract says I should get consistent speeds. Can someone help troubleshoot this?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000003",
+      "name": "Generate IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-02-router', sessionId: 'n8n-session', userId: 'n8n-user', input: { query: $json.query }, metadata: { source: 'n8n', lab: '02', pattern: 'router' } } }] }) }}",
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000004",
+      "name": "Create Langfuse Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a support ticket router. Classify the query into exactly one category: technical, billing, or general. Reply with ONLY the category name, nothing else."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000005",
+      "name": "Classify Query",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.3,
+          "numCtx": 4096
+        }
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000020",
+      "name": "Ollama Chat Model - Classifier",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [900, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst classification = (item.text || item.response || '').toLowerCase().trim();\n\nreturn [{\n  json: {\n    ...item,\n    classification\n  }\n}];"
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000006",
+      "name": "Capture Classification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "rules": [
+            {
+              "outputKey": "technical",
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.classification }}",
+                    "rightValue": "technical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "billing",
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.classification }}",
+                    "rightValue": "billing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "general",
+              "conditions": {
+                "options": { "caseSensitive": false },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.classification }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000007",
+      "name": "Route by Category",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1320, 300]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer query: {{ $json.query }}\n\nClassification: {{ $json.classification }}\n\nProvide technical support for this issue.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a technical support specialist. Diagnose the technical issue and provide step-by-step troubleshooting instructions. Be specific and actionable. If you need more information from the customer, list your questions."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000008",
+      "name": "Technical Handler",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1600, 100]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000021",
+      "name": "Ollama Chat Model - Technical",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1620, 320]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer query: {{ $json.query }}\n\nClassification: {{ $json.classification }}\n\nHandle this billing inquiry.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a billing support specialist. Address the billing concern clearly. Explain any charges, refund policies, or payment options. Be empathetic and solution-oriented."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000009",
+      "name": "Billing Handler",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1600, 400]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000022",
+      "name": "Ollama Chat Model - Billing",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1620, 620]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer query: {{ $json.query }}\n\nClassification: {{ $json.classification }}\n\nProvide a helpful general response.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a friendly general support agent. Provide a helpful and informative response to the customer's query. If the issue seems to require specialized help, suggest the appropriate department."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000010",
+      "name": "General Handler",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1600, 700]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000023",
+      "name": "Ollama Chat Model - General",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1620, 920]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'general';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000011",
+      "name": "Capture Handler Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1880, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'billing';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000024",
+      "name": "Capture Billing Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1880, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'general';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000025",
+      "name": "Capture General Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1880, 700]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "multiplex",
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000012",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [2100, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'classify-query', model: 'gemma3:4b', input: { query: $json.query }, output: $json.classification, metadata: { node: 'Classify Query' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'handle-' + ($json.routedTo || 'general'), model: 'gemma3:4b', input: { query: $json.query, classification: $json.classification }, output: $json.handlerResponse, metadata: { node: ($json.routedTo || 'general') + ' handler', routedTo: $json.routedTo } } }] }) }}",
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000013",
+      "name": "Log Generations to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2320, 400],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'routing-accuracy', value: 1, comment: 'Query routed to: ' + ($json.routedTo || 'unknown') } }] }) }}",
+        "options": {}
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000014",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2540, 400],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lab 02 - Router\n\n**Pattern:** Classify then route to specialist\n\n**Flow:**\n1. Support query input\n2. Classify into: technical / billing / general\n3. Switch node routes to appropriate handler\n4. Specialist LLM generates domain-specific response\n\n**Langfuse Integration:**\n- Trace created at start\n- Classification + handler response logged as generations\n- Routing accuracy scored",
+        "height": 330,
+        "width": 390,
+        "color": 5
+      },
+      "id": "b1a2c3d4-0002-4000-8000-000000000015",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Generate IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Langfuse Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Langfuse Trace": {
+      "main": [
+        [
+          {
+            "node": "Classify Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Classifier": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Query",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Query": {
+      "main": [
+        [
+          {
+            "node": "Capture Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Classification": {
+      "main": [
+        [
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Category": {
+      "main": [
+        [
+          {
+            "node": "Technical Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Billing Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Technical": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Technical Handler",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - Billing": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Billing Handler",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model - General": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "General Handler",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Technical Handler": {
+      "main": [
+        [
+          {
+            "node": "Capture Handler Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Billing Handler": {
+      "main": [
+        [
+          {
+            "node": "Capture Billing Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "General Handler": {
+      "main": [
+        [
+          {
+            "node": "Capture General Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Handler Output": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Billing Output": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture General Output": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Results": {
+      "main": [
+        [
+          {
+            "node": "Log Generations to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Generations to Langfuse": {
+      "main": [
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-02"
+    },
+    {
+      "name": "router"
+    }
+  ]
+}

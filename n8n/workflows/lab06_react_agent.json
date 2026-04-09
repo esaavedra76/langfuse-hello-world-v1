@@ -1,0 +1,317 @@
+{
+  "name": "Lab 06 - ReAct Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "f1a2c3d4-0006-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-claim",
+              "name": "claim",
+              "value": "The Python programming language was created by Guido van Rossum and first released in 1991. It is the most popular programming language as of 2024 according to the TIOBE index, and it was originally designed as a successor to the ABC programming language. Python 3.0 was released in December 2008 with breaking changes from Python 2, and Python 2 reached end-of-life on January 1, 2020.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000003",
+      "name": "Generate IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-06-react-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { claim: $json.claim }, metadata: { source: 'n8n', lab: '06', pattern: 'react-agent' } } }] }) }}",
+        "options": {}
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000004",
+      "name": "Create Langfuse Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "=Verify the following claim by searching for facts and cross-referencing evidence. Break down the claim into individual assertions and verify each one.\n\nClaim: {{ $json.claim }}",
+        "options": {
+          "systemMessage": "You are a fact-checking agent that uses the ReAct (Reasoning + Acting) pattern. For each claim:\n\n1. THINK: Break down the claim into individual verifiable assertions\n2. ACT: Use the search_facts tool to find relevant facts for each assertion\n3. OBSERVE: Review the search results\n4. ACT: Use the verify_claim tool to cross-reference the evidence\n5. THINK: Assess the overall accuracy\n\nAlways search for facts before making judgments. Use verify_claim to cross-reference after gathering evidence. Be thorough and check each individual assertion in the claim.\n\nProvide a final verdict with:\n- Overall: VERIFIED / PARTIALLY VERIFIED / UNVERIFIED\n- Individual assertion verdicts\n- Confidence level (high/medium/low)\n- Any corrections needed"
+        }
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000005",
+      "name": "Fact Check Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.3,
+          "numCtx": 4096
+        }
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000020",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [820, 520]
+    },
+    {
+      "parameters": {
+        "name": "search_facts",
+        "description": "Searches a fact database for information about a specific topic or claim. Use this to find factual evidence before verifying claims. Input should be a search query string describing what facts you need.",
+        "jsCode": "// Fact search tool - simulates a fact database search\nconst query = ($input.first().json.query || $input.first().json.input || '').toLowerCase();\n\nconst factDatabase = {\n  'python creator': {\n    fact: 'Python was created by Guido van Rossum.',\n    source: 'Python Software Foundation',\n    confidence: 'high',\n    details: 'Guido van Rossum began working on Python in the late 1980s at Centrum Wiskunde & Informatica (CWI) in the Netherlands.'\n  },\n  'python release': {\n    fact: 'Python was first released on February 20, 1991 (version 0.9.0).',\n    source: 'Python Release History',\n    confidence: 'high',\n    details: 'Python 0.9.0 was posted to alt.sources in February 1991. Python 1.0 was released in January 1994.'\n  },\n  'python popularity': {\n    fact: 'Python has been #1 on the TIOBE index since October 2021, holding that position through 2024.',\n    source: 'TIOBE Index',\n    confidence: 'high',\n    details: 'Python overtook C to become #1 on TIOBE in October 2021 and has maintained its position.'\n  },\n  'python abc': {\n    fact: 'Python was designed as a successor to the ABC programming language.',\n    source: 'Python FAQ, Guido van Rossum interviews',\n    confidence: 'high',\n    details: 'Guido van Rossum has stated that Python was conceived in the late 1980s as a successor to the ABC language, which he had worked on at CWI.'\n  },\n  'python 3': {\n    fact: 'Python 3.0 was released on December 3, 2008.',\n    source: 'Python Release History (python.org)',\n    confidence: 'high',\n    details: 'Python 3.0 (also called Python 3000) was released on December 3, 2008. It was a major revision not fully backward-compatible with Python 2.'\n  },\n  'python 2 eol': {\n    fact: 'Python 2 reached end-of-life on January 1, 2020.',\n    source: 'PEP 373, Python.org',\n    confidence: 'high',\n    details: 'Python 2.7.18, the last release of Python 2, was released on April 20, 2020. Official support ended January 1, 2020 as announced in PEP 373.'\n  },\n  'guido van rossum': {\n    fact: 'Guido van Rossum is a Dutch programmer, creator of Python.',\n    source: 'Multiple sources',\n    confidence: 'high',\n    details: 'Born January 31, 1956 in Haarlem, Netherlands. He was Python\\'s BDFL until July 2018. Has worked at Google, Dropbox, and Microsoft.'\n  }\n};\n\n// Search for matching facts\nconst results = [];\nfor (const [key, value] of Object.entries(factDatabase)) {\n  if (query.includes(key) || key.split(' ').some(word => query.includes(word))) {\n    results.push({ key, ...value });\n  }\n}\n\nif (results.length > 0) {\n  return [{ json: { results: JSON.stringify(results, null, 2), query: query, matchCount: results.length, tool: 'search_facts' } }];\n} else {\n  return [{ json: { results: 'No exact matches found for: ' + query + '. Try more specific terms like: python creator, python release, python popularity, python abc, python 3, python 2 eol', query: query, matchCount: 0, tool: 'search_facts' } }];\n}"
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000006",
+      "name": "Search Facts Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [940, 520]
+    },
+    {
+      "parameters": {
+        "name": "verify_claim",
+        "description": "Cross-references a specific claim against gathered evidence to determine if the claim is accurate. Input should be a JSON string with 'claim' (the assertion to verify) and 'evidence' (the facts gathered from search_facts).",
+        "jsCode": "// Verify claim tool - cross-references claims against evidence\nconst input = $input.first().json.query || $input.first().json.input || '';\n\nlet claim, evidence;\ntry {\n  const parsed = JSON.parse(input);\n  claim = parsed.claim || '';\n  evidence = parsed.evidence || '';\n} catch {\n  claim = input;\n  evidence = '';\n}\n\nconst claimLower = claim.toLowerCase();\n\n// Verification logic\nlet verdict = 'UNVERIFIED';\nlet confidence = 'low';\nlet explanation = '';\n\n// Check specific claims\nif (claimLower.includes('guido van rossum') && claimLower.includes('creat')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Guido van Rossum is confirmed as the creator of Python. He began development at CWI in the late 1980s.';\n} else if (claimLower.includes('1991') && claimLower.includes('release')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python 0.9.0 was first released in February 1991, confirming the 1991 release date.';\n} else if (claimLower.includes('most popular') && claimLower.includes('tiobe')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python has been #1 on the TIOBE index since October 2021, including through 2024.';\n} else if (claimLower.includes('abc') && claimLower.includes('successor')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python was indeed designed as a successor to the ABC language, as confirmed by Guido van Rossum himself.';\n} else if (claimLower.includes('3.0') && claimLower.includes('2008')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python 3.0 was released on December 3, 2008, with breaking changes from Python 2.';\n} else if (claimLower.includes('end-of-life') || claimLower.includes('eol') || (claimLower.includes('2020') && claimLower.includes('python 2'))) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python 2 reached end-of-life on January 1, 2020 (PEP 373).';\n} else if (evidence) {\n  verdict = 'PARTIALLY VERIFIED';\n  confidence = 'medium';\n  explanation = 'Some evidence found but unable to fully cross-reference this specific claim. Evidence: ' + evidence;\n} else {\n  verdict = 'UNVERIFIED';\n  confidence = 'low';\n  explanation = 'Insufficient evidence to verify this claim. More specific fact searches needed.';\n}\n\nreturn [{ json: {\n  verdict,\n  confidence,\n  explanation,\n  claimChecked: claim,\n  tool: 'verify_claim'\n} }];"
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000007",
+      "name": "Verify Claim Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [1060, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agentOutput = item.text || item.output || item.response || '';\n\n// Try to extract verification results\nconst hasVerified = agentOutput.toLowerCase().includes('verified');\nconst hasPartial = agentOutput.toLowerCase().includes('partially');\nconst hasUnverified = agentOutput.toLowerCase().includes('unverified');\n\nlet verificationScore = 0.5;\nif (hasVerified && !hasPartial && !hasUnverified) verificationScore = 1.0;\nelse if (hasPartial) verificationScore = 0.7;\nelse if (hasUnverified) verificationScore = 0.3;\n\nreturn [{\n  json: {\n    ...item,\n    agentOutput,\n    verificationScore\n  }\n}];"
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000008",
+      "name": "Capture Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'react-fact-check-agent', model: 'gemma3:4b', input: { claim: $json.claim }, output: $json.agentOutput, metadata: { tools: ['search_facts', 'verify_claim'], agentType: 'react-agent', pattern: 'reason-act-observe' } } }] }) }}",
+        "options": {}
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000009",
+      "name": "Log Generations to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'verification-accuracy', value: $json.verificationScore, comment: 'Fact verification score based on ReAct agent analysis' } }, { type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'react-completeness', value: 1, comment: 'ReAct agent completed fact-checking cycle' } }] }) }}",
+        "options": {}
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000010",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1640, 300],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "langfuse-basic-auth",
+          "name": "Langfuse Basic Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Lab 06 - ReAct Agent\n\n**Pattern:** Reasoning + Acting loop for fact verification\n\n**Flow:**\n1. Claim to verify as input\n2. AI Agent (Tools Agent acting as ReAct) with tools:\n   - **search_facts** - searches a fact database\n   - **verify_claim** - cross-references evidence\n3. Agent follows Think -> Act -> Observe cycle\n4. Produces verdict: VERIFIED / PARTIALLY / UNVERIFIED\n\n**Langfuse Integration:**\n- Trace created at start\n- ReAct agent cycle logged as generation\n- Verification accuracy + completeness scored",
+        "height": 370,
+        "width": 400,
+        "color": 2
+      },
+      "id": "f1a2c3d4-0006-4000-8000-000000000011",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [
+          {
+            "node": "Generate IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate IDs": {
+      "main": [
+        [
+          {
+            "node": "Create Langfuse Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Langfuse Trace": {
+      "main": [
+        [
+          {
+            "node": "Fact Check Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Fact Check Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Facts Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Fact Check Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Claim Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Fact Check Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fact Check Agent": {
+      "main": [
+        [
+          {
+            "node": "Capture Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Agent Output": {
+      "main": [
+        [
+          {
+            "node": "Log Generations to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Generations to Langfuse": {
+      "main": [
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-06"
+    },
+    {
+      "name": "react-agent"
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "name": "Lab 09 - Tool Calling MCP (Multi-Tool Agent)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"query\": \"I need help with several things: 1) Calculate 15% tip on a $84.50 dinner bill, 2) What is the current date?, 3) Convert 5 miles to kilometers, 4) Analyze the following text for word count and keywords: 'Machine learning enables computers to learn from data without being explicitly programmed. Deep learning, a subset of machine learning, uses neural networks with many layers.', 5) Format the results as a markdown table.\"\n}",
+        "options": {}
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab09-mcp-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId, toolsUsed: [] } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000003",
+      "name": "Generate Trace ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab09-tool-calling-mcp', sessionId: $json.sessionId, input: { query: $json.query }, metadata: { lab: 'lab09', pattern: 'multi-tool-agent', n8n: true, toolCount: 8 } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000004",
+      "name": "Create Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "You are a versatile assistant with access to many tools. Analyze the user's query, break it into parts, and use the appropriate tool for each part. Available tools: calculate, lookup_knowledge, analyze_text, convert_units, get_current_date, format_data, generate_summary, reverse_text. Always use the most appropriate tool for each sub-task rather than trying to answer from your own knowledge."
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000005",
+      "name": "Multi-Tool Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1200, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "baseUrl": "http://ollama:11434",
+        "options": {
+          "temperature": 0.7,
+          "numCtx": 4096
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000006",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1050, 540]
+    },
+    {
+      "parameters": {
+        "name": "calculate",
+        "description": "Calculate a mathematical expression. Input should be a JSON string with an 'expression' field containing a valid math expression (e.g., '84.50 * 0.15').",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst expression = typeof input === 'string' ? input : input.expression || '';\ntry {\n  const sanitized = expression.replace(/[^0-9+\\-*/().%\\s]/g, '');\n  const result = Function('\"use strict\"; return (' + sanitized + ')')();\n  return [{ json: { result: `${expression} = ${Math.round(result * 100) / 100}` } }];\n} catch (e) {\n  return [{ json: { result: `Error evaluating '${expression}': ${e.message}` } }];\n}"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000007",
+      "name": "calculate",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1150, 540]
+    },
+    {
+      "parameters": {
+        "name": "lookup_knowledge",
+        "description": "Look up knowledge about a technology topic. Input should be a JSON string with a 'topic' field. Returns factual information from the knowledge base.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst topic = (typeof input === 'string' ? input : input.topic || '').toLowerCase();\n\nconst kb = {\n  'machine learning': 'Machine Learning (ML) is a subset of AI that enables systems to learn patterns from data. Key types: supervised, unsupervised, reinforcement learning. Popular frameworks: TensorFlow, PyTorch, scikit-learn.',\n  'deep learning': 'Deep Learning uses multi-layered neural networks. Key architectures: CNNs (images), RNNs/LSTMs (sequences), Transformers (NLP). Requires large datasets and GPU compute.',\n  'natural language processing': 'NLP enables machines to understand human language. Key tasks: tokenization, NER, sentiment analysis, machine translation. Modern approaches use Transformer models like BERT, GPT.',\n  'kubernetes': 'Kubernetes (K8s) is a container orchestration platform. Key concepts: pods, services, deployments, namespaces. Manages scaling, networking, and storage for containerized apps.',\n  'docker': 'Docker is a containerization platform. Key concepts: images, containers, Dockerfiles, volumes. Enables consistent deployment across environments.',\n  'python': 'Python is a high-level programming language. Popular for ML/AI, web dev, scripting. Key libraries: NumPy, pandas, Flask, Django. Known for readability and extensive ecosystem.'\n};\n\nconst match = Object.keys(kb).find(k => topic.includes(k) || k.includes(topic));\nconst result = match ? kb[match] : `No knowledge base entry found for '${topic}'. Available topics: ${Object.keys(kb).join(', ')}`;\n\nreturn [{ json: { result } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000008",
+      "name": "lookup_knowledge",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1250, 540]
+    },
+    {
+      "parameters": {
+        "name": "analyze_text",
+        "description": "Analyze text for various metrics. Input should be a JSON string with 'text' and 'metric' fields. Supported metrics: 'word_count', 'char_count', 'sentence_count', 'keywords'. Returns the analysis result.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst text = typeof input === 'string' ? input : input.text || '';\nconst metric = (input.metric || 'word_count').toLowerCase();\n\nconst words = text.split(/\\s+/).filter(w => w.length > 0);\nconst sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);\nconst chars = text.length;\n\n// Extract keywords (words > 4 chars, excluding stop words)\nconst stopWords = new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','need','must','to','of','in','for','on','with','at','by','from','as','into','about','between','through','after','before','during','without','that','this','these','those','which','what','where','when','who','how','and','but','or','not','no']);\nconst keywords = [...new Set(words.map(w => w.toLowerCase().replace(/[^a-z]/g, '')).filter(w => w.length > 4 && !stopWords.has(w)))].slice(0, 10);\n\nlet result;\nswitch(metric) {\n  case 'word_count': result = `Word count: ${words.length}`; break;\n  case 'char_count': result = `Character count: ${chars}`; break;\n  case 'sentence_count': result = `Sentence count: ${sentences.length}`; break;\n  case 'keywords': result = `Keywords: ${keywords.join(', ')}`; break;\n  default: result = `Word count: ${words.length}, Char count: ${chars}, Sentence count: ${sentences.length}, Keywords: ${keywords.join(', ')}`;\n}\n\nreturn [{ json: { result } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000009",
+      "name": "analyze_text",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1350, 540]
+    },
+    {
+      "parameters": {
+        "name": "convert_units",
+        "description": "Convert between units. Input should be a JSON string with 'value' (number), 'from_unit', and 'to_unit' fields. Supports: miles/km, kg/lbs, celsius/fahrenheit, usd/eur, meters/feet, liters/gallons.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst value = parseFloat(input.value) || 0;\nconst from = (input.from_unit || '').toLowerCase();\nconst to = (input.to_unit || '').toLowerCase();\n\nconst conversions = {\n  'miles_km': 1.60934, 'km_miles': 0.621371,\n  'kg_lbs': 2.20462, 'lbs_kg': 0.453592,\n  'celsius_fahrenheit': (v) => v * 9/5 + 32,\n  'fahrenheit_celsius': (v) => (v - 32) * 5/9,\n  'usd_eur': 0.92, 'eur_usd': 1.087,\n  'meters_feet': 3.28084, 'feet_meters': 0.3048,\n  'liters_gallons': 0.264172, 'gallons_liters': 3.78541\n};\n\nconst key = `${from}_${to}`;\nconst conv = conversions[key];\nlet result;\nif (typeof conv === 'function') {\n  result = Math.round(conv(value) * 1000) / 1000;\n} else if (conv) {\n  result = Math.round(value * conv * 1000) / 1000;\n} else {\n  return [{ json: { result: `Unsupported conversion: ${from} to ${to}. Supported: miles/km, kg/lbs, celsius/fahrenheit, usd/eur, meters/feet, liters/gallons` } }];\n}\n\nreturn [{ json: { result: `${value} ${from} = ${result} ${to}` } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000010",
+      "name": "convert_units",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1450, 540]
+    },
+    {
+      "parameters": {
+        "name": "get_current_date",
+        "description": "Get the current date and time. No input required. Returns the current date, time, day of week, and timezone.",
+        "jsCode": "const now = new Date();\nconst options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' };\nreturn [{ json: { result: `Current date/time: ${now.toLocaleDateString('en-US', options)} (ISO: ${now.toISOString()})` } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000011",
+      "name": "get_current_date",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1150, 700]
+    },
+    {
+      "parameters": {
+        "name": "format_data",
+        "description": "Format data into a specified format. Input should be a JSON string with 'data' (array of objects or object) and 'format' ('json', 'csv', 'markdown') fields.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst data = input.data;\nconst format = (input.format || 'json').toLowerCase();\n\nlet result;\ntry {\n  const arr = Array.isArray(data) ? data : [data];\n  switch(format) {\n    case 'csv': {\n      const headers = Object.keys(arr[0]);\n      const rows = arr.map(obj => headers.map(h => obj[h]).join(','));\n      result = [headers.join(','), ...rows].join('\\n');\n      break;\n    }\n    case 'markdown': {\n      const headers = Object.keys(arr[0]);\n      const headerRow = '| ' + headers.join(' | ') + ' |';\n      const separator = '| ' + headers.map(() => '---').join(' | ') + ' |';\n      const dataRows = arr.map(obj => '| ' + headers.map(h => obj[h]).join(' | ') + ' |');\n      result = [headerRow, separator, ...dataRows].join('\\n');\n      break;\n    }\n    default:\n      result = JSON.stringify(data, null, 2);\n  }\n} catch(e) {\n  result = `Error formatting data: ${e.message}`;\n}\n\nreturn [{ json: { result } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000012",
+      "name": "format_data",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1250, 700]
+    },
+    {
+      "parameters": {
+        "name": "generate_summary",
+        "description": "Generate a summary by extracting the first N sentences from the text. Input should be a JSON string with 'text' and 'max_sentences' (number, default 3) fields.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst text = typeof input === 'string' ? input : input.text || '';\nconst maxSentences = parseInt(input.max_sentences) || 3;\n\nconst sentences = text.match(/[^.!?]+[.!?]+/g) || [text];\nconst summary = sentences.slice(0, maxSentences).join(' ').trim();\n\nreturn [{ json: { result: `Summary (${Math.min(maxSentences, sentences.length)} of ${sentences.length} sentences): ${summary}` } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000013",
+      "name": "generate_summary",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1350, 700]
+    },
+    {
+      "parameters": {
+        "name": "reverse_text",
+        "description": "Reverse a string of text. Input should be a JSON string with a 'text' field containing the text to reverse.",
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst text = typeof input === 'string' ? input : input.text || '';\nconst reversed = text.split('').reverse().join('');\nreturn [{ json: { result: `Original: \"${text}\" → Reversed: \"${reversed}\"` } }];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000014",
+      "name": "reverse_text",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1,
+      "position": [1450, 700]
+    },
+    {
+      "parameters": {
+        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst query = $('Set Input').first().json.query;\nconst agentOutput = $('Multi-Tool Agent').first().json.output || $('Multi-Tool Agent').first().json.text || JSON.stringify($('Multi-Tool Agent').first().json);\n\n// Detect which tools were likely used based on output content\nconst toolNames = ['calculate', 'lookup_knowledge', 'analyze_text', 'convert_units', 'get_current_date', 'format_data', 'generate_summary', 'reverse_text'];\nconst toolsUsed = toolNames.filter(t => {\n  const patterns = {\n    'calculate': /\\d+\\.\\d+\\s*[=×÷+\\-*/]/i,\n    'lookup_knowledge': /knowledge|definition|concept/i,\n    'analyze_text': /word count|keywords|character/i,\n    'convert_units': /miles|km|kilometer|convert/i,\n    'get_current_date': /date|time|today/i,\n    'format_data': /\\|.*\\|.*\\|/,\n    'generate_summary': /summary/i,\n    'reverse_text': /reverse/i\n  };\n  return patterns[t] && patterns[t].test(agentOutput);\n});\n\nconst toolCount = Math.max(toolsUsed.length, 1);\nconst toolSelectionScore = Math.min(toolCount / 5, 1.0);\n\nreturn [{\n  json: {\n    traceId,\n    query,\n    agentOutput,\n    toolsUsed,\n    toolCount,\n    toolSelectionScore: Math.round(toolSelectionScore * 100) / 100\n  }\n}];"
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000015",
+      "name": "Process Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'multi-tool-agent-generation', model: 'gemma3:4b', input: { query: $json.query }, output: { answer: $json.agentOutput, toolsUsed: $json.toolsUsed }, metadata: { lab: 'lab09', pattern: 'tool-calling-mcp', toolCount: $json.toolCount } } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000016",
+      "name": "Log to Langfuse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1800, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://langfuse-web:3000/api/public/ingestion",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'tool-count', value: $json.toolCount, comment: `Tools used: ${$json.toolsUsed.join(', ')}` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'tool-selection', value: $json.toolSelectionScore, comment: `Tool selection quality: ${$json.toolCount} tools used for multi-part query` } }] }) }}",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000017",
+      "name": "Score Trace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2100, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 09 - Tool Calling MCP (Multi-Tool Agent)\n\n**Pattern:** Versatile agent with 8 specialized tools for different task types.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a multi-part query requiring different tools\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. Multi-Tool Agent analyzes the query and routes sub-tasks to appropriate tools\n6. Process Results detects which tools were used and calculates scores\n7. Log to Langfuse records the generation details\n8. Score Trace records tool-count and tool-selection scores\n\n**Tools (8):**\n- `calculate` - Math expression evaluation\n- `lookup_knowledge` - Tech knowledge base lookup\n- `analyze_text` - Text metrics (words, chars, sentences, keywords)\n- `convert_units` - Unit conversions (distance, weight, temp, currency)\n- `get_current_date` - Current date and time\n- `format_data` - Data formatting (JSON, CSV, markdown)\n- `generate_summary` - Extractive summarization\n- `reverse_text` - String reversal",
+        "width": 520,
+        "height": 460
+      },
+      "id": "b2c3d4e5-f6a7-8901-bcde-200000000018",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -180]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Set Input", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Input": {
+      "main": [
+        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+      ]
+    },
+    "Generate Trace ID": {
+      "main": [
+        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+      ]
+    },
+    "Create Trace": {
+      "main": [
+        [{ "node": "Multi-Tool Agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Multi-Tool Agent": {
+      "main": [
+        [{ "node": "Process Results", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "calculate": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "lookup_knowledge": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "analyze_text": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "convert_units": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "get_current_date": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "format_data": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "generate_summary": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "reverse_text": {
+      "ai_tool": [
+        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+      ]
+    },
+    "Process Results": {
+      "main": [
+        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+      ]
+    },
+    "Log to Langfuse": {
+      "main": [
+        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-04-08T00:00:00.000Z",
+  "versionId": "lab09-tool-calling-mcp-v1"
+}
