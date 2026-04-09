@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 480" font-family="Inter, system-ui, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 18px; font-weight: 700; fill: #1a1a2e; }
+      .subtitle { font-size: 12px; fill: #64748b; }
+      .box { rx: 8; ry: 8; stroke-width: 2; }
+      .box-label { font-size: 13px; font-weight: 600; }
+      .box-desc { font-size: 10px; opacity: 0.8; }
+      .trace-box { rx: 10; ry: 10; stroke-width: 2; stroke-dasharray: 6,3; }
+      .arrow { stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .dashed { stroke-dasharray: 6,3; }
+      .note { font-size: 10px; fill: #64748b; font-style: italic; }
+      .tag { rx: 4; ry: 4; }
+      .tag-text { font-size: 9px; font-weight: 600; }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrowblue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#0ea5e9"/>
+    </marker>
+    <marker id="arroworange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="460" y="32" text-anchor="middle" class="title">A2A Server: Independent Langfuse Tracing</text>
+  <text x="460" y="50" text-anchor="middle" class="subtitle">Lab scripts and the A2A server report separate traces to the same Langfuse project</text>
+
+  <!-- Lab Process (left side) -->
+  <rect x="30" y="75" width="380" height="330" class="trace-box" stroke="#6366f1" fill="#eef2ff"/>
+  <text x="50" y="98" font-size="13" font-weight="600" fill="#4338ca">Lab Script (e.g. Lab 12)</text>
+  <rect x="50" y="107" width="56" height="18" class="tag" fill="#6366f1"/>
+  <text x="78" y="119" text-anchor="middle" class="tag-text" fill="#fff">lab-12</text>
+
+  <!-- Lab trace tree -->
+  <rect x="50" y="140" width="340" height="40" class="box" fill="#0ea5e9" stroke="#0284c7"/>
+  <text x="220" y="157" text-anchor="middle" class="box-label" fill="#fff">a2a-coordinator</text>
+  <text x="220" y="170" text-anchor="middle" class="box-desc" fill="#fff">as_type="agent"</text>
+
+  <rect x="65" y="195" width="145" height="34" class="box" fill="#6366f1" stroke="#4f46e5"/>
+  <text x="138" y="216" text-anchor="middle" class="box-label" fill="#fff" font-size="11">discover-agents</text>
+
+  <rect x="225" y="195" width="145" height="34" class="box" fill="#6366f1" stroke="#4f46e5"/>
+  <text x="298" y="216" text-anchor="middle" class="box-label" fill="#fff" font-size="11">route-tasks</text>
+
+  <rect x="65" y="245" width="145" height="34" class="box" fill="#6366f1" stroke="#4f46e5"/>
+  <text x="138" y="266" text-anchor="middle" class="box-label" fill="#fff" font-size="11">execute-tasks</text>
+
+  <rect x="225" y="245" width="145" height="34" class="box" fill="#6366f1" stroke="#4f46e5"/>
+  <text x="298" y="266" text-anchor="middle" class="box-label" fill="#fff" font-size="11">synthesize</text>
+
+  <rect x="80" y="295" width="115" height="28" class="box" fill="#8b5cf6" stroke="#7c3aed"/>
+  <text x="138" y="313" text-anchor="middle" class="box-label" fill="#fff" font-size="10">generation (LLM)</text>
+
+  <rect x="240" y="295" width="115" height="28" class="box" fill="#8b5cf6" stroke="#7c3aed"/>
+  <text x="298" y="313" text-anchor="middle" class="box-label" fill="#fff" font-size="10">generation (LLM)</text>
+
+  <!-- HTTP call arrow -->
+  <line x1="138" y1="279" x2="138" y2="340" class="arrow dashed" stroke="#f59e0b" marker-end="url(#arroworange)"/>
+  <text x="155" y="335" font-size="10" fill="#d97706" font-weight="600">POST /tasks/send</text>
+
+  <!-- A2A Server (right side) -->
+  <rect x="500" y="75" width="395" height="330" class="trace-box" stroke="#f59e0b" fill="#fffbeb"/>
+  <text x="520" y="98" font-size="13" font-weight="600" fill="#b45309">A2A Server (Docker)</text>
+  <rect x="520" y="107" width="76" height="18" class="tag" fill="#f59e0b"/>
+  <text x="558" y="119" text-anchor="middle" class="tag-text" fill="#fff">a2a-server</text>
+  <rect x="604" y="107" width="76" height="18" class="tag" fill="#f59e0b"/>
+  <text x="642" y="119" text-anchor="middle" class="tag-text" fill="#fff">researcher</text>
+
+  <!-- Server trace tree -->
+  <rect x="520" y="145" width="355" height="40" class="box" fill="#0ea5e9" stroke="#0284c7"/>
+  <text x="698" y="162" text-anchor="middle" class="box-label" fill="#fff">a2a-task</text>
+  <text x="698" y="175" text-anchor="middle" class="box-desc" fill="#fff">as_type="agent"</text>
+
+  <rect x="535" y="200" width="155" height="40" class="box" fill="#10b981" stroke="#059669"/>
+  <text x="613" y="217" text-anchor="middle" class="box-label" fill="#fff" font-size="11">search-kb</text>
+  <text x="613" y="231" text-anchor="middle" class="box-desc" fill="#fff">as_type="retriever"</text>
+
+  <rect x="705" y="200" width="155" height="40" class="box" fill="#8b5cf6" stroke="#7c3aed"/>
+  <text x="783" y="217" text-anchor="middle" class="box-label" fill="#fff" font-size="11">call-ollama</text>
+  <text x="783" y="231" text-anchor="middle" class="box-desc" fill="#fff">as_type="generation"</text>
+
+  <!-- Token/model details -->
+  <rect x="705" y="255" width="155" height="50" rx="6" ry="6" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="715" y="271" font-size="10" fill="#6d28d9" font-family="monospace">model: gemma4:e2b</text>
+  <text x="715" y="285" font-size="10" fill="#6d28d9" font-family="monospace">input_tokens: 342</text>
+  <text x="715" y="299" font-size="10" fill="#6d28d9" font-family="monospace">output_tokens: 128</text>
+
+  <!-- Langfuse (bottom center) -->
+  <rect x="310" y="420" width="300" height="48" class="box" fill="#1e293b" stroke="#334155"/>
+  <text x="460" y="441" text-anchor="middle" class="box-label" fill="#fff" font-size="14">Langfuse (localhost:3000)</text>
+  <text x="460" y="457" text-anchor="middle" class="box-desc" fill="#94a3b8">Same project, separate traces — filter by tags</text>
+
+  <!-- Arrows to Langfuse -->
+  <path d="M 220 405 Q 220 430 310 444" class="arrow" stroke="#6366f1" marker-end="url(#arrowblue)"/>
+  <path d="M 698 405 Q 698 430 610 444" class="arrow" stroke="#f59e0b" marker-end="url(#arroworange)"/>
+
+  <!-- Labels on arrows -->
+  <text x="200" y="418" font-size="10" fill="#4338ca" font-weight="500">trace: lab-12</text>
+  <text x="655" y="418" font-size="10" fill="#b45309" font-weight="500">trace: a2a-server</text>
+
+  <!-- Note -->
+  <text x="460" y="478" text-anchor="middle" class="note">Traces are independent (not linked). Use the Tags filter in Langfuse to view lab vs. server traces separately.</text>
+</svg>

@@ -228,6 +228,7 @@ bullets(s, 7, 5.2, 5.8, 2, [
     "  Agent run as auto-traced child span",
     "  Each LLM call as generation (model + tokens)",
     "  Tool calls as sub-spans with I/O",
+    "  Typed observations: agent, tool, retriever, evaluator, chain",
     "  Scores + metadata on root trace",
 ], 13, GRAY)
 
@@ -344,6 +345,7 @@ bullets(s, 7, 5.6, 5.8, 1.5, [
     "  Agent loop as auto-traced child spans",
     "  Tool calls as sub-spans with I/O",
     "  LLM reasoning + tool calls as generations",
+    "  Observation types: agent, tool, retriever, chain",
 ], 13, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -352,7 +354,7 @@ bullets(s, 7, 5.6, 5.8, 1.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Langfuse Monitoring Across Labs", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "Every lab produces traces, spans, generations, and scores you can compare", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "Every lab produces traces with typed observations (agent, tool, retriever, evaluator, chain, generation) and scores", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.8, 0.4, "Scoring Summary", 22, YELLOW, True)
 

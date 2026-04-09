@@ -4,15 +4,16 @@ Lab 13 - A2A Orchestrator-Worker (Pydantic AI) [BAREBONE]
 Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: Agent tool breaks the task into independent sub-tasks
-  2. Execute: Agent tool dispatches each sub-task to an A2A worker
-  3. Workers search knowledge base and produce results
+  2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
+  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
   4. Agent synthesizes worker outputs into a final answer
 
 Self-contained script -- no imports from shared project modules.
 Uses Pydantic AI Agent with Langfuse tracing.
+Worker agents run on the remote A2A server (Docker container).
 """
 
-import os, sys, json, re, time, uuid
+import os, sys, json, re, time
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -47,7 +48,6 @@ from pydantic_ai.providers.ollama import OllamaProvider
 _data_path = os.path.join(os.path.dirname(__file__), "..", "..", "synthetic_data", "user_inputs", "lab13_a2a_orchestrator.json")
 with open(_data_path, encoding="utf-8") as f:
     _lab13_data = json.load(f)
-KNOWLEDGE_BASE = _lab13_data["knowledge_base"]
 COMPLEX_TASKS = _lab13_data["complex_tasks"]
 
 FRAMEWORK = "pydantic-ai"
@@ -140,50 +140,12 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Knowledge base search ──────────────────────────────────────────────
+# -- Remote A2A client ─────────────────────────────────────────────────
 
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from labs._a2a_protocol import A2AClient
 
-
-# -- Inline A2A worker execution ───────────────────────────────────────
-
-@observe(name="worker-execute")
-def execute_worker(description: str, worker_type: str) -> dict:
-    """Execute a worker task through inline A2A lifecycle."""
-    task_id = str(uuid.uuid4())[:8]
-    prompt = WORKER_PROMPT.replace("{worker_type}", worker_type)
-    docs = search_kb(description)
-    context = ""
-    if docs:
-        context = "\n\nRelevant knowledge:\n" + "\n".join(
-            f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-        )
-
-    messages = [
-        {"role": "system", "content": prompt},
-        {"role": "user", "content": f"Sub-task: {description}{context}"},
-    ]
-
-    try:
-        result = traced_llm_call(messages)
-        langfuse.update_current_span(
-            input=description,
-            output=result[:500],
-            metadata={"worker_type": worker_type, "kb_docs": [d["id"] for d in docs]},
-        )
-        return {"task_id": task_id, "state": "completed", "output": result, "worker_type": worker_type}
-    except Exception as e:
-        return {"task_id": task_id, "state": "failed", "output": "", "error": str(e), "worker_type": worker_type}
+a2a_client = A2AClient()
 
 
 # -- Run state ──────────────────────────────────────────────────────────
@@ -222,34 +184,48 @@ def decompose_task(task_description: str) -> str:
         subtasks = [{"subtask_id": 1, "description": task_description, "worker_type": "research"}]
 
     _run_state["subtasks"] = subtasks
+
+    # Register workers on the remote A2A server
+    a2a_client.clear_agents()
+    for st in subtasks:
+        wt = st.get("worker_type", "research")
+        a2a_client.register_agent(
+            name=f"{wt}-worker",
+            description=f"Worker agent specializing in {wt}",
+            capabilities=[wt],
+            system_prompt=WORKER_PROMPT.replace("{worker_type}", wt),
+        )
+
     return json.dumps(subtasks, indent=2)
 
 
 @agent.tool_plain
 def execute_subtask(subtask_description: str, worker_type: str) -> str:
-    """Execute a single sub-task by dispatching it to an A2A worker agent. Provide the subtask description and worker_type (research, design, security, testing, deployment). Call this for each sub-task from decompose_task."""
-    result = execute_worker(subtask_description, worker_type)
-    _run_state["worker_results"].append(result)
-    _run_state["workers_spawned"] += 1
+    """Execute a single sub-task by dispatching it to a remote A2A worker agent. Provide the subtask description and worker_type (research, design, security, testing, deployment). Call this for each sub-task from decompose_task."""
+    try:
+        task_result = a2a_client.send_task(
+            f"{worker_type}-worker", subtask_description, sender="orchestrator",
+        )
+        _run_state["worker_results"].append(task_result)
+        _run_state["workers_spawned"] += 1
 
-    if result["state"] == "completed":
-        return result["output"]
-    return f"Worker failed: {result.get('error', 'unknown error')}"
-
-
-@agent.tool_plain
-def search_knowledge(query: str) -> str:
-    """Search the knowledge base for relevant documents. Use this to find context for any sub-task. Returns matching document chunks with IDs and content."""
-    docs = search_kb(query)
-    if not docs:
-        return "No documents matched the query."
-    return "\n\n".join(f"[{d['id']}] {d['title']}: {d['content']}" for d in docs)
+        if task_result.get("state") == "completed" and task_result.get("artifacts"):
+            return task_result["artifacts"][0]["content"]
+        return f"Worker failed: {task_result.get('error', 'unknown error')}"
+    except Exception as e:
+        _run_state["worker_results"].append({
+            "worker_type": worker_type,
+            "error": str(e),
+            "state": "failed",
+        })
+        _run_state["workers_spawned"] += 1
+        return f"Worker failed: {e}"
 
 
 # -- Tool-call counter ──────────────────────────────────────────────────
 
 def _count_tool_calls(result) -> dict:
-    counts = {"decompose": 0, "execute": 0, "search": 0}
+    counts = {"decompose": 0, "execute": 0}
     for msg in result.all_messages():
         for part in getattr(msg, "parts", []):
             if hasattr(part, "tool_name"):
@@ -257,8 +233,6 @@ def _count_tool_calls(result) -> dict:
                     counts["decompose"] += 1
                 elif part.tool_name == "execute_subtask":
                     counts["execute"] += 1
-                elif part.tool_name == "search_knowledge":
-                    counts["search"] += 1
     return counts
 
 

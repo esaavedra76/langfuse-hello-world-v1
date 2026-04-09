@@ -1437,12 +1437,14 @@ LABS = [
             ("Synthesize", "Coordinator combines specialist artifacts into a coherent final answer"),
         ],
         "trace_structure": [
-            '  Root: "a2a-coordinator"',
+            '  Root: "a2a-coordinator" (as_type=agent)',
             "    discover-agents span",
             "    route-tasks span (LLM routing decision)",
             "    execute-tasks span → specialist-{name} sub-spans",
             "    synthesize-answer span",
             "  Tags: lab-12, a2a, {framework}",
+            "  A2A Server: separate traces tagged 'a2a-server'",
+            "    a2a-task (agent) → search-kb (retriever) → call-ollama (generation)",
         ],
         "key_scores": [
             "  routing-accuracy (NUMERIC 0.0-1.0)",
@@ -1486,7 +1488,8 @@ LABS = [
             "3. Specialists: Click specialist sub-spans — each should have focused input/output",
             "4. Scores: Check routing-accuracy >= 0.5 for multi-agent queries",
             "5. Synthesis: Read final answer — does it integrate specialist outputs coherently?",
-            "6. Compare: Single-agent vs multi-agent queries — does routing add value or overhead?",
+            "6. A2A Server: Filter by 'a2a-server' tag to see server-side traces",
+            "7. Compare: Single-agent vs multi-agent queries — does routing add value or overhead?",
         ],
         "takeaways": [
             ("Agent Cards are the API contract for A2A", "Clear capability descriptions determine routing quality — make them excellent"),
@@ -1537,11 +1540,13 @@ LABS = [
             ("Synthesize", "Orchestrator combines worker outputs into a comprehensive final deliverable"),
         ],
         "trace_structure": [
-            '  Root: "a2a-orchestrator-worker"',
+            '  Root: "a2a-orchestrator-worker" (as_type=agent)',
             "    decompose span (task breakdown plan)",
             "    worker-{type} sub-spans (parallel execution)",
             "    synthesize span (result combination)",
             "  Tags: lab-13, a2a-orchestrator, {framework}",
+            "  A2A Server: separate traces tagged 'a2a-server'",
+            "    a2a-task (agent) → search-kb (retriever) → call-ollama (generation)",
         ],
         "key_scores": [
             "  decomposition-quality (NUMERIC 0.0-1.0)",
@@ -1584,7 +1589,8 @@ LABS = [
             "3. Workers: Click each worker span — does input match decomposed sub-task? Is output useful?",
             "4. Scores: Check decomposition-quality and worker-completion >= 0.5",
             "5. Synthesis: Compare final answer against individual worker outputs — is everything included?",
-            "6. Cost: Check total tokens — is the multi-worker cost justified by answer quality?",
+            "6. A2A Server: Filter by 'a2a-server' tag to see server-side traces",
+            "7. Cost: Check total tokens — is the multi-worker cost justified by answer quality?",
         ],
         "takeaways": [
             ("Decomposition quality determines everything", "Bad decomposition = bad workers = bad result; invest in decomposition prompt"),
@@ -1635,10 +1641,12 @@ LABS = [
             ("Synthesize Verdict", "Judge produces a balanced verdict incorporating the best from all sides"),
         ],
         "trace_structure": [
-            '  Root: "a2a-debate"',
+            '  Root: "a2a-debate" (as_type=agent)',
             "    propose-{perspective} sub-spans for each perspective",
             "    judge-debate span (scoring + synthesis)",
             "  Tags: lab-14, a2a-debate, {framework}",
+            "  A2A Server: separate traces tagged 'a2a-server'",
+            "    a2a-task (agent) → search-kb (retriever) → call-ollama (generation)",
         ],
         "key_scores": [
             "  debate-coverage (NUMERIC 0.0-1.0)",
@@ -1681,7 +1689,8 @@ LABS = [
             "3. Judge: Check judge-debate span — scoring JSON + synthesized verdict",
             "4. Scores: Check debate-coverage = 1.0 (all perspectives participated)",
             "5. Quality: Compare judge-quality across topics — which topics produce better debates?",
-            "6. Balance: Read synthesis — does it fairly represent all perspectives?",
+            "6. A2A Server: Filter by 'a2a-server' tag to see server-side traces",
+            "7. Balance: Read synthesis — does it fairly represent all perspectives?",
         ],
         "takeaways": [
             ("Adversarial perspectives catch blind spots", "A single agent misses counterarguments; multiple perspectives find them"),

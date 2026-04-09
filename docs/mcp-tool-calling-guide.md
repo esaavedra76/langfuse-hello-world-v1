@@ -237,11 +237,12 @@ get_latest_reading(sensor_id=greenhouse-temp) -> "Sensor not found. Available: g
 
 ### What to Look For in Langfuse
 
-1. **Tool Call Spans**: Each tool invocation appears as a child span with input arguments and return value
+1. **Tool Call Spans**: Each tool invocation appears as a child span with `as_type="tool"` — distinct icon and filtering in the Langfuse UI
 2. **Reasoning Between Calls**: LLM generation spans between tool calls show the agent's decision-making
 3. **Tool Selection Patterns**: Which tools get called for which query types -- reveals tool description quality
 4. **Error Handling**: Failed tool calls and the agent's recovery strategy
 5. **Cost per Query**: Queries requiring many tool calls cost more tokens -- monitor the distribution
+6. **Agent Entry Point**: Labs 05 and 09 use `as_type="agent"` on the top-level entry point, distinguishing the orchestrating agent from its child tool spans
 
 ### Langfuse UI Walkthrough
 

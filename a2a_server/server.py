@@ -86,6 +86,8 @@ def search_kb(query: str, top_k: int = 3) -> list[dict]:
             scores.append((score, doc))
     scores.sort(key=lambda x: x[0], reverse=True)
     results = [doc for _, doc in scores[:top_k]]
+    log.info("search-kb | query=%s | terms=%d | hits=%d | docs=%s",
+             query[:60], len(query_terms), len(results), [d["id"] for d in results])
     langfuse.update_current_span(output={"docs": [d["id"] for d in results], "count": len(results)})
     return results
 
@@ -192,27 +194,13 @@ def register_agent(body: AgentRegistration):
         "capabilities": body.capabilities,
         "system_prompt": body.system_prompt,
     }
-    log.info("register | %s (%s) | capabilities=%s", body.name, agent_id, body.capabilities)
+    log.info("register | %s (%s) | capabilities=%s | prompt=%d chars", body.name, agent_id, body.capabilities, len(body.system_prompt))
     return AgentCard(
         agent_id=agent_id,
         name=body.name,
         description=body.description,
         capabilities=body.capabilities,
     )
-
-
-@app.get("/agents", response_model=list[AgentCard])
-def list_agents():
-    """List all registered agent cards (A2A discovery)."""
-    return [
-        AgentCard(
-            agent_id=a["agent_id"],
-            name=a["name"],
-            description=a["description"],
-            capabilities=a["capabilities"],
-        )
-        for a in _agents.values()
-    ]
 
 
 @observe(name="a2a-task", as_type="agent")
@@ -298,20 +286,38 @@ def send_task(body: TaskRequest):
         raise HTTPException(status_code=404, detail=f"Agent '{body.agent_name}' not found")
 
     task_id = str(uuid.uuid4())[:8]
-    log.info("task %s | agent=%s | input=%s", task_id, agent["name"], body.input_text[:80])
+    log.info("task %s | agent=%s | sender=%s | input=%s", task_id, agent["name"], body.sender, body.input_text[:80])
+    log.info("task %s | agent_id=%s | capabilities=%s", task_id, agent["agent_id"], agent["capabilities"])
 
     with propagate_attributes(tags=["a2a-server", agent["name"]], metadata={"task_id": task_id}):
         result = _execute_task(agent, task_id, body.input_text, body.sender)
+    log.info("task %s | state=%s | %.2fs", task_id, result.state, result.elapsed_s or 0)
     langfuse.flush()
     return result
+
+
+@app.get("/agents", response_model=list[AgentCard])
+def list_agents_endpoint():
+    """List all registered agent cards (A2A discovery)."""
+    log.info("list-agents | count=%d", len(_agents))
+    return [
+        AgentCard(
+            agent_id=a["agent_id"],
+            name=a["name"],
+            description=a["description"],
+            capabilities=a["capabilities"],
+        )
+        for a in _agents.values()
+    ]
 
 
 @app.delete("/agents")
 def clear_agents():
     """Remove all registered agents. Useful between lab runs."""
+    names = [a["name"] for a in _agents.values()]
     count = len(_agents)
     _agents.clear()
-    log.info("clear | removed %d agents", count)
+    log.info("clear | removed %d agents: %s", count, names)
     return {"cleared": True, "removed": count}
 
 
@@ -333,4 +339,7 @@ def health():
 if __name__ == "__main__":
     log.info("Starting A2A Agent Server on port %d ...", A2A_PORT)
     log.info("Ollama: %s  Model: %s  Think: %s", OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_THINK)
+    log.info("Langfuse: %s  Tracing: %s  Auth: %s",
+             langfuse._base_url, langfuse._tracing_enabled, langfuse.auth_check())
+    log.info("Knowledge base: %d documents", len(KNOWLEDGE_BASE))
     uvicorn.run(app, host="0.0.0.0", port=A2A_PORT)

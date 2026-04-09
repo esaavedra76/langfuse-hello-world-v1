@@ -192,7 +192,11 @@
       "Bash(find labs/lab*/ -name \"*ocr*barebone*.py\" ! -path \"*__pycache__*\")",
       "Bash(find /d/Documents/PycharmProjects/langfuse-hello-world-v1/labs -name \"*.py\" -exec grep -l \"mcp\\\\|MCP\" {} \\\\;)",
       "Bash(/tmp/extract_observe.sh)",
-      "Bash(/d/Documents/PycharmProjects/langfuse-hello-world-v1/.venv/Scripts/python:*)"
+      "Bash(/d/Documents/PycharmProjects/langfuse-hello-world-v1/.venv/Scripts/python:*)",
+      "Bash(awk '{print $NF}')",
+      "Bash(xargs basename:*)",
+      "Bash(xargs cat:*)",
+      "Bash(find:*)"
     ]
   }
 }

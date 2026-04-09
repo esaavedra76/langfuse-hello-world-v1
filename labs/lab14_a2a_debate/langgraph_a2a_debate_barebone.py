@@ -2,15 +2,18 @@
 Lab 14 - A2A Multi-Agent Debate (LangGraph) [BAREBONE]
 
 Multiple agents argue different perspectives on a topic, then a judge evaluates:
-  1. Propose: Each perspective agent presents their argument via inline A2A protocol
+  1. Propose: Each perspective agent presents their argument via remote A2A server
   2. Judge: A judge agent scores all arguments and picks a winner
   3. Synthesize: The judge's verdict becomes the final answer
+
+Perspective agents run on the remote A2A server (Docker container)
+which calls Ollama for LLM inference. The judge runs locally.
 
 Self-contained script -- no imports from shared project modules.
 Uses LangGraph StateGraph with raw HTTP LLM calls and Langfuse tracing.
 """
 
-import os, sys, json, re, time, uuid
+import os, sys, json, re, time
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -37,8 +40,9 @@ OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 import requests
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from dataclasses import dataclass, field
-from enum import Enum
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from labs._a2a_protocol import A2AClient
 
 # ── Test data ────────────────────────────────────────────────────────────
 
@@ -134,77 +138,21 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# ── Inline A2A protocol ─────────────────────────────────────────────────
+# ── Remote A2A client ───────────────────────────────────────────────────
 
-class TaskState(Enum):
-    SUBMITTED = "submitted"
-    WORKING = "working"
-    COMPLETED = "completed"
-    FAILED = "failed"
+a2a_client = A2AClient()
 
 
-@dataclass
-class Artifact:
-    content: str
-    metadata: dict = field(default_factory=dict)
-
-
-@dataclass
-class Task:
-    task_id: str
-    input_text: str
-    sender: str
-    receiver: str
-    state: TaskState = TaskState.SUBMITTED
-    artifacts: list = field(default_factory=list)
-    error: str | None = None
-
-
-@dataclass
-class AgentCard:
-    name: str
-    description: str
-    capabilities: list
-    agent_id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
-
-
-class A2AAgent:
-    def __init__(self, card, handler):
-        self.card = card
-        self._handler = handler
-
-    def process_task(self, task):
-        task.state = TaskState.WORKING
-        try:
-            artifact = self._handler(task)
-            task.artifacts.append(artifact)
-            task.state = TaskState.COMPLETED
-        except Exception as e:
-            task.state = TaskState.FAILED
-            task.error = str(e)
-        return task
-
-
-# ── Build perspective agents ─────────────────────────────────────────────
-
-def _make_proposer_handler(perspective):
-    prompt = PROPOSER_PROMPT.replace("{perspective}", perspective)
-
-    @observe(name=f"proposer-{perspective}")
-    def handler(task):
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Topic: {task.input_text}\n\nPresent your argument from the {perspective} perspective."},
-        ]
-        result = traced_llm_call(messages)
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"perspective": perspective},
+def register_perspectives(perspectives: list[str]):
+    """Register perspective agents on the remote A2A server."""
+    a2a_client.clear_agents()
+    for perspective in perspectives:
+        a2a_client.register_agent(
+            name=perspective,
+            description=f"Debate agent arguing from the {perspective} perspective",
+            capabilities=[perspective, "debate", "argumentation"],
+            system_prompt=PROPOSER_PROMPT.replace("{perspective}", perspective),
         )
-        return Artifact(content=result, metadata={"perspective": perspective})
-
-    return handler
 
 
 # ── Graph state ──────────────────────────────────────────────────────────
@@ -224,30 +172,22 @@ class DebateState(TypedDict):
 def propose_node(state: DebateState) -> dict:
     topic = state["topic"]
     perspectives = state["perspectives"]
+    register_perspectives(perspectives)
 
     proposals = []
     perspectives_argued = []
 
     for perspective in perspectives:
-        card = AgentCard(
-            name=perspective,
-            description=f"Debate agent for {perspective}",
-            capabilities=[perspective],
-        )
-        agent = A2AAgent(card, _make_proposer_handler(perspective))
-        task = Task(
-            task_id=str(uuid.uuid4())[:8],
-            input_text=topic,
-            sender="coordinator",
-            receiver=card.agent_id,
-        )
-        completed = agent.process_task(task)
-        if completed.state == TaskState.COMPLETED and completed.artifacts:
-            proposals.append({
-                "perspective": perspective,
-                "argument": completed.artifacts[0].content,
-            })
-            perspectives_argued.append(perspective)
+        try:
+            result = a2a_client.send_task(perspective, topic, sender="coordinator")
+            if result.get("state") == "completed" and result.get("artifacts"):
+                proposals.append({
+                    "perspective": perspective,
+                    "argument": result["artifacts"][0]["content"],
+                })
+                perspectives_argued.append(perspective)
+        except Exception:
+            pass  # perspective agent failed, skip
 
     langfuse.update_current_span(
         output={"perspectives_argued": perspectives_argued, "proposal_count": len(proposals)},

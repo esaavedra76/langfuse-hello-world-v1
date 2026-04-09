@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Inter, system-ui, sans-serif">
+  <defs>
+    <style>
+      .title { font-size: 18px; font-weight: 700; fill: #1a1a2e; }
+      .subtitle { font-size: 12px; fill: #64748b; }
+      .box { rx: 8; ry: 8; stroke-width: 2; }
+      .box-label { font-size: 13px; font-weight: 600; fill: #fff; }
+      .box-desc { font-size: 10px; fill: #fff; opacity: 0.85; }
+      .arrow { stroke: #94a3b8; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+      .trace-bg { fill: #f1f5f9; rx: 12; ry: 12; stroke: #cbd5e1; stroke-width: 1; }
+      .section-label { font-size: 11px; font-weight: 600; fill: #475569; }
+      .note { font-size: 10px; fill: #64748b; font-style: italic; }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="32" text-anchor="middle" class="title">Langfuse Observation Types</text>
+  <text x="450" y="50" text-anchor="middle" class="subtitle">Every item within a trace has a type that controls UI rendering, filtering, and semantics</text>
+
+  <!-- Trace container -->
+  <rect x="30" y="70" width="840" height="430" class="trace-bg"/>
+  <text x="50" y="92" class="section-label">Trace (top-level container)</text>
+
+  <!-- Row 1: Core types -->
+  <text x="50" y="120" class="section-label">Core Types</text>
+
+  <!-- Span -->
+  <rect x="50" y="130" width="170" height="56" class="box" fill="#6366f1" stroke="#4f46e5"/>
+  <text x="135" y="152" text-anchor="middle" class="box-label">Span</text>
+  <text x="135" y="168" text-anchor="middle" class="box-desc">Generic timed operation</text>
+
+  <!-- Generation -->
+  <rect x="240" y="130" width="170" height="56" class="box" fill="#8b5cf6" stroke="#7c3aed"/>
+  <text x="325" y="152" text-anchor="middle" class="box-label">Generation</text>
+  <text x="325" y="168" text-anchor="middle" class="box-desc">LLM call (model, tokens, cost)</text>
+
+  <!-- Event -->
+  <rect x="430" y="130" width="170" height="56" class="box" fill="#64748b" stroke="#475569"/>
+  <text x="515" y="152" text-anchor="middle" class="box-label">Event</text>
+  <text x="515" y="168" text-anchor="middle" class="box-desc">Point-in-time action (no duration)</text>
+
+  <!-- Row 2: Specialized types -->
+  <text x="50" y="220" class="section-label">Specialized Types (set via as_type parameter)</text>
+
+  <!-- Agent -->
+  <rect x="50" y="235" width="170" height="72" class="box" fill="#0ea5e9" stroke="#0284c7"/>
+  <text x="135" y="258" text-anchor="middle" class="box-label">Agent</text>
+  <text x="135" y="274" text-anchor="middle" class="box-desc">Top-level agent runner</text>
+  <text x="135" y="290" text-anchor="middle" class="box-desc">Labs: 05-14</text>
+
+  <!-- Tool -->
+  <rect x="240" y="235" width="170" height="72" class="box" fill="#f59e0b" stroke="#d97706"/>
+  <text x="325" y="258" text-anchor="middle" class="box-label">Tool</text>
+  <text x="325" y="274" text-anchor="middle" class="box-desc">Tool / MCP dispatch</text>
+  <text x="325" y="290" text-anchor="middle" class="box-desc">Labs: 05, 09</text>
+
+  <!-- Retriever -->
+  <rect x="430" y="235" width="170" height="72" class="box" fill="#10b981" stroke="#059669"/>
+  <text x="515" y="258" text-anchor="middle" class="box-label">Retriever</text>
+  <text x="515" y="274" text-anchor="middle" class="box-desc">Doc retrieval / vector search</text>
+  <text x="515" y="290" text-anchor="middle" class="box-desc">Labs: 08, 10, 11</text>
+
+  <!-- Evaluator -->
+  <rect x="620" y="235" width="170" height="72" class="box" fill="#ef4444" stroke="#dc2626"/>
+  <text x="705" y="258" text-anchor="middle" class="box-label">Evaluator</text>
+  <text x="705" y="274" text-anchor="middle" class="box-desc">Scoring / judging / reranking</text>
+  <text x="705" y="290" text-anchor="middle" class="box-desc">Labs: 04, 08, 10, 14</text>
+
+  <!-- Chain -->
+  <rect x="50" y="325" width="170" height="72" class="box" fill="#ec4899" stroke="#db2777"/>
+  <text x="135" y="348" text-anchor="middle" class="box-label">Chain</text>
+  <text x="135" y="364" text-anchor="middle" class="box-desc">Pipeline orchestration</text>
+  <text x="135" y="380" text-anchor="middle" class="box-desc">Labs: 01-04</text>
+
+  <!-- Embedding (grayed out - not yet used) -->
+  <rect x="240" y="325" width="170" height="72" class="box" fill="#cbd5e1" stroke="#94a3b8"/>
+  <text x="325" y="348" text-anchor="middle" class="box-label" fill="#64748b">Embedding</text>
+  <text x="325" y="364" text-anchor="middle" class="box-desc" fill="#64748b">Vector encoding</text>
+  <text x="325" y="380" text-anchor="middle" class="box-desc" fill="#64748b">(not yet used in labs)</text>
+
+  <!-- Code examples -->
+  <rect x="450" y="325" width="390" height="150" rx="8" ry="8" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="470" y="348" font-size="11" fill="#94a3b8" font-family="monospace">Usage examples:</text>
+  <text x="470" y="368" font-size="11" fill="#a5f3fc" font-family="monospace">@observe(name="rag-agent", as_type="agent")</text>
+  <text x="470" y="386" font-size="11" fill="#fde68a" font-family="monospace">@observe(name="execute-tool", as_type="tool")</text>
+  <text x="470" y="404" font-size="11" fill="#6ee7b7" font-family="monospace">@observe(name="retrieve", as_type="retriever")</text>
+  <text x="470" y="422" font-size="11" fill="#fca5a5" font-family="monospace">@observe(name="evaluate", as_type="evaluator")</text>
+  <text x="470" y="440" font-size="11" fill="#f9a8d4" font-family="monospace">@observe(name="pipeline", as_type="chain")</text>
+  <text x="470" y="458" font-size="11" fill="#c4b5fd" font-family="monospace">@observe(name="llm-call", as_type="generation")</text>
+
+  <!-- Legend -->
+  <text x="50" y="478" class="note">Default type (no as_type) = Span. Specialized types enable distinct icons, filtering, and semantics in the Langfuse UI.</text>
+  <text x="50" y="492" class="note">Grayed-out types are supported by Langfuse but not currently used in any lab implementation.</text>
+</svg>

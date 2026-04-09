@@ -135,14 +135,16 @@ langfuse.flush()
 
 ### Trace tree structure
 
-| Layer | Source | What it shows |
-|-------|--------|---------------|
-| **Root trace** | `@observe(name="...")` | Your custom wrapper |
-| **Agent span** | Auto-traced by OTEL | The Pydantic AI agent run |
-| **Generation** | Auto-traced by OTEL | Each LLM call with model, input/output, tokens |
-| **Tool spans** | Auto-traced by OTEL | Each tool invocation with args and return value |
-| **Metadata** | `langfuse.update_current_span(metadata=...)` | Custom key-value pairs |
-| **Scores** | `langfuse.create_score(...)` | Quality scores on the trace |
+| Layer | Source | as_type | Method |
+|-------|--------|---------|--------|
+| **Root trace** | `@observe(name="...", as_type="agent")` or `as_type="chain"` | agent/chain | Wrapper |
+| **Agent span** | Auto-traced by OTEL | — | — |
+| **Generation** | Auto-traced by OTEL | — | LLM calls auto-tracked |
+| **Tool spans** | Auto-traced by OTEL | — | Tool invocations auto-tracked |
+| **Metadata** | `update_current_span(metadata=...)` | — | Custom key-value |
+| **Scores** | `create_score(...)` | — | Quality scores |
+
+> **Note:** The manual `as_type` values (`"agent"`, `"chain"`) are only used on the `@observe` wrapper to classify the entry-point span. Use `as_type="agent"` for top-level entry functions (labs 05-14) and `as_type="chain"` for pipeline entry functions (labs 01-04). For barebone variants, `as_type="generation"` is used on `traced_llm_call()`. All internal spans (agent runs, LLM generations, tool invocations) are handled automatically by Pydantic AI's OTEL integration — no manual `as_type` annotation is needed for those.
 
 ---
 

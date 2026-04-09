@@ -121,9 +121,24 @@ async def my_async_llm_call(prompt_text):
 
 **Key Parameters:**
 - `name` - Custom span name (defaults to function name)
-- `as_type` - Observation type: `"span"` (default), `"generation"`, `"tool"`
+- `as_type` - Observation type (see below)
 - `capture_input` - Enable/disable input capture (default: True)
 - `capture_output` - Enable/disable output capture (default: True)
+
+**Observation Types (`as_type` values):**
+
+![Langfuse Observation Types](images/langfuse-observation-types.svg)
+
+| Type | Description |
+|------|-------------|
+| `"span"` | General-purpose observation (default). Used for any traced function that does not fit a more specific type. |
+| `"generation"` | LLM call. Captures model, tokens, cost, and prompt/completion. Used for direct model invocations. |
+| `"agent"` | Top-level agent runner. Marks the entry point of an autonomous agent loop (labs 05-14). |
+| `"tool"` | Tool or MCP execution. Wraps individual tool calls, including MCP server invocations (labs 05, 09). |
+| `"retriever"` | Document retrieval. Covers vector search, graph traversal, and any knowledge-base lookup (labs 08, 10, 11). |
+| `"evaluator"` | Evaluation or judging step. Used for LLM-as-a-Judge, reranking, and quality scoring (labs 04, 08, 10, 14). |
+| `"chain"` | Pipeline orchestration entry point. Marks the top-level function of a sequential or branching pipeline (labs 01-04). |
+| `"embedding"` | Embedding computation. Supported by the SDK but not yet used in project labs. |
 
 **Automatic Nesting:** When decorated functions call other decorated functions, the inner call becomes a child observation automatically:
 
@@ -527,6 +542,33 @@ with langfuse.start_as_current_observation(as_type="span", name="api-request"):
 ```
 
 **Security warning**: Baggage propagation adds attributes to all outbound HTTP headers. Only use for non-sensitive values.
+
+### A2A Server Independent Tracing
+
+When an A2A (Agent-to-Agent) server runs as a standalone service, it creates its own Langfuse traces independently of the calling client. The server uses `propagate_attributes()` with dedicated tags to make its traces distinguishable in the Langfuse UI.
+
+![A2A Server Tracing](images/a2a-server-tracing.svg)
+
+```python
+# a2a_server/server.py
+from langfuse import observe, propagate_attributes
+
+@observe(as_type="agent")
+async def handle_a2a_task(task):
+    with propagate_attributes(tags=["a2a-server"]):
+        # Each A2A task creates its own trace with these observations:
+        #   "a2a-task"   (agent)     — top-level task handler
+        #   "search-kb"  (retriever) — knowledge base lookup
+        #   "call-ollama" (generation) — LLM inference
+        results = await search_kb(task.query)
+        response = await call_ollama(results, task.query)
+        return response
+```
+
+**Key characteristics of A2A server tracing:**
+- The server produces **independent traces** (not children of the client's trace) because it runs in a separate process
+- All traces are tagged with `["a2a-server"]` via `propagate_attributes()`, making them filterable in the Langfuse dashboard
+- Observation types follow the same conventions: `"agent"` for the task handler, `"retriever"` for knowledge-base search, `"generation"` for LLM calls
 
 ### OpenAI Agents SDK: Multi-Agent Handoffs
 
