@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,40 +30,54 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId,\n    iteration: 0,\n    currentAnswer: '',\n    evaluationScore: 0,\n    evaluationFeedback: '',\n    history: []\n  }\n}];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst traceEventId = uuid();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId,\n    iteration: 0,\n    currentAnswer: '',\n    evaluationScore: 0,\n    evaluationFeedback: '',\n    history: []\n  }\n}];"
       },
       "id": "d1a2c3d4-0004-4000-8000-000000000003",
       "name": "Generate IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-04-evaluator-optimizer', sessionId: 'n8n-session', userId: 'n8n-user', input: { task: $json.task }, metadata: { source: 'n8n', lab: '04', pattern: 'evaluator-optimizer' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', timestamp: new Date().toISOString(), id: $('Generate IDs').first().json.traceEventId, body: { id: $('Generate IDs').first().json.traceId, name: 'n8n-lab-04-evaluator-optimizer', sessionId: 'n8n-session', userId: 'n8n-user', input: { task: $('Generate IDs').first().json.task }, metadata: { source: 'n8n', lab: '04', pattern: 'evaluator-optimizer' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "d1a2c3d4-0004-4000-8000-000000000004",
       "name": "Create Langfuse Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
@@ -70,12 +87,15 @@
       "name": "Increment Iteration",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Task: {{ $json.task }}\n\n{{ $json.iteration > 1 ? 'Previous attempt:\\n' + $json.currentAnswer + '\\n\\nEvaluator feedback:\\n' + $json.evaluationFeedback + '\\n\\nPlease improve your answer based on the feedback above.' : 'Please complete this task thoroughly and accurately.' }}",
+        "text": "=Task: {{ $json.task }}\n\n{{ $json.iteration > 1 ? 'Previous attempt:\\n' + $json.currentAnswer + '\\n$('Generate IDs').first().json.Evaluator feedback:\\n' + $json.evaluationFeedback + '\\n$('Generate IDs').first().json.Please improve your answer based on the feedback above.' : 'Please complete this task thoroughly and accurately.' }}",
         "messages": {
           "messageValues": [
             {
@@ -89,11 +109,14 @@
       "name": "Generate Answer",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1100, 300]
+      "position": [
+        1100,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -104,17 +127,23 @@
       "name": "Ollama Chat Model - Generator",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1120, 520]
+      "position": [
+        1120,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst currentAnswer = item.text || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    currentAnswer\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    currentAnswer: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "d1a2c3d4-0004-4000-8000-000000000006",
       "name": "Capture Answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1320, 300]
+      "position": [
+        1320,
+        300
+      ]
     },
     {
       "parameters": {
@@ -133,11 +162,14 @@
       "name": "Evaluate Quality",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1540, 300]
+      "position": [
+        1540,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.3,
@@ -148,7 +180,10 @@
       "name": "Ollama Chat Model - Evaluator",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1560, 520]
+      "position": [
+        1560,
+        520
+      ]
     },
     {
       "parameters": {
@@ -158,7 +193,10 @@
       "name": "Parse Evaluation",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1760, 300]
+      "position": [
+        1760,
+        300
+      ]
     },
     {
       "parameters": {
@@ -196,53 +234,72 @@
       "name": "Needs Improvement?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [1980, 300]
+      "position": [
+        1980,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: $json.history.flatMap((h, i) => [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'generate-answer-iter-' + h.iteration, model: 'gemma3:4b', input: { task: $json.task, iteration: h.iteration }, output: i === $json.history.length - 1 ? $json.currentAnswer : '(intermediate)', metadata: { iteration: h.iteration, stage: 'generation' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'evaluate-quality-iter-' + h.iteration, model: 'gemma3:4b', input: { answer: '(iteration ' + h.iteration + ' answer)' }, output: 'Score: ' + h.score + ' - ' + h.feedback, metadata: { iteration: h.iteration, stage: 'evaluation', score: h.score } } }]) }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: $('Capture Answer').first().json.history.flatMap((h, i) => [{ type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Answer').first().json.traceId, name: 'generate-answer-iter-' + h.iteration, model: 'gemma3:4b', input: { task: $('Capture Answer').first().json.task, iteration: h.iteration }, output: i === $('Capture Answer').first().json.history.length - 1 ? $('Capture Answer').first().json.currentAnswer : '(intermediate)', metadata: { iteration: h.iteration, stage: 'generation' } } }, { type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Answer').first().json.traceId, name: 'evaluate-quality-iter-' + h.iteration, model: 'gemma3:4b', input: { answer: '(iteration ' + h.iteration + ' answer)' }, output: 'Score: ' + h.score + ' - ' + h.feedback, metadata: { iteration: h.iteration, stage: 'evaluation', score: h.score } } }]) }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "d1a2c3d4-0004-4000-8000-000000000010",
       "name": "Log Generations to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2320, 400],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2320,
+        400
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'final-quality-score', value: $json.evaluationScore, comment: 'Final score after ' + $json.iteration + ' iteration(s): ' + $json.evaluationFeedback } }, { type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'iterations-used', value: $json.iteration, comment: 'Number of generate-evaluate cycles' } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Answer').first().json.traceId, name: 'final-quality-score', value: $('Capture Answer').first().json.evaluationScore, comment: 'Final score after ' + $('Capture Answer').first().json.iteration + ' iteration(s): ' + $('Capture Answer').first().json.evaluationFeedback } }, { type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Answer').first().json.traceId, name: 'iterations-used', value: $('Capture Answer').first().json.iteration, comment: 'Number of generate-evaluate cycles' } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "d1a2c3d4-0004-4000-8000-000000000011",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2540, 400],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2540,
+        400
+      ]
     },
     {
       "parameters": {
@@ -255,7 +312,10 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -80]
+      "position": [
+        -40,
+        -80
+      ]
     }
   ],
   "connections": {

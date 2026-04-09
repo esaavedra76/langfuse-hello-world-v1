@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab14-debate-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab14-debate-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
       },
       "id": "a7b8c9d0-e1f2-3456-abcd-700000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab14-a2a-debate', sessionId: $json.sessionId, input: { topic: $json.topic }, metadata: { lab: 'lab14', pattern: 'a2a-debate', n8n: true, perspectiveCount: $json.perspectives.length, judgeCriteria: $json.judge_criteria } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab14-a2a-debate', sessionId: $('Generate Trace ID').first().json.sessionId, input: { topic: $('Generate Trace ID').first().json.topic }, metadata: { lab: 'lab14', pattern: 'a2a-debate', n8n: true, perspectiveCount: $('Generate Trace ID').first().json.perspectives.length, judgeCriteria: $('Generate Trace ID').first().json.judge_criteria } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a7b8c9d0-e1f2-3456-abcd-700000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.topic }}",
+        "text": "={{ $('Generate Trace ID').first().json.topic }}",
         "options": {
           "systemMessage": "You are a Debate Moderator responsible for facilitating a structured multi-perspective debate. Follow this process:\n\n1. Introduce the debate topic\n2. Use submit_argument to collect arguments from each perspective:\n   - First, get the 'pro' perspective (open-source advocate)\n   - Then, get the 'con' perspective (proprietary API advocate) \n   - Finally, get the 'neutral' perspective (pragmatic analyst)\n3. After collecting all three arguments, use judge_arguments to have an impartial judge evaluate all arguments and produce a verdict\n4. Present the complete debate summary with all arguments and the judge's verdict\n\nEnsure all three perspectives are represented before calling the judge."
         }
@@ -72,11 +83,14 @@
       "name": "Moderator Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.5,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 540]
+      "position": [
+        1100,
+        540
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "submit_argument",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1200, 540]
+      "position": [
+        1200,
+        540
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "judge_arguments",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 540]
+      "position": [
+        1350,
+        540
+      ]
     },
     {
       "parameters": {
@@ -121,65 +144,72 @@
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'debate-moderator-generation', model: 'gemma3:4b', input: { topic: $json.topic }, output: { debate: $json.agentOutput, coveredPerspectives: $json.coveredPerspectives }, metadata: { lab: 'lab14', pattern: 'a2a-debate', perspectivesCovered: $json.perspectiveCount, hasVerdict: $json.judgeQuality > 0 } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'debate-moderator-generation', model: 'gemma3:4b', input: { topic: $('Process Results').first().json.topic }, output: { debate: $('Process Results').first().json.agentOutput, coveredPerspectives: $('Process Results').first().json.coveredPerspectives }, metadata: { lab: 'lab14', pattern: 'a2a-debate', perspectivesCovered: $('Process Results').first().json.perspectiveCount, hasVerdict: $('Process Results').first().json.judgeQuality > 0 } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a7b8c9d0-e1f2-3456-abcd-700000000010",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'debate-coverage', value: $json.debateCoverage, comment: `Covered ${$json.perspectiveCount} of ${$json.totalPerspectives} perspectives: ${$json.coveredPerspectives.join(', ')}` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'judge-quality', value: $json.judgeQuality, comment: $json.judgeQuality > 0 ? 'Judge produced a verdict' : 'No judge verdict detected' } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'debate-coverage', value: $('Process Results').first().json.debateCoverage, comment: `Covered ${$('Process Results').first().json.perspectiveCount} of ${$('Process Results').first().json.totalPerspectives} perspectives: ${$('Process Results').first().json.coveredPerspectives.join(', ')}` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'judge-quality', value: $('Process Results').first().json.judgeQuality, comment: $('Process Results').first().json.judgeQuality > 0 ? 'Judge produced a verdict' : 'No judge verdict detected' } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a7b8c9d0-e1f2-3456-abcd-700000000011",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -191,58 +221,121 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -260]
+      "position": [
+        -100,
+        -260
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "Moderator Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Moderator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Moderator Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "Moderator Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "Moderator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "submit_argument": {
       "ai_tool": [
-        [{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Moderator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "judge_arguments": {
       "ai_tool": [
-        [{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Moderator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

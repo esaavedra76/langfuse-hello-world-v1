@@ -242,6 +242,12 @@ services:
       - DB_POSTGRESDB_DATABASE=n8n
       - DB_POSTGRESDB_USER=postgres
       - DB_POSTGRESDB_PASSWORD=postgres
+      # Ollama + Langfuse config (readable via $env in workflows)
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma4:e2b}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LANGFUSE_HOST=http://langfuse-web:3000
+      - LANGFUSE_PUBLIC_KEY=pk-lf-hello-world
+      - LANGFUSE_SECRET_KEY=sk-lf-hello-world
       # Allow community nodes and external npm packages in Code nodes
       - N8N_COMMUNITY_PACKAGES_ENABLED=true
       - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true

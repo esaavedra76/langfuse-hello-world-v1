@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab09-mcp-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId, toolsUsed: [] } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab09-mcp-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId, toolsUsed: [] } }];"
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab09-tool-calling-mcp', sessionId: $json.sessionId, input: { query: $json.query }, metadata: { lab: 'lab09', pattern: 'multi-tool-agent', n8n: true, toolCount: 8 } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab09-tool-calling-mcp', sessionId: $('Generate Trace ID').first().json.sessionId, input: { query: $('Generate Trace ID').first().json.query }, metadata: { lab: 'lab09', pattern: 'multi-tool-agent', n8n: true, toolCount: 8 } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.query }}",
+        "text": "={{ $('Generate Trace ID').first().json.query }}",
         "options": {
           "systemMessage": "You are a versatile assistant with access to many tools. Analyze the user's query, break it into parts, and use the appropriate tool for each part. Available tools: calculate, lookup_knowledge, analyze_text, convert_units, get_current_date, format_data, generate_summary, reverse_text. Always use the most appropriate tool for each sub-task rather than trying to answer from your own knowledge."
         }
@@ -72,11 +83,14 @@
       "name": "Multi-Tool Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1050, 540]
+      "position": [
+        1050,
+        540
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "calculate",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1150, 540]
+      "position": [
+        1150,
+        540
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "lookup_knowledge",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1250, 540]
+      "position": [
+        1250,
+        540
+      ]
     },
     {
       "parameters": {
@@ -123,7 +146,10 @@
       "name": "analyze_text",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 540]
+      "position": [
+        1350,
+        540
+      ]
     },
     {
       "parameters": {
@@ -135,7 +161,10 @@
       "name": "convert_units",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1450, 540]
+      "position": [
+        1450,
+        540
+      ]
     },
     {
       "parameters": {
@@ -147,7 +176,10 @@
       "name": "get_current_date",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1150, 700]
+      "position": [
+        1150,
+        700
+      ]
     },
     {
       "parameters": {
@@ -159,7 +191,10 @@
       "name": "format_data",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1250, 700]
+      "position": [
+        1250,
+        700
+      ]
     },
     {
       "parameters": {
@@ -171,87 +206,100 @@
       "name": "generate_summary",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 700]
+      "position": [
+        1350,
+        700
+      ]
     },
     {
       "parameters": {
         "name": "reverse_text",
         "description": "Reverse a string of text. Input should be a JSON string with a 'text' field containing the text to reverse.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst text = typeof input === 'string' ? input : input.text || '';\nconst reversed = text.split('').reverse().join('');\nreturn [{ json: { result: `Original: \"${text}\" → Reversed: \"${reversed}\"` } }];"
+        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst text = typeof input === 'string' ? input : input.text || '';\nconst reversed = text.split('').reverse().join('');\nreturn [{ json: { result: `Original: \"${text}\" \u00e2\u2020\u2019 Reversed: \"${reversed}\"` } }];"
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000014",
       "name": "reverse_text",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1450, 700]
+      "position": [
+        1450,
+        700
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst query = $('Set Input').first().json.query;\nconst agentOutput = $('Multi-Tool Agent').first().json.output || $('Multi-Tool Agent').first().json.text || JSON.stringify($('Multi-Tool Agent').first().json);\n\n// Detect which tools were likely used based on output content\nconst toolNames = ['calculate', 'lookup_knowledge', 'analyze_text', 'convert_units', 'get_current_date', 'format_data', 'generate_summary', 'reverse_text'];\nconst toolsUsed = toolNames.filter(t => {\n  const patterns = {\n    'calculate': /\\d+\\.\\d+\\s*[=×÷+\\-*/]/i,\n    'lookup_knowledge': /knowledge|definition|concept/i,\n    'analyze_text': /word count|keywords|character/i,\n    'convert_units': /miles|km|kilometer|convert/i,\n    'get_current_date': /date|time|today/i,\n    'format_data': /\\|.*\\|.*\\|/,\n    'generate_summary': /summary/i,\n    'reverse_text': /reverse/i\n  };\n  return patterns[t] && patterns[t].test(agentOutput);\n});\n\nconst toolCount = Math.max(toolsUsed.length, 1);\nconst toolSelectionScore = Math.min(toolCount / 5, 1.0);\n\nreturn [{\n  json: {\n    traceId,\n    query,\n    agentOutput,\n    toolsUsed,\n    toolCount,\n    toolSelectionScore: Math.round(toolSelectionScore * 100) / 100\n  }\n}];"
+        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst query = $('Set Input').first().json.query;\nconst agentOutput = $('Multi-Tool Agent').first().json.output || $('Multi-Tool Agent').first().json.text || JSON.stringify($('Multi-Tool Agent').first().json);\n\n// Detect which tools were likely used based on output content\nconst toolNames = ['calculate', 'lookup_knowledge', 'analyze_text', 'convert_units', 'get_current_date', 'format_data', 'generate_summary', 'reverse_text'];\nconst toolsUsed = toolNames.filter(t => {\n  const patterns = {\n    'calculate': /\\d+\\.\\d+\\s*[=\u00c3\u2014\u00c3\u00b7+\\-*/]/i,\n    'lookup_knowledge': /knowledge|definition|concept/i,\n    'analyze_text': /word count|keywords|character/i,\n    'convert_units': /miles|km|kilometer|convert/i,\n    'get_current_date': /date|time|today/i,\n    'format_data': /\\|.*\\|.*\\|/,\n    'generate_summary': /summary/i,\n    'reverse_text': /reverse/i\n  };\n  return patterns[t] && patterns[t].test(agentOutput);\n});\n\nconst toolCount = Math.max(toolsUsed.length, 1);\nconst toolSelectionScore = Math.min(toolCount / 5, 1.0);\n\nreturn [{\n  json: {\n    traceId,\n    query,\n    agentOutput,\n    toolsUsed,\n    toolCount,\n    toolSelectionScore: Math.round(toolSelectionScore * 100) / 100\n  }\n}];"
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000015",
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'multi-tool-agent-generation', model: 'gemma3:4b', input: { query: $json.query }, output: { answer: $json.agentOutput, toolsUsed: $json.toolsUsed }, metadata: { lab: 'lab09', pattern: 'tool-calling-mcp', toolCount: $json.toolCount } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'multi-tool-agent-generation', model: 'gemma3:4b', input: { query: $('Process Results').first().json.query }, output: { answer: $('Process Results').first().json.agentOutput, toolsUsed: $('Process Results').first().json.toolsUsed }, metadata: { lab: 'lab09', pattern: 'tool-calling-mcp', toolCount: $('Process Results').first().json.toolCount } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000016",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'tool-count', value: $json.toolCount, comment: `Tools used: ${$json.toolsUsed.join(', ')}` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'tool-selection', value: $json.toolSelectionScore, comment: `Tool selection quality: ${$json.toolCount} tools used for multi-part query` } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'tool-count', value: $('Process Results').first().json.toolCount, comment: `Tools used: ${$('Process Results').first().json.toolsUsed.join(', ')}` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'tool-selection', value: $('Process Results').first().json.toolSelectionScore, comment: `Tool selection quality: ${$('Process Results').first().json.toolCount} tools used for multi-part query` } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "b2c3d4e5-f6a7-8901-bcde-200000000017",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -263,88 +311,187 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -180]
+      "position": [
+        -100,
+        -180
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "Multi-Tool Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Multi-Tool Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "calculate": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "lookup_knowledge": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "analyze_text": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "convert_units": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "get_current_date": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "format_data": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "generate_summary": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "reverse_text": {
       "ai_tool": [
-        [{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Multi-Tool Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

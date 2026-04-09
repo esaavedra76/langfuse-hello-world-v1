@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab13-orchestrator-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab13-orchestrator-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
       },
       "id": "f6a7b8c9-d0e1-2345-fab0-600000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab13-a2a-orchestrator', sessionId: $json.sessionId, input: { task: $json.task }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', n8n: true, workerCount: Object.keys($json.workers).length } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab13-a2a-orchestrator', sessionId: $('Generate Trace ID').first().json.sessionId, input: { task: $('Generate Trace ID').first().json.task }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', n8n: true, workerCount: Object.keys($('Generate Trace ID').first().json.workers).length } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "f6a7b8c9-d0e1-2345-fab0-600000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.task }}",
+        "text": "={{ $('Generate Trace ID').first().json.task }}",
         "options": {
           "systemMessage": "You are an Orchestrator Agent responsible for decomposing complex research tasks into subtasks and distributing them to worker agents. Follow this process:\n\n1. Use decompose_task to break the research task into 2-5 specific, actionable subtasks\n2. For each subtask, use execute_subtask to route it to the appropriate worker (researcher, analyst, or advisor)\n3. Use search_knowledge when workers need specific cloud provider information\n4. Compile all worker outputs into a comprehensive final report\n\nOrchestration strategy:\n- Start with research subtasks (use 'researcher' worker)\n- Follow with analysis subtasks (use 'analyst' worker) \n- End with recommendation subtasks (use 'advisor' worker)\n\nAlways execute subtasks in a logical order where later tasks can build on earlier results."
         }
@@ -72,11 +83,14 @@
       "name": "Orchestrator Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.5,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 540]
+      "position": [
+        1100,
+        540
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "decompose_task",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1200, 540]
+      "position": [
+        1200,
+        540
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "execute_subtask",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 540]
+      "position": [
+        1350,
+        540
+      ]
     },
     {
       "parameters": {
@@ -123,7 +146,10 @@
       "name": "search_knowledge",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1500, 540]
+      "position": [
+        1500,
+        540
+      ]
     },
     {
       "parameters": {
@@ -133,65 +159,72 @@
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'orchestrator-agent-generation', model: 'gemma3:4b', input: { task: $json.task }, output: { report: $json.agentOutput, workersUsed: $json.workersUsed, subtaskCount: $json.estimatedSubtasks }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', workerCount: $json.workerCount } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'orchestrator-agent-generation', model: 'gemma3:4b', input: { task: $('Process Results').first().json.task }, output: { report: $('Process Results').first().json.agentOutput, workersUsed: $('Process Results').first().json.workersUsed, subtaskCount: $('Process Results').first().json.estimatedSubtasks }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', workerCount: $('Process Results').first().json.workerCount } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "f6a7b8c9-d0e1-2345-fab0-600000000011",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'decomposition-quality', value: $json.decompositionQuality, comment: `Task decomposed into ~${$json.estimatedSubtasks} subtasks` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'worker-count', value: $json.workerCount, comment: `Workers used: ${$json.workersUsed.join(', ')}` } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'decomposition-quality', value: $('Process Results').first().json.decompositionQuality, comment: `Task decomposed into ~${$('Process Results').first().json.estimatedSubtasks} subtasks` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'worker-count', value: $('Process Results').first().json.workerCount, comment: `Workers used: ${$('Process Results').first().json.workersUsed.join(', ')}` } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "f6a7b8c9-d0e1-2345-fab0-600000000012",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -203,63 +236,132 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -200]
+      "position": [
+        -100,
+        -200
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Orchestrator Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "Orchestrator Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "decompose_task": {
       "ai_tool": [
-        [{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "execute_subtask": {
       "ai_tool": [
-        [{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "search_knowledge": {
       "ai_tool": [
-        [{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

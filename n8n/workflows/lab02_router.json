@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,45 +30,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst traceEventId = uuid();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000003",
       "name": "Generate IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-02-router', sessionId: 'n8n-session', userId: 'n8n-user', input: { query: $json.query }, metadata: { source: 'n8n', lab: '02', pattern: 'router' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', timestamp: new Date().toISOString(), id: $('Generate IDs').first().json.traceEventId, body: { id: $('Generate IDs').first().json.traceId, name: 'n8n-lab-02-router', sessionId: 'n8n-session', userId: 'n8n-user', input: { query: $('Generate IDs').first().json.query }, metadata: { source: 'n8n', lab: '02', pattern: 'router' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000004",
       "name": "Create Langfuse Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.query }}",
+        "text": "={{ $('Generate IDs').first().json.query }}",
         "messages": {
           "messageValues": [
             {
@@ -79,11 +96,14 @@
       "name": "Classify Query",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.3,
@@ -94,7 +114,10 @@
       "name": "Ollama Chat Model - Classifier",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [900, 520]
+      "position": [
+        900,
+        520
+      ]
     },
     {
       "parameters": {
@@ -104,7 +127,10 @@
       "name": "Capture Classification",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 300]
+      "position": [
+        1100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -113,7 +139,9 @@
             {
               "outputKey": "technical",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": {
+                  "caseSensitive": false
+                },
                 "conditions": [
                   {
                     "leftValue": "={{ $json.classification }}",
@@ -129,7 +157,9 @@
             {
               "outputKey": "billing",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": {
+                  "caseSensitive": false
+                },
                 "conditions": [
                   {
                     "leftValue": "={{ $json.classification }}",
@@ -145,7 +175,9 @@
             {
               "outputKey": "general",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": {
+                  "caseSensitive": false
+                },
                 "conditions": [
                   {
                     "leftValue": "={{ $json.classification }}",
@@ -168,7 +200,10 @@
       "name": "Route by Category",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [1320, 300]
+      "position": [
+        1320,
+        300
+      ]
     },
     {
       "parameters": {
@@ -187,11 +222,14 @@
       "name": "Technical Handler",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1600, 100]
+      "position": [
+        1600,
+        100
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -202,7 +240,10 @@
       "name": "Ollama Chat Model - Technical",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1620, 320]
+      "position": [
+        1620,
+        320
+      ]
     },
     {
       "parameters": {
@@ -221,11 +262,14 @@
       "name": "Billing Handler",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1600, 400]
+      "position": [
+        1600,
+        400
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -236,7 +280,10 @@
       "name": "Ollama Chat Model - Billing",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1620, 620]
+      "position": [
+        1620,
+        620
+      ]
     },
     {
       "parameters": {
@@ -255,11 +302,14 @@
       "name": "General Handler",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1600, 700]
+      "position": [
+        1600,
+        700
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -270,37 +320,49 @@
       "name": "Ollama Chat Model - General",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1620, 920]
+      "position": [
+        1620,
+        920
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'general';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    handlerResponse: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000011",
       "name": "Capture Handler Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1880, 100]
+      "position": [
+        1880,
+        100
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'billing';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    handlerResponse: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000024",
       "name": "Capture Billing Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1880, 400]
+      "position": [
+        1880,
+        400
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst handlerResponse = item.text || item.response || '';\nconst route = item.classification || 'general';\n\nreturn [{\n  json: {\n    ...item,\n    handlerResponse,\n    routedTo: route\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    handlerResponse: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000025",
       "name": "Capture General Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1880, 700]
+      "position": [
+        1880,
+        700
+      ]
     },
     {
       "parameters": {
@@ -312,53 +374,72 @@
       "name": "Merge Results",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [2100, 400]
+      "position": [
+        2100,
+        400
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'classify-query', model: 'gemma3:4b', input: { query: $json.query }, output: $json.classification, metadata: { node: 'Classify Query' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'handle-' + ($json.routedTo || 'general'), model: 'gemma3:4b', input: { query: $json.query, classification: $json.classification }, output: $json.handlerResponse, metadata: { node: ($json.routedTo || 'general') + ' handler', routedTo: $json.routedTo } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture General Output').first().json.traceId, name: 'classify-query', model: 'gemma3:4b', input: { query: $('Capture General Output').first().json.query }, output: $('Capture General Output').first().json.classification, metadata: { node: 'Classify Query' } } }, { type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture General Output').first().json.traceId, name: 'handle-' + ($('Capture General Output').first().json.routedTo || 'general'), model: 'gemma3:4b', input: { query: $('Capture General Output').first().json.query, classification: $('Capture General Output').first().json.classification }, output: $('Capture General Output').first().json.handlerResponse, metadata: { node: ($('Capture General Output').first().json.routedTo || 'general') + ' handler', routedTo: $('Capture General Output').first().json.routedTo } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000013",
       "name": "Log Generations to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2320, 400],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2320,
+        400
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'routing-accuracy', value: 1, comment: 'Query routed to: ' + ($json.routedTo || 'unknown') } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture General Output').first().json.traceId, name: 'routing-accuracy', value: 1, comment: 'Query routed to: ' + ($('Capture General Output').first().json.routedTo || 'unknown') } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "b1a2c3d4-0002-4000-8000-000000000014",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2540, 400],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2540,
+        400
+      ]
     },
     {
       "parameters": {
@@ -371,7 +452,10 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -60]
+      "position": [
+        -40,
+        -60
+      ]
     }
   ],
   "connections": {

@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,46 +30,60 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst traceEventId = uuid();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
       },
       "id": "f1a2c3d4-0006-4000-8000-000000000003",
       "name": "Generate IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-06-react-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { claim: $json.claim }, metadata: { source: 'n8n', lab: '06', pattern: 'react-agent' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', timestamp: new Date().toISOString(), id: $('Generate IDs').first().json.traceEventId, body: { id: $('Generate IDs').first().json.traceId, name: 'n8n-lab-06-react-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { claim: $('Generate IDs').first().json.claim }, metadata: { source: 'n8n', lab: '06', pattern: 'react-agent' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "f1a2c3d4-0006-4000-8000-000000000004",
       "name": "Create Langfuse Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
         "promptType": "define",
-        "text": "=Verify the following claim by searching for facts and cross-referencing evidence. Break down the claim into individual assertions and verify each one.\n\nClaim: {{ $json.claim }}",
+        "text": "=Verify the following claim by searching for facts and cross-referencing evidence. Break down the claim into individual assertions and verify each one.\n\nClaim: {{ $('Generate IDs').first().json.claim }}",
         "options": {
           "systemMessage": "You are a fact-checking agent that uses the ReAct (Reasoning + Acting) pattern. For each claim:\n\n1. THINK: Break down the claim into individual verifiable assertions\n2. ACT: Use the search_facts tool to find relevant facts for each assertion\n3. OBSERVE: Review the search results\n4. ACT: Use the verify_claim tool to cross-reference the evidence\n5. THINK: Assess the overall accuracy\n\nAlways search for facts before making judgments. Use verify_claim to cross-reference after gathering evidence. Be thorough and check each individual assertion in the claim.\n\nProvide a final verdict with:\n- Overall: VERIFIED / PARTIALLY VERIFIED / UNVERIFIED\n- Individual assertion verdicts\n- Confidence level (high/medium/low)\n- Any corrections needed"
         }
@@ -75,11 +92,14 @@
       "name": "Fact Check Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [920, 300]
+      "position": [
+        920,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.3,
@@ -90,7 +110,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [820, 520]
+      "position": [
+        820,
+        520
+      ]
     },
     {
       "parameters": {
@@ -102,7 +125,10 @@
       "name": "Search Facts Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [940, 520]
+      "position": [
+        940,
+        520
+      ]
     },
     {
       "parameters": {
@@ -114,63 +140,85 @@
       "name": "Verify Claim Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [1060, 520]
+      "position": [
+        1060,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst agentOutput = item.text || item.output || item.response || '';\n\n// Try to extract verification results\nconst hasVerified = agentOutput.toLowerCase().includes('verified');\nconst hasPartial = agentOutput.toLowerCase().includes('partially');\nconst hasUnverified = agentOutput.toLowerCase().includes('unverified');\n\nlet verificationScore = 0.5;\nif (hasVerified && !hasPartial && !hasUnverified) verificationScore = 1.0;\nelse if (hasPartial) verificationScore = 0.7;\nelse if (hasUnverified) verificationScore = 0.3;\n\nreturn [{\n  json: {\n    ...item,\n    agentOutput,\n    verificationScore\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "f1a2c3d4-0006-4000-8000-000000000008",
       "name": "Capture Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'react-fact-check-agent', model: 'gemma3:4b', input: { claim: $json.claim }, output: $json.agentOutput, metadata: { tools: ['search_facts', 'verify_claim'], agentType: 'react-agent', pattern: 'reason-act-observe' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Agent Output').first().json.traceId, name: 'react-fact-check-agent', model: 'gemma3:4b', input: { claim: $('Capture Agent Output').first().json.claim }, output: $('Capture Agent Output').first().json.agentOutput, metadata: { tools: ['search_facts', 'verify_claim'], agentType: 'react-agent', pattern: 'reason-act-observe' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "f1a2c3d4-0006-4000-8000-000000000009",
       "name": "Log Generations to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1420, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        1420,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'verification-accuracy', value: $json.verificationScore, comment: 'Fact verification score based on ReAct agent analysis' } }, { type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'react-completeness', value: 1, comment: 'ReAct agent completed fact-checking cycle' } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Agent Output').first().json.traceId, name: 'verification-accuracy', value: $('Capture Agent Output').first().json.verificationScore, comment: 'Fact verification score based on ReAct agent analysis' } }, { type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Agent Output').first().json.traceId, name: 'react-completeness', value: 1, comment: 'ReAct agent completed fact-checking cycle' } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "f1a2c3d4-0006-4000-8000-000000000010",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1640, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        1640,
+        300
+      ]
     },
     {
       "parameters": {
@@ -183,7 +231,10 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -80]
+      "position": [
+        -40,
+        -80
+      ]
     }
   ],
   "connections": {

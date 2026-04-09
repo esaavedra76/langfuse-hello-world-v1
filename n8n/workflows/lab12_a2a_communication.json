@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab12-a2a-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab12-a2a-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
       },
       "id": "e5f6a7b8-c9d0-1234-efab-500000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab12-a2a-communication', sessionId: $json.sessionId, input: { task: $json.task }, metadata: { lab: 'lab12', pattern: 'a2a-communication', n8n: true, specialistCount: Object.keys($json.specialists).length } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab12-a2a-communication', sessionId: $('Generate Trace ID').first().json.sessionId, input: { task: $('Generate Trace ID').first().json.task }, metadata: { lab: 'lab12', pattern: 'a2a-communication', n8n: true, specialistCount: Object.keys($('Generate Trace ID').first().json.specialists).length } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "e5f6a7b8-c9d0-1234-efab-500000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.task }}",
+        "text": "={{ $('Generate Trace ID').first().json.task }}",
         "options": {
           "systemMessage": "You are a Coordinator Agent responsible for routing complex tasks to specialist agents. Follow this process:\n\n1. First, use discover_agents to see which specialist agents are available\n2. Analyze the task and determine which specialists should handle which aspects\n3. Use route_to_specialist to send each relevant subtask to the appropriate specialist (security, performance, or architecture)\n4. After receiving all specialist responses, use synthesize_results to combine them into a unified analysis\n5. Present the final synthesized analysis to the user\n\nAlways consult ALL relevant specialists for a comprehensive analysis. Do not try to answer domain-specific questions yourself."
         }
@@ -72,11 +83,14 @@
       "name": "Coordinator Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.5,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 540]
+      "position": [
+        1100,
+        540
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "discover_agents",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1200, 540]
+      "position": [
+        1200,
+        540
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "route_to_specialist",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 540]
+      "position": [
+        1350,
+        540
+      ]
     },
     {
       "parameters": {
@@ -123,7 +146,10 @@
       "name": "synthesize_results",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1500, 540]
+      "position": [
+        1500,
+        540
+      ]
     },
     {
       "parameters": {
@@ -133,65 +159,72 @@
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'coordinator-agent-generation', model: 'gemma3:4b', input: { task: $json.task }, output: { analysis: $json.agentOutput, agentsConsulted: $json.agentsConsulted }, metadata: { lab: 'lab12', pattern: 'a2a-communication', agentCount: $json.agentCount } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'coordinator-agent-generation', model: 'gemma3:4b', input: { task: $('Process Results').first().json.task }, output: { analysis: $('Process Results').first().json.agentOutput, agentsConsulted: $('Process Results').first().json.agentsConsulted }, metadata: { lab: 'lab12', pattern: 'a2a-communication', agentCount: $('Process Results').first().json.agentCount } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "e5f6a7b8-c9d0-1234-efab-500000000011",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'routing-accuracy', value: $json.routingAccuracy, comment: `Consulted ${$json.agentCount} of 3 specialists: ${$json.agentsConsulted.join(', ')}` } }, { id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'agent-count', value: $json.agentCount, comment: `${$json.agentCount} specialist agents were consulted` } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'routing-accuracy', value: $('Process Results').first().json.routingAccuracy, comment: `Consulted ${$('Process Results').first().json.agentCount} of 3 specialists: ${$('Process Results').first().json.agentsConsulted.join(', ')}` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'agent-count', value: $('Process Results').first().json.agentCount, comment: `${$('Process Results').first().json.agentCount} specialist agents were consulted` } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "e5f6a7b8-c9d0-1234-efab-500000000012",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -203,63 +236,132 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -220]
+      "position": [
+        -100,
+        -220
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "Coordinator Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Coordinator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Coordinator Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "Coordinator Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "Coordinator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "discover_agents": {
       "ai_tool": [
-        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Coordinator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "route_to_specialist": {
       "ai_tool": [
-        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Coordinator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "synthesize_results": {
       "ai_tool": [
-        [{ "node": "Coordinator Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "Coordinator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

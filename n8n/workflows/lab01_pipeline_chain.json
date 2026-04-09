@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -39,45 +42,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\nconst spanIdExtract = crypto.randomUUID();\nconst spanIdClassify = crypto.randomUUID();\nconst spanIdSummarize = crypto.randomUUID();\nconst genIdExtract = crypto.randomUUID();\nconst genIdClassify = crypto.randomUUID();\nconst genIdSummarize = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId,\n    spanIdExtract,\n    spanIdClassify,\n    spanIdSummarize,\n    genIdExtract,\n    genIdClassify,\n    genIdSummarize\n  }\n}];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst traceEventId = uuid();\nconst spanIdExtract = uuid();\nconst spanIdClassify = uuid();\nconst spanIdSummarize = uuid();\nconst genIdExtract = uuid();\nconst genIdClassify = uuid();\nconst genIdSummarize = uuid();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId,\n    spanIdExtract,\n    spanIdClassify,\n    spanIdSummarize,\n    genIdExtract,\n    genIdClassify,\n    genIdSummarize\n  }\n}];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000003",
       "name": "Generate IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-01-pipeline-chain', sessionId: 'n8n-session', userId: 'n8n-user', input: { feedback: $json.feedback }, metadata: { source: 'n8n', lab: '01', pattern: 'pipeline-chain' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', timestamp: new Date().toISOString(), id: $('Generate IDs').first().json.traceEventId, body: { id: $('Generate IDs').first().json.traceId, name: 'n8n-lab-01-pipeline-chain', sessionId: 'n8n-session', userId: 'n8n-user', input: { feedback: $('Generate IDs').first().json.feedback }, metadata: { source: 'n8n', lab: '01', pattern: 'pipeline-chain' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000004",
       "name": "Create Langfuse Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.feedback }}",
+        "text": "={{ $('Generate IDs').first().json.feedback }}",
         "messages": {
           "messageValues": [
             {
@@ -91,11 +108,14 @@
       "name": "Extract Issues",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -106,17 +126,23 @@
       "name": "Ollama Chat Model - Extract",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [900, 520]
+      "position": [
+        900,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    extractedIssues: item.text || item.response || ''\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    extractedIssues: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000006",
       "name": "Capture Extract Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 300]
+      "position": [
+        1100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -135,11 +161,14 @@
       "name": "Classify Feedback",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1320, 300]
+      "position": [
+        1320,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -150,17 +179,23 @@
       "name": "Ollama Chat Model - Classify",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1340, 520]
+      "position": [
+        1340,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    classification: item.text || item.response || ''\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nconst prev = $('Capture Extract Output').first().json;\nreturn [{\n  json: {\n    ...original,\n    extractedIssues: prev.extractedIssues,\n    classification: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000008",
       "name": "Capture Classify Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1540, 300]
+      "position": [
+        1540,
+        300
+      ]
     },
     {
       "parameters": {
@@ -179,11 +214,14 @@
       "name": "Summarize Actions",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1760, 300]
+      "position": [
+        1760,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -194,63 +232,67 @@
       "name": "Ollama Chat Model - Summarize",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1780, 520]
+      "position": [
+        1780,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst actionSummary = item.text || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    actionSummary\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nconst prev = $('Capture Classify Output').first().json;\nreturn [{\n  json: {\n    ...original,\n    extractedIssues: prev.extractedIssues,\n    classification: prev.classification,\n    actionSummary: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000013",
       "name": "Capture Summary Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1980, 300]
+      "position": [
+        1980,
+        300
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'extract-issues', model: 'gemma3:4b', input: { feedback: $json.feedback }, output: $json.extractedIssues, metadata: { stage: 1, node: 'Extract Issues' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'classify-feedback', model: 'gemma3:4b', input: { feedback: $json.feedback, extractedIssues: $json.extractedIssues }, output: $json.classification, metadata: { stage: 2, node: 'Classify Feedback' } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'summarize-actions', model: 'gemma3:4b', input: { feedback: $json.feedback, extractedIssues: $json.extractedIssues, classification: $json.classification }, output: $json.actionSummary, metadata: { stage: 3, node: 'Summarize Actions' } } }] }) }}",
-        "options": {}
+        "jsCode": "const d = $('Capture Summary Output').first().json;\nconst ids = $('Generate IDs').first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst now = Date.now();\nconst hasExtract = d.extractedIssues && d.extractedIssues.length > 10;\nconst hasClassify = d.classification && d.classification.length > 5;\nconst hasAll = hasExtract && hasClassify && d.actionSummary;\nconst classValid = /positive|negative|neutral/i.test(d.classification || '') && /high|medium|low/i.test(d.classification || '');\n\nconst payload = { batch: [\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'extract-issues', model: model,\n      startTime: new Date(now - 6000).toISOString(), endTime: new Date(now - 4000).toISOString(),\n      input: [{ role: 'system', content: 'You extract key issues from customer feedback.' }, { role: 'user', content: d.feedback }],\n      output: d.extractedIssues, metadata: { stage: 1, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'classify-feedback', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now - 2000).toISOString(),\n      input: [{ role: 'system', content: 'You classify feedback.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues }],\n      output: d.classification, metadata: { stage: 2, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { traceId: ids.traceId, name: 'summarize-actions', model: model,\n      startTime: new Date(now - 2000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You write action summaries.' }, { role: 'user', content: 'Feedback: ' + d.feedback + '\\nIssues: ' + d.extractedIssues + '\\nClassification: ' + d.classification }],\n      output: d.actionSummary, metadata: { stage: 3, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'pipeline-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 3 stages produced output' : 'Some stages may be incomplete' } },\n  { type: 'score-create', id: uuid(), timestamp: new Date().toISOString(),\n    body: { traceId: ids.traceId, name: 'classification-valid', value: classValid, dataType: 'BOOLEAN',\n      comment: 'Sentiment and urgency present in classification' } }\n] };\n\nreturn [{ json: { ...d, langfusePayload: JSON.stringify(payload) } }];"
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000014",
-      "name": "Log Generations to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [2200, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "name": "Build Langfuse Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'pipeline-completeness', value: 1, comment: 'All 3 pipeline stages completed successfully' } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ $json.langfusePayload }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
-      "id": "a1b2c3d4-0001-4000-8000-000000000015",
-      "name": "Score Trace",
+      "id": "a1b2c3d4-0001-4000-8000-000000000017",
+      "name": "Send to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2420, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2420,
+        300
+      ]
     },
     {
       "parameters": {
@@ -263,7 +305,10 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -60]
+      "position": [
+        -40,
+        -60
+      ]
     }
   ],
   "connections": {
@@ -403,18 +448,18 @@
       "main": [
         [
           {
-            "node": "Log Generations to Langfuse",
+            "node": "Build Langfuse Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Log Generations to Langfuse": {
+    "Build Langfuse Payload": {
       "main": [
         [
           {
-            "node": "Score Trace",
+            "node": "Send to Langfuse",
             "type": "main",
             "index": 0
           }

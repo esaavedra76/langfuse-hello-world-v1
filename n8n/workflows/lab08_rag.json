@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab08-rag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab08-rag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
       },
       "id": "a1b2c3d4-e5f6-7890-abcd-100000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab08-rag-bm25', sessionId: $json.sessionId, input: { question: $json.question }, metadata: { lab: 'lab08', pattern: 'rag-bm25-retrieval', n8n: true, documentCount: $json.documents.length } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab08-rag-bm25', sessionId: $('Generate Trace ID').first().json.sessionId, input: { question: $('Generate Trace ID').first().json.question }, metadata: { lab: 'lab08', pattern: 'rag-bm25-retrieval', n8n: true, documentCount: $('Generate Trace ID').first().json.documents.length } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a1b2c3d4-e5f6-7890-abcd-100000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.question }}",
+        "text": "={{ $('Generate Trace ID').first().json.question }}",
         "options": {
           "systemMessage": "You are a knowledge assistant with access to a document database. Search the document database to find relevant information, evaluate its relevance, and provide grounded answers. Always cite document IDs in your response using the format [DOC-ID]. Follow these steps:\n1. Search for documents relevant to the question using search_documents\n2. Evaluate the relevance of retrieved documents using evaluate_relevance\n3. Synthesize a comprehensive answer citing the most relevant documents"
         }
@@ -72,11 +83,14 @@
       "name": "RAG Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.3,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 520]
+      "position": [
+        1100,
+        520
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "search_documents",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1200, 520]
+      "position": [
+        1200,
+        520
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "evaluate_relevance",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 520]
+      "position": [
+        1350,
+        520
+      ]
     },
     {
       "parameters": {
@@ -121,65 +144,72 @@
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'rag-agent-generation', model: 'gemma3:4b', input: { question: $json.question }, output: { answer: $json.agentOutput, citations: $json.citations }, metadata: { lab: 'lab08', pattern: 'rag-bm25', citationCount: $json.citations.length } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'rag-agent-generation', model: 'gemma3:4b', input: { question: $('Process Results').first().json.question }, output: { answer: $('Process Results').first().json.agentOutput, citations: $('Process Results').first().json.citations }, metadata: { lab: 'lab08', pattern: 'rag-bm25', citationCount: $('Process Results').first().json.citations.length } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a1b2c3d4-e5f6-7890-abcd-100000000010",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'retrieval-relevance', value: $json.relevanceScore, comment: `Retrieved ${$json.citations.length} unique document citations: ${$json.citations.join(', ')}` } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'retrieval-relevance', value: $('Process Results').first().json.relevanceScore, comment: `Retrieved ${$('Process Results').first().json.citations.length} unique document citations: ${$('Process Results').first().json.citations.join(', ')}` } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "a1b2c3d4-e5f6-7890-abcd-100000000011",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -191,58 +221,121 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -120]
+      "position": [
+        -100,
+        -120
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "RAG Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "RAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "RAG Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "RAG Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "search_documents": {
       "ai_tool": [
-        [{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "evaluate_relevance": {
       "ai_tool": [
-        [{ "node": "RAG Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

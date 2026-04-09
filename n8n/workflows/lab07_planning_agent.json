@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,45 +30,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst traceEventId = crypto.randomUUID();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst traceEventId = uuid();\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    traceId,\n    traceEventId\n  }\n}];"
       },
       "id": "71a2c3d4-0007-4000-8000-000000000003",
       "name": "Generate IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 300]
+      "position": [
+        440,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', id: $json.traceEventId, body: { id: $json.traceId, name: 'n8n-lab-07-planning-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { researchTask: $json.researchTask }, metadata: { source: 'n8n', lab: '07', pattern: 'planning-agent' } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'trace-create', timestamp: new Date().toISOString(), id: $('Generate IDs').first().json.traceEventId, body: { id: $('Generate IDs').first().json.traceId, name: 'n8n-lab-07-planning-agent', sessionId: 'n8n-session', userId: 'n8n-user', input: { researchTask: $('Generate IDs').first().json.researchTask }, metadata: { source: 'n8n', lab: '07', pattern: 'planning-agent' } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "71a2c3d4-0007-4000-8000-000000000004",
       "name": "Create Langfuse Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        660,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Research task: {{ $json.researchTask }}\n\nCreate a numbered plan to complete this research task. Each step should be a specific, actionable research action. Use 3-6 steps.",
+        "text": "=Research task: {{ $('Generate IDs').first().json.researchTask }}\n\nCreate a numbered plan to complete this research task. Each step should be a specific, actionable research action. Use 3-6 steps.",
         "messages": {
           "messageValues": [
             {
@@ -79,11 +96,14 @@
       "name": "Create Plan",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [880, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.5,
@@ -94,7 +114,10 @@
       "name": "Ollama Chat Model - Planner",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [900, 520]
+      "position": [
+        900,
+        520
+      ]
     },
     {
       "parameters": {
@@ -104,7 +127,10 @@
       "name": "Parse Plan into Steps",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 300]
+      "position": [
+        1100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -119,11 +145,14 @@
       "name": "Execute Step",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1360, 300]
+      "position": [
+        1360,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.7,
@@ -134,7 +163,10 @@
       "name": "Ollama Chat Model - Executor",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1260, 520]
+      "position": [
+        1260,
+        520
+      ]
     },
     {
       "parameters": {
@@ -146,7 +178,10 @@
       "name": "Research Topic Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [1360, 520]
+      "position": [
+        1360,
+        520
+      ]
     },
     {
       "parameters": {
@@ -158,7 +193,10 @@
       "name": "Compare Items Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [1460, 520]
+      "position": [
+        1460,
+        520
+      ]
     },
     {
       "parameters": {
@@ -170,17 +208,23 @@
       "name": "Write Summary Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [1560, 520]
+      "position": [
+        1560,
+        520
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst stepResult = item.text || item.output || item.response || '';\n\nreturn [{\n  json: {\n    ...item,\n    stepResult,\n    stepCompleted: true\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Generate IDs').first().json;\nreturn [{\n  json: {\n    ...original,\n    stepResult: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
       "id": "71a2c3d4-0007-4000-8000-000000000011",
       "name": "Capture Step Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1620, 300]
+      "position": [
+        1620,
+        300
+      ]
     },
     {
       "parameters": {
@@ -190,53 +234,72 @@
       "name": "Aggregate Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1840, 300]
+      "position": [
+        1840,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'create-plan', model: 'gemma3:4b', input: { researchTask: $json.researchTask }, output: $json.planText, metadata: { stage: 'planning', totalSteps: $json.totalSteps } } }, { type: 'generation-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'execute-plan-steps', model: 'gemma3:4b', input: { plan: $json.planText, stepsExecuted: $json.stepsCompleted }, output: $json.allResults, metadata: { stage: 'execution', stepsCompleted: $json.stepsCompleted, tools: ['research_topic', 'compare_items', 'write_summary'] } } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Step Result').first().json.traceId, name: 'create-plan', model: 'gemma3:4b', input: { researchTask: $('Capture Step Result').first().json.researchTask }, output: $('Capture Step Result').first().json.planText, metadata: { stage: 'planning', totalSteps: $('Capture Step Result').first().json.totalSteps } } }, { type: 'generation-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Step Result').first().json.traceId, name: 'execute-plan-steps', model: 'gemma3:4b', input: { plan: $('Capture Step Result').first().json.planText, stepsExecuted: $('Capture Step Result').first().json.stepsCompleted }, output: $('Capture Step Result').first().json.allResults, metadata: { stage: 'execution', stepsCompleted: $('Capture Step Result').first().json.stepsCompleted, tools: ['research_topic', 'compare_items', 'write_summary'] } } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "71a2c3d4-0007-4000-8000-000000000013",
       "name": "Log Generations to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2060, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2060,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'plan-execution-completeness', value: $json.stepsCompleted / $json.totalSteps, comment: $json.stepsCompleted + ' of ' + $json.totalSteps + ' steps completed' } }, { type: 'score-create', id: crypto.randomUUID(), body: { traceId: $json.traceId, name: 'planning-agent-success', value: 1, comment: 'Planning agent created and executed research plan successfully' } }] }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ batch: [{ type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Step Result').first().json.traceId, name: 'plan-execution-completeness', value: $('Capture Step Result').first().json.stepsCompleted / $('Capture Step Result').first().json.totalSteps, comment: $('Capture Step Result').first().json.stepsCompleted + ' of ' + $('Capture Step Result').first().json.totalSteps + ' steps completed' } }, { type: 'score-create', timestamp: new Date().toISOString(), id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), body: { traceId: $('Capture Step Result').first().json.traceId, name: 'planning-agent-success', value: 1, comment: 'Planning agent created and executed research plan successfully' } }] }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
       },
       "id": "71a2c3d4-0007-4000-8000-000000000014",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2280, 300],
-      "credentials": {
-        "httpBasicAuth": {
-          "id": "langfuse-basic-auth",
-          "name": "Langfuse Basic Auth"
-        }
-      }
+      "position": [
+        2280,
+        300
+      ]
     },
     {
       "parameters": {
@@ -249,7 +312,10 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -100]
+      "position": [
+        -40,
+        -100
+      ]
     }
   ],
   "connections": {

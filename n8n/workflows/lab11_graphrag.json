@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -19,51 +22,59 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [300, 300]
+      "position": [
+        300,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = crypto.randomUUID();\nconst sessionId = `lab11-graphrag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
+        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab11-graphrag-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
       },
       "id": "d4e5f6a7-b8c9-0123-defa-400000000003",
       "name": "Generate Trace ID",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [600, 300]
+      "position": [
+        600,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $json.traceId, name: 'lab11-graphrag', sessionId: $json.sessionId, input: { question: $json.question }, metadata: { lab: 'lab11', pattern: 'graphrag-knowledge-graph', n8n: true, entityCount: $json.knowledge_graph.entities.length, edgeCount: $json.knowledge_graph.edges.length, communityCount: $json.knowledge_graph.communities.length } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab11-graphrag', sessionId: $('Generate Trace ID').first().json.sessionId, input: { question: $('Generate Trace ID').first().json.question }, metadata: { lab: 'lab11', pattern: 'graphrag-knowledge-graph', n8n: true, entityCount: $('Generate Trace ID').first().json.knowledge_graph.entities.length, edgeCount: $('Generate Trace ID').first().json.knowledge_graph.edges.length, communityCount: $('Generate Trace ID').first().json.knowledge_graph.communities.length } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "d4e5f6a7-b8c9-0123-defa-400000000004",
       "name": "Create Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 300]
+      "position": [
+        900,
+        300
+      ]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $json.question }}",
+        "text": "={{ $('Generate Trace ID').first().json.question }}",
         "options": {
           "systemMessage": "You are a graph-aware research assistant with access to a knowledge graph containing entities, relationships, and community structures about AI/ML frameworks and organizations. Query the knowledge graph to find entities, relationships, and community patterns. Use graph traversal for multi-hop reasoning. Follow these steps:\n1. Use query_knowledge_graph to find entities directly related to the question\n2. Use query_knowledge_graph again to explore connected entities (2-hop traversal)\n3. Use list_graph_communities to understand the broader ecosystem structure\n4. Synthesize findings into a comprehensive answer that leverages graph structure\n\nAlways reference entity IDs (e.g., [E001]) and relationship types in your answer."
         }
@@ -72,11 +83,14 @@
       "name": "GraphRAG Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [1200, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma3:4b",
+        "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
         "options": {
           "temperature": 0.3,
@@ -87,7 +101,10 @@
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [1100, 540]
+      "position": [
+        1100,
+        540
+      ]
     },
     {
       "parameters": {
@@ -99,7 +116,10 @@
       "name": "query_knowledge_graph",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1200, 540]
+      "position": [
+        1200,
+        540
+      ]
     },
     {
       "parameters": {
@@ -111,7 +131,10 @@
       "name": "list_graph_communities",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1,
-      "position": [1350, 540]
+      "position": [
+        1350,
+        540
+      ]
     },
     {
       "parameters": {
@@ -121,65 +144,72 @@
       "name": "Process Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1500, 300]
+      "position": [
+        1500,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'graphrag-generation', model: 'gemma3:4b', input: { question: $json.question }, output: { answer: $json.agentOutput, entitiesMentioned: $json.entitiesMentioned }, metadata: { lab: 'lab11', pattern: 'graphrag', entityCoverage: $json.entityCoverage } } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'graphrag-generation', model: 'gemma3:4b', input: { question: $('Process Results').first().json.question }, output: { answer: $('Process Results').first().json.agentOutput, entitiesMentioned: $('Process Results').first().json.entitiesMentioned }, metadata: { lab: 'lab11', pattern: 'graphrag', entityCoverage: $('Process Results').first().json.entityCoverage } } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "d4e5f6a7-b8c9-0123-defa-400000000010",
       "name": "Log to Langfuse",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1800, 300]
+      "position": [
+        1800,
+        300
+      ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://langfuse-web:3000/api/public/ingestion",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: crypto.randomUUID(), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $json.traceId, name: 'entity-coverage', value: $json.entityCoverage, comment: `Covered ${$json.entitiesMentioned.length} of ${$json.totalEntities} entities: ${$json.entitiesMentioned.join(', ')}` } }] }) }}",
+        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'entity-coverage', value: $('Process Results').first().json.entityCoverage, comment: `Covered ${$('Process Results').first().json.entitiesMentioned.length} of ${$('Process Results').first().json.totalEntities} entities: ${$('Process Results').first().json.entitiesMentioned.join(', ')}` } }] }) }}",
         "options": {},
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Basic {{ Buffer.from('pk-lf-hello-world:sk-lf-hello-world').toString('base64') }}"
+              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
             },
             {
               "name": "Content-Type",
               "value": "application/json"
             }
           ]
-        }
+        },
+        "sendHeaders": true
       },
       "id": "d4e5f6a7-b8c9-0123-defa-400000000011",
       "name": "Score Trace",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2100, 300]
+      "position": [
+        2100,
+        300
+      ]
     },
     {
       "parameters": {
@@ -191,58 +221,121 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-100, -180]
+      "position": [
+        -100,
+        -180
+      ]
     }
   ],
   "connections": {
     "Manual Trigger": {
       "main": [
-        [{ "node": "Set Input", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Set Input": {
       "main": [
-        [{ "node": "Generate Trace ID", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Generate Trace ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Generate Trace ID": {
       "main": [
-        [{ "node": "Create Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Create Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Create Trace": {
       "main": [
-        [{ "node": "GraphRAG Agent", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "GraphRAG Agent": {
       "main": [
-        [{ "node": "Process Results", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Ollama Chat Model": {
       "ai_languageModel": [
-        [{ "node": "GraphRAG Agent", "type": "ai_languageModel", "index": 0 }]
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
       ]
     },
     "query_knowledge_graph": {
       "ai_tool": [
-        [{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "list_graph_communities": {
       "ai_tool": [
-        [{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
       ]
     },
     "Process Results": {
       "main": [
-        [{ "node": "Log to Langfuse", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Log to Langfuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Log to Langfuse": {
       "main": [
-        [{ "node": "Score Trace", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Score Trace",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
