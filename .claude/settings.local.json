@@ -196,7 +196,8 @@
       "WebFetch(domain:latenode.com)",
       "WebFetch(domain:www.npmjs.com)",
       "WebFetch(domain:deepwiki.com)",
-      "WebFetch(domain:n8n.io)"
+      "WebFetch(domain:n8n.io)",
+      "Bash(docker restart:*)"
     ]
   }
 }
