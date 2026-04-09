@@ -21,7 +21,7 @@ import requests as http_requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import uvicorn
-from langfuse import get_client, observe
+from langfuse import get_client, observe, propagate_attributes
 
 logging.basicConfig(
     level=logging.INFO,
@@ -300,7 +300,8 @@ def send_task(body: TaskRequest):
     task_id = str(uuid.uuid4())[:8]
     log.info("task %s | agent=%s | input=%s", task_id, agent["name"], body.input_text[:80])
 
-    result = _execute_task(agent, task_id, body.input_text, body.sender)
+    with propagate_attributes(tags=["a2a-server", agent["name"]], metadata={"task_id": task_id}):
+        result = _execute_task(agent, task_id, body.input_text, body.sender)
     langfuse.flush()
     return result
 
