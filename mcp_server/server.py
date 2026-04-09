@@ -423,6 +423,325 @@ def get_sensor_summary(location: str = "") -> str:
 
 
 # =============================================================================
+# OpenAPI spec (served at /openapi.json and /docs)
+# =============================================================================
+
+from starlette.requests import Request
+from starlette.responses import JSONResponse, HTMLResponse
+
+OPENAPI_SPEC = {
+    "openapi": "3.1.0",
+    "info": {
+        "title": "IoT Sensor MCP Server",
+        "version": "1.0.0",
+        "description": (
+            "MCP server exposing IoT sensor monitoring tools backed by MongoDB.\n\n"
+            "**Transport:** MCP Streamable HTTP at `/mcp`\n\n"
+            "This spec documents the tools available via the Model Context Protocol. "
+            "Clients connect using an MCP SDK (e.g. `fastmcp.Client`, `pydantic-ai "
+            "MCPServerStreamableHTTP`) -- the paths below describe each tool's semantics, "
+            "not REST endpoints."
+        ),
+    },
+    "servers": [
+        {"url": "http://localhost:8001", "description": "Local Docker"},
+    ],
+    "tags": [
+        {"name": "Sensor Discovery", "description": "List and inspect sensor metadata"},
+        {"name": "Readings", "description": "Retrieve live and historical measurements"},
+        {"name": "Analytics", "description": "Aggregation, comparison, and anomaly detection"},
+    ],
+    "paths": {
+        "/tool/list_sensors": {
+            "post": {
+                "operationId": "list_sensors",
+                "tags": ["Sensor Discovery"],
+                "summary": "List all available IoT sensors",
+                "description": "List all IoT sensors, optionally filtered by location. Returns sensor metadata including sensor_id, name, type, unit, and location.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListSensorsInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "JSON array of sensor metadata",
+                        "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Sensor"}}}},
+                    },
+                },
+            },
+        },
+        "/tool/get_sensor_info": {
+            "post": {
+                "operationId": "get_sensor_info",
+                "tags": ["Sensor Discovery"],
+                "summary": "Get detailed metadata for a specific sensor",
+                "description": "Returns full metadata for a single sensor identified by sensor_id.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SensorIdInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sensor metadata object",
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Sensor"}}},
+                    },
+                },
+            },
+        },
+        "/tool/get_latest_reading": {
+            "post": {
+                "operationId": "get_latest_reading",
+                "tags": ["Readings"],
+                "summary": "Get the most recent measurement for a sensor",
+                "description": "Returns the single most recent measurement for the given sensor, including timestamp, value, and unit.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SensorIdInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Latest measurement",
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Measurement"}}},
+                    },
+                },
+            },
+        },
+        "/tool/query_measurements": {
+            "post": {
+                "operationId": "query_measurements",
+                "tags": ["Readings"],
+                "summary": "Query historical measurements for a sensor",
+                "description": "Returns up to `limit` measurements within the last `hours_back` hours, sorted by time descending.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/QueryMeasurementsInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of measurements",
+                        "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Measurement"}}}},
+                    },
+                },
+            },
+        },
+        "/tool/aggregate_measurements": {
+            "post": {
+                "operationId": "aggregate_measurements",
+                "tags": ["Analytics"],
+                "summary": "Get aggregated statistics for a sensor",
+                "description": "Computes min, max, average, and count over the last `hours_back` hours for the given sensor.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AggregateInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Aggregated statistics",
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AggregateResult"}}},
+                    },
+                },
+            },
+        },
+        "/tool/compare_sensors": {
+            "post": {
+                "operationId": "compare_sensors",
+                "tags": ["Analytics"],
+                "summary": "Compare aggregated statistics across multiple sensors",
+                "description": "Returns side-by-side min/max/avg stats for each sensor in the comma-separated list.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CompareSensorsInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of per-sensor aggregated stats",
+                        "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AggregateResult"}}}},
+                    },
+                },
+            },
+        },
+        "/tool/detect_anomalies": {
+            "post": {
+                "operationId": "detect_anomalies",
+                "tags": ["Analytics"],
+                "summary": "Find anomalous readings for a sensor",
+                "description": "Returns measurements flagged as anomalous (outside normal range) within the last `hours_back` hours.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DetectAnomaliesInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of anomalous readings",
+                        "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Measurement"}}}},
+                    },
+                },
+            },
+        },
+        "/tool/get_sensor_summary": {
+            "post": {
+                "operationId": "get_sensor_summary",
+                "tags": ["Analytics"],
+                "summary": "Get activity summary for all sensors",
+                "description": "Returns each sensor's latest reading and 24-hour aggregated stats, optionally filtered by location.",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ListSensorsInput"}}},
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of per-sensor summaries",
+                        "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/SensorSummary"}}}},
+                    },
+                },
+            },
+        },
+    },
+    "components": {
+        "schemas": {
+            "ListSensorsInput": {
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "type": "string",
+                        "description": "Filter by location (greenhouse, warehouse, rooftop, server_room). Empty for all.",
+                        "default": "",
+                        "enum": ["", "greenhouse", "warehouse", "rooftop", "server_room"],
+                    },
+                },
+            },
+            "SensorIdInput": {
+                "type": "object",
+                "required": ["sensor_id"],
+                "properties": {
+                    "sensor_id": {
+                        "type": "string",
+                        "description": "The sensor identifier",
+                        "example": "greenhouse-temp-01",
+                    },
+                },
+            },
+            "QueryMeasurementsInput": {
+                "type": "object",
+                "required": ["sensor_id"],
+                "properties": {
+                    "sensor_id": {"type": "string", "description": "The sensor identifier", "example": "greenhouse-temp-01"},
+                    "hours_back": {"type": "integer", "description": "How many hours back to query", "default": 24, "minimum": 1, "maximum": 720},
+                    "limit": {"type": "integer", "description": "Maximum number of results", "default": 50, "minimum": 1, "maximum": 200},
+                },
+            },
+            "AggregateInput": {
+                "type": "object",
+                "required": ["sensor_id"],
+                "properties": {
+                    "sensor_id": {"type": "string", "description": "The sensor identifier", "example": "serverroom-temp-01"},
+                    "hours_back": {"type": "integer", "description": "How many hours back to aggregate", "default": 24, "minimum": 1, "maximum": 720},
+                },
+            },
+            "CompareSensorsInput": {
+                "type": "object",
+                "required": ["sensor_ids"],
+                "properties": {
+                    "sensor_ids": {"type": "string", "description": "Comma-separated sensor IDs", "example": "greenhouse-humidity-01,warehouse-humidity-01"},
+                    "hours_back": {"type": "integer", "description": "How many hours back to compare", "default": 24, "minimum": 1, "maximum": 720},
+                },
+            },
+            "DetectAnomaliesInput": {
+                "type": "object",
+                "required": ["sensor_id"],
+                "properties": {
+                    "sensor_id": {"type": "string", "description": "The sensor identifier", "example": "greenhouse-temp-01"},
+                    "hours_back": {"type": "integer", "description": "How many hours back to search", "default": 168, "minimum": 1, "maximum": 720},
+                },
+            },
+            "Sensor": {
+                "type": "object",
+                "properties": {
+                    "sensor_id": {"type": "string", "example": "greenhouse-temp-01"},
+                    "name": {"type": "string", "example": "Greenhouse Temperature A"},
+                    "type": {"type": "string", "example": "temperature"},
+                    "unit": {"type": "string", "example": "celsius"},
+                    "location": {"type": "string", "example": "greenhouse"},
+                    "installed_date": {"type": "string", "example": "2025-01-15"},
+                    "status": {"type": "string", "example": "active"},
+                },
+            },
+            "Measurement": {
+                "type": "object",
+                "properties": {
+                    "sensor_id": {"type": "string", "example": "greenhouse-temp-01"},
+                    "timestamp": {"type": "string", "format": "date-time", "example": "2026-04-09T12:30:00Z"},
+                    "value": {"type": "number", "example": 24.5},
+                    "unit": {"type": "string", "example": "celsius"},
+                    "anomaly": {"type": "boolean", "example": False},
+                },
+            },
+            "AggregateResult": {
+                "type": "object",
+                "properties": {
+                    "sensor_id": {"type": "string", "example": "greenhouse-temp-01"},
+                    "min": {"type": "number", "example": 18.3},
+                    "max": {"type": "number", "example": 31.7},
+                    "avg": {"type": "number", "example": 24.52},
+                    "count": {"type": "integer", "example": 96},
+                    "unit": {"type": "string", "example": "celsius"},
+                    "first_ts": {"type": "string", "format": "date-time"},
+                    "last_ts": {"type": "string", "format": "date-time"},
+                },
+            },
+            "SensorSummary": {
+                "type": "object",
+                "properties": {
+                    "sensor_id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "type": {"type": "string"},
+                    "unit": {"type": "string"},
+                    "location": {"type": "string"},
+                    "latest_value": {"type": "number"},
+                    "latest_timestamp": {"type": "string", "format": "date-time"},
+                    "avg_24h": {"type": "number"},
+                    "min_24h": {"type": "number"},
+                    "max_24h": {"type": "number"},
+                    "readings_24h": {"type": "integer"},
+                },
+            },
+        },
+    },
+}
+
+
+@mcp.custom_route("/openapi.json", methods=["GET"])
+async def openapi_json(request: Request) -> JSONResponse:
+    """Serve the OpenAPI 3.1 specification."""
+    return JSONResponse(OPENAPI_SPEC)
+
+
+@mcp.custom_route("/docs", methods=["GET"])
+async def swagger_ui(request: Request) -> HTMLResponse:
+    """Serve Swagger UI for interactive API documentation."""
+    return HTMLResponse("""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IoT Sensor MCP Server — API Docs</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    SwaggerUIBundle({
+      url: '/openapi.json',
+      dom_id: '#swagger-ui',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+      layout: 'BaseLayout',
+    });
+  </script>
+</body>
+</html>""")
+
+
+# =============================================================================
 # Entrypoint
 # =============================================================================
 
