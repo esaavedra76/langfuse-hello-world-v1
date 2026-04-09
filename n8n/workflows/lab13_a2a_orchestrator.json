@@ -1,377 +1,158 @@
 {
-  "name": "Lab 13 - A2A Orchestrator (Task Decomposition)",
+  "name": "Lab 13 - A2A Orchestrator",
   "nodes": [
     {
       "parameters": {},
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000001",
+      "id": "f6a7b8c9-0013-4000-8000-000000000001",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        300
-      ]
+      "position": [0, 300]
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={\n  \"task\": \"Research and compare the top 3 cloud providers (AWS, Azure, GCP) for deploying a machine learning inference pipeline. Consider: compute options for GPU workloads, managed ML services, cost structure for inference at scale, containerization support, and auto-scaling capabilities. Provide a recommendation for a startup processing 1 million inference requests per day.\",\n  \"knowledge_base\": {\n    \"aws\": {\n      \"compute\": \"EC2 P4d/P5 instances with NVIDIA A100/H100 GPUs. SageMaker for managed ML. ECS/EKS for containers. Lambda for serverless (limited GPU). Inferentia chips for cost-effective inference.\",\n      \"ml_services\": \"SageMaker (training, hosting, endpoints), Bedrock (foundation models), Comprehend (NLP), Rekognition (vision). SageMaker endpoints support auto-scaling and A/B testing.\",\n      \"pricing\": \"Pay-per-use with Reserved Instances (up to 72% savings). Spot instances for training (up to 90% savings). SageMaker inference: ~$0.05-0.50/hour per instance depending on size. Inferentia: ~40% cheaper than GPU.\",\n      \"containers\": \"ECS (managed), EKS (Kubernetes), Fargate (serverless containers). Deep Learning Containers pre-built with frameworks. ECR for registry.\",\n      \"scaling\": \"Auto Scaling Groups, SageMaker auto-scaling, EKS Horizontal Pod Autoscaler, Application Auto Scaling. Target tracking and step scaling policies.\"\n    },\n    \"azure\": {\n      \"compute\": \"NC/ND-series VMs with NVIDIA T4/A100/H100 GPUs. Azure ML for managed ML. AKS for containers. Maia AI accelerator (preview).\",\n      \"ml_services\": \"Azure Machine Learning (training, deployment, MLOps), Azure OpenAI Service, Cognitive Services (vision, speech, language). Managed online endpoints with auto-scaling.\",\n      \"pricing\": \"Pay-as-you-go with Reserved VM Instances (up to 72% savings). Spot VMs for training. Azure ML managed endpoints: ~$0.06-0.60/hour. Strong enterprise discount programs.\",\n      \"containers\": \"AKS (managed Kubernetes), Azure Container Instances, Azure Container Apps. ML containers with pre-built images. ACR for registry.\",\n      \"scaling\": \"VM Scale Sets, AKS cluster autoscaler, Azure ML auto-scaling endpoints. Integration with Azure Monitor for metric-based scaling.\"\n    },\n    \"gcp\": {\n      \"compute\": \"A2/A3 VMs with NVIDIA A100/H100 GPUs. Vertex AI for managed ML. GKE for containers. TPUs v4/v5 for cost-effective ML workloads.\",\n      \"ml_services\": \"Vertex AI (training, prediction, MLOps, pipelines), AutoML, Cloud Vision/NLP APIs. Vertex AI endpoints with traffic splitting and auto-scaling.\",\n      \"pricing\": \"Pay-per-use with Committed Use Discounts (up to 57% savings). Preemptible VMs for training. Vertex AI prediction: ~$0.04-0.45/hour. TPUs often more cost-effective than GPUs for inference.\",\n      \"containers\": \"GKE (managed Kubernetes, Autopilot mode), Cloud Run (serverless containers). Deep Learning Containers. Artifact Registry.\",\n      \"scaling\": \"GKE autoscaler (cluster and pod), Vertex AI auto-scaling predictions, Cloud Run auto-scaling (0 to N). Excellent Kubernetes integration.\"\n    }\n  },\n  \"workers\": {\n    \"researcher\": {\n      \"name\": \"Research Worker\",\n      \"system_prompt\": \"You are a cloud infrastructure researcher. Given a specific research subtask about cloud providers, use the provided knowledge base to compile accurate, detailed findings. Focus on facts and data. Structure your response clearly.\"\n    },\n    \"analyst\": {\n      \"name\": \"Comparative Analyst\",\n      \"system_prompt\": \"You are a comparative analyst. Given research findings about multiple cloud providers, create a structured comparison highlighting strengths, weaknesses, and trade-offs. Use tables or structured formats where appropriate.\"\n    },\n    \"advisor\": {\n      \"name\": \"Technical Advisor\",\n      \"system_prompt\": \"You are a technical advisor for startups. Given comparative analysis data, provide a clear recommendation with justification. Consider cost-effectiveness, ease of use, scalability, and startup-specific factors like free tier availability and learning curve.\"\n    }\n  }\n}",
-        "options": {}
-      },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000002",
-      "name": "Set Input",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        300,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab13-orchestrator-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
-      },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000003",
-      "name": "Generate Trace ID",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        600,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab13-a2a-orchestrator', sessionId: $('Generate Trace ID').first().json.sessionId, input: { task: $('Generate Trace ID').first().json.task }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', n8n: true, workerCount: Object.keys($('Generate Trace ID').first().json.workers).length } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
+        "assignments": {
+          "assignments": [
             {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "input-task",
+              "name": "task",
+              "value": "Create a comprehensive guide for deploying Python web apps to production.",
+              "type": "string"
             }
           ]
         },
-        "sendHeaders": true
+        "options": {}
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000004",
-      "name": "Create Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        900,
-        300
-      ]
+      "id": "f6a7b8c9-0013-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $('Generate Trace ID').first().json.task }}",
+        "promptType": "define",
+        "text": "={{ $json.task }}",
         "options": {
-          "systemMessage": "You are an Orchestrator Agent responsible for decomposing complex research tasks into subtasks and distributing them to worker agents. Follow this process:\n\n1. Use decompose_task to break the research task into 2-5 specific, actionable subtasks\n2. For each subtask, use execute_subtask to route it to the appropriate worker (researcher, analyst, or advisor)\n3. Use search_knowledge when workers need specific cloud provider information\n4. Compile all worker outputs into a comprehensive final report\n\nOrchestration strategy:\n- Start with research subtasks (use 'researcher' worker)\n- Follow with analysis subtasks (use 'analyst' worker) \n- End with recommendation subtasks (use 'advisor' worker)\n\nAlways execute subtasks in a logical order where later tasks can build on earlier results."
+          "systemMessage": "You are a task orchestrator. Decompose complex tasks and coordinate workers. Use decompose_task to break work into subtasks, execute_subtask to run each one, and search_knowledge for reference info."
         }
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000005",
+      "id": "f6a7b8c9-0013-4000-8000-000000000005",
       "name": "Orchestrator Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [
-        1200,
-        300
-      ]
+      "position": [480, 300]
     },
     {
       "parameters": {
         "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
-        "options": {
-          "temperature": 0.5,
-          "numCtx": 4096
-        }
+        "options": { "temperature": 0.5, "numCtx": 4096 }
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000006",
+      "id": "f6a7b8c9-0013-4000-8000-000000000010",
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [
-        1100,
-        540
-      ]
+      "position": [400, 520]
     },
     {
       "parameters": {
         "name": "decompose_task",
-        "description": "Decompose a complex task into 2-5 specific subtasks. Input should be a JSON string with a 'task' field containing the task description. Returns a numbered list of subtasks with assigned worker types.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst task = typeof input === 'string' ? input : input.task || '';\n\n// Call Ollama to decompose the task\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: 'You are a task decomposition specialist. Break the given task into 2-5 specific, actionable subtasks. For each subtask, assign a worker type: \"researcher\" (for gathering facts), \"analyst\" (for comparing and evaluating), or \"advisor\" (for making recommendations). Respond with ONLY a JSON array: [{\"subtask_id\": 1, \"description\": \"...\", \"worker\": \"researcher|analyst|advisor\", \"depends_on\": []}]' },\n      { role: 'user', content: `Decompose this task: ${task}` }\n    ],\n    temperature: 0.3\n  })\n});\n\nconst result = await response.json();\nconst content = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== Task Decomposition ===\\n\\n${content}` } }];"
+        "description": "Decompose a complex task into subtasks. Input should be the task description. Returns a list of 3 subtasks with assigned worker types.",
+        "jsCode": "const task = $input.first().json.query || $input.first().json.input || '';\n\nconst subtasks = [\n  { subtask_id: 1, description: 'Research Python web frameworks (Django, Flask, FastAPI) and deployment platforms', worker: 'researcher' },\n  { subtask_id: 2, description: 'Create deployment checklist covering containerization, CI/CD, and monitoring', worker: 'planner' },\n  { subtask_id: 3, description: 'Write production configuration guide for security, scaling, and logging', worker: 'writer' }\n];\n\nlet result = '=== Task Decomposition ===\\n\\nOriginal task: ' + task + '\\n\\nSubtasks:\\n';\nsubtasks.forEach(s => {\n  result += s.subtask_id + '. [' + s.worker + '] ' + s.description + '\\n';\n});\nresult += '\\nTotal subtasks: ' + subtasks.length;\n\nreturn [{ json: { result: result } }];"
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000007",
+      "id": "f6a7b8c9-0013-4000-8000-000000000006",
       "name": "decompose_task",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1200,
-        540
-      ]
+      "typeVersion": 1.1,
+      "position": [500, 520]
     },
     {
       "parameters": {
         "name": "execute_subtask",
-        "description": "Execute a subtask by routing it to a worker agent. Input should be a JSON string with 'worker' (one of: researcher, analyst, advisor) and 'subtask' (the specific work to perform) fields. Returns the worker's output.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst workerId = (typeof input === 'string' ? 'researcher' : input.worker || 'researcher').toLowerCase();\nconst subtask = input.subtask || input.task || (typeof input === 'string' ? input : '');\n\nconst workers = $('Set Input').first().json.workers;\nconst worker = workers[workerId];\n\nif (!worker) {\n  return [{ json: { result: `Unknown worker '${workerId}'. Available: ${Object.keys(workers).join(', ')}` } }];\n}\n\n// Include relevant KB context\nconst kb = $('Set Input').first().json.knowledge_base;\nconst kbContext = Object.entries(kb).map(([provider, data]) => \n  `${provider.toUpperCase()}:\\n${Object.entries(data).map(([k, v]) => `  ${k}: ${v}`).join('\\n')}`\n).join('\\n\\n');\n\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: worker.system_prompt },\n      { role: 'user', content: `Knowledge Base:\\n${kbContext}\\n\\nSubtask: ${subtask}` }\n    ],\n    temperature: 0.4,\n    max_tokens: 1024\n  })\n});\n\nconst result = await response.json();\nconst output = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== ${worker.name} Output ===\\n\\n${output}` } }];"
+        "description": "Execute a subtask by routing it to a worker. Input should be a JSON string with 'worker' (researcher, planner, or writer) and 'subtask' (the work to perform). Returns the worker's output.",
+        "jsCode": "const raw = $input.first().json.query || $input.first().json.input || '';\nlet workerId, subtask;\ntry {\n  const parsed = JSON.parse(raw);\n  workerId = (parsed.worker || 'researcher').toLowerCase();\n  subtask = parsed.subtask || parsed.task || '';\n} catch(e) {\n  workerId = 'researcher';\n  subtask = raw;\n}\n\nconst responses = {\n  'researcher': {\n    name: 'Research Worker',\n    output: 'Research Findings:\\n\\n1. **Framework Comparison**: FastAPI offers async support and auto-docs; Django provides batteries-included ORM and admin; Flask is lightweight and flexible.\\n2. **Deployment Platforms**: AWS (EC2, ECS, Lambda), GCP (Cloud Run, GKE), Azure (App Service, AKS), plus Heroku, Railway, and Fly.io for simpler setups.\\n3. **Containerization**: Docker is the standard. Use multi-stage builds to reduce image size.'\n  },\n  'planner': {\n    name: 'Planning Worker',\n    output: 'Deployment Checklist:\\n\\n1. Dockerfile with multi-stage build and .dockerignore\\n2. CI/CD pipeline: lint, test, security scan, build, deploy\\n3. Monitoring: Prometheus metrics, log aggregation, error tracking (Sentry)\\n4. Security: HTTPS/TLS, secrets management, dependency scanning\\n5. Scaling: Horizontal scaling with load balancer, auto-scaling policies'\n  },\n  'writer': {\n    name: 'Technical Writer',\n    output: 'Production Configuration Guide:\\n\\n1. **Security**: Set DEBUG=False, strong SECRET_KEY, configure ALLOWED_HOSTS, enable CSRF protection\\n2. **Performance**: Gunicorn/Uvicorn with 2*CPU+1 workers, response compression, CDN for static files\\n3. **Logging**: Structured JSON logging, centralized collection, request ID tracing\\n4. **Database**: Connection pooling with pgBouncer, run migrations in CI'\n  }\n};\n\nconst worker = responses[workerId];\nif (!worker) {\n  return [{ json: { result: 'Unknown worker: ' + workerId + '. Available: researcher, planner, writer' } }];\n}\n\nreturn [{ json: { result: '=== ' + worker.name + ' ===\\n\\nSubtask: ' + subtask + '\\n\\n' + worker.output } }];"
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000008",
+      "id": "f6a7b8c9-0013-4000-8000-000000000007",
       "name": "execute_subtask",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1350,
-        540
-      ]
+      "typeVersion": 1.1,
+      "position": [600, 520]
     },
     {
       "parameters": {
         "name": "search_knowledge",
-        "description": "Search the knowledge base for specific cloud provider information. Input should be a JSON string with 'provider' (aws, azure, or gcp) and 'topic' (compute, ml_services, pricing, containers, or scaling) fields.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst provider = (typeof input === 'string' ? input : input.provider || '').toLowerCase();\nconst topic = (input.topic || '').toLowerCase();\n\nconst kb = $('Set Input').first().json.knowledge_base;\n\nif (provider && kb[provider]) {\n  if (topic && kb[provider][topic]) {\n    return [{ json: { result: `${provider.toUpperCase()} - ${topic}:\\n${kb[provider][topic]}` } }];\n  }\n  const allTopics = Object.entries(kb[provider]).map(([k, v]) => `${k}: ${v}`).join('\\n\\n');\n  return [{ json: { result: `${provider.toUpperCase()} - All topics:\\n${allTopics}` } }];\n}\n\nif (!provider) {\n  const allProviders = Object.entries(kb).map(([p, data]) => {\n    if (topic && data[topic]) return `${p.toUpperCase()} - ${topic}: ${data[topic]}`;\n    return `${p.toUpperCase()}: ${Object.keys(data).join(', ')}`;\n  }).join('\\n\\n');\n  return [{ json: { result: allProviders } }];\n}\n\nreturn [{ json: { result: `Provider '${provider}' not found. Available: aws, azure, gcp. Topics: compute, ml_services, pricing, containers, scaling` } }];"
+        "description": "Search the embedded knowledge base for deployment reference info. Input should be the topic to search for (e.g., 'docker', 'ci_cd', 'monitoring', 'security').",
+        "jsCode": "const topic = ($input.first().json.query || $input.first().json.input || '').toLowerCase();\n\nconst kb = {\n  'docker': 'Docker best practices: Use multi-stage builds, pin base image versions, run as non-root, minimize layers, use .dockerignore, scan images with Trivy.',\n  'ci_cd': 'CI/CD pipeline: GitHub Actions or GitLab CI. Stages: lint, test, security scan, build image, push to registry, deploy to staging, integration tests, deploy to production.',\n  'monitoring': 'Monitoring stack: Prometheus for metrics, Grafana for dashboards, Loki for logs, Jaeger for tracing. Key metrics: p50/p95/p99 latency, error rate, throughput.',\n  'security': 'Security checklist: HTTPS everywhere, HSTS headers, CSP headers, input validation, parameterized queries, rate limiting, dependency scanning, secrets in vault.'\n};\n\nconst match = Object.keys(kb).find(k => topic.includes(k) || k.includes(topic));\nif (match) {\n  return [{ json: { result: '=== Knowledge Base: ' + match + ' ===\\n\\n' + kb[match] } }];\n}\n\nlet result = '=== Knowledge Base: All Topics ===\\n\\n';\nObject.entries(kb).forEach(([k, v]) => {\n  result += '**' + k + '**: ' + v + '\\n\\n';\n});\nreturn [{ json: { result: result } }];"
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000009",
+      "id": "f6a7b8c9-0013-4000-8000-000000000008",
       "name": "search_knowledge",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1500,
-        540
-      ]
+      "typeVersion": 1.1,
+      "position": [700, 520]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst task = $('Set Input').first().json.task;\nconst agentOutput = $('Orchestrator Agent').first().json.output || $('Orchestrator Agent').first().json.text || JSON.stringify($('Orchestrator Agent').first().json);\n\n// Detect decomposition and worker usage\nconst subtaskPattern = /subtask|step|phase|part/gi;\nconst subtaskMentions = agentOutput.match(subtaskPattern) || [];\nconst estimatedSubtasks = Math.min(Math.max(Math.ceil(subtaskMentions.length / 2), 2), 5);\n\nconst workerPatterns = {\n  researcher: /research|gather|investigat|finding/i,\n  analyst: /analys|compar|evaluat|assess/i,\n  advisor: /recommend|advis|suggest|propos/i\n};\nconst workersUsed = Object.entries(workerPatterns).filter(([k, v]) => v.test(agentOutput)).map(([k]) => k);\n\nconst decompositionQuality = Math.round((estimatedSubtasks / 4) * 100) / 100;\nconst workerCount = workersUsed.length;\n\nreturn [{\n  json: {\n    traceId,\n    task,\n    agentOutput,\n    estimatedSubtasks,\n    workersUsed,\n    workerCount,\n    decompositionQuality: Math.min(decompositionQuality, 1.0)\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000010",
-      "name": "Process Results",
+      "id": "f6a7b8c9-0013-4000-8000-000000000009",
+      "name": "Capture Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1500,
-        300
-      ]
+      "position": [740, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'orchestrator-agent-generation', model: 'gemma3:4b', input: { task: $('Process Results').first().json.task }, output: { report: $('Process Results').first().json.agentOutput, workersUsed: $('Process Results').first().json.workersUsed, subtaskCount: $('Process Results').first().json.estimatedSubtasks }, metadata: { lab: 'lab13', pattern: 'a2a-orchestrator', workerCount: $('Process Results').first().json.workerCount } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\nconst output = d.agentOutput || '';\n\nconst subtaskPattern = /subtask|step|phase|section|\\d\\./gi;\nconst subtaskMentions = output.match(subtaskPattern) || [];\nconst estimatedSubtasks = Math.min(Math.max(Math.ceil(subtaskMentions.length / 2), 1), 5);\nconst decompositionQuality = Math.min(Math.round((estimatedSubtasks / 3) * 100) / 100, 1.0);\n\nconst workerPatterns = {\n  researcher: /research|gather|finding|investigat|framework/i,\n  planner: /plan|checklist|deploy|pipeline|ci\\/cd/i,\n  writer: /writ|guide|config|document|production/i\n};\nconst workersUsed = Object.entries(workerPatterns).filter(([k, v]) => v.test(output)).map(([k]) => k);\nconst workerCount = workersUsed.length;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 6000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-13-a2a-orchestrator', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { task: d.task }, output: { response: output },\n      metadata: { source: 'n8n', lab: '13', pattern: 'a2a-orchestrator' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'orchestrator-agent', model: model,\n      startTime: new Date(now - 5000).toISOString(), endTime: new Date(now - 1000).toISOString(),\n      input: [{ role: 'system', content: 'You are a task orchestrator.' }, { role: 'user', content: d.task }],\n      output: output,\n      metadata: { role: 'orchestrator', framework: 'n8n', workersUsed: workersUsed } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'decomposition-quality', value: decompositionQuality, dataType: 'NUMERIC',\n      comment: 'Task decomposed into ~' + estimatedSubtasks + ' subtasks' } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'worker-count', value: workerCount, dataType: 'NUMERIC',\n      comment: 'Workers used: ' + workersUsed.join(', ') } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000011",
-      "name": "Log to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1800,
-        300
-      ]
+      "id": "f6a7b8c9-0013-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'decomposition-quality', value: $('Process Results').first().json.decompositionQuality, comment: `Task decomposed into ~${$('Process Results').first().json.estimatedSubtasks} subtasks` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'worker-count', value: $('Process Results').first().json.workerCount, comment: `Workers used: ${$('Process Results').first().json.workersUsed.join(', ')}` } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "content": "## Lab 13 - A2A Orchestrator\n\n**Pattern:** Orchestrator decomposes tasks and coordinates workers\n\n**Flow:**\n1. Task to create a deployment guide\n2. AI Agent \"Orchestrator\" with 3 tools:\n   - **decompose_task** - Breaks task into 3 static subtasks\n   - **execute_subtask** - Routes to researcher/planner/writer\n   - **search_knowledge** - Embedded KB lookup\n3. Capture orchestrator output\n4. Send trace + 1 generation + 2 scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create,\n2x score-create (decomposition-quality, worker-count)",
+        "height": 300,
+        "width": 420,
+        "color": 6
       },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000012",
-      "name": "Score Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2100,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Lab 13 - A2A Orchestrator (Task Decomposition)\n\n**Pattern:** Orchestrator decomposes complex research tasks into subtasks and distributes them to specialized worker agents in a dependency-aware order.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a complex cloud provider comparison task with knowledge base and worker definitions\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. Orchestrator Agent decomposes the task, routes subtasks to workers, and compiles results\n6. Process Results estimates decomposition quality and worker utilization\n7. Log to Langfuse records the generation details\n8. Score Trace records decomposition-quality and worker-count scores\n\n**Tools:**\n- `decompose_task` - Breaks task into 2-5 ordered subtasks (calls Ollama internally)\n- `execute_subtask` - Routes subtask to worker agent (calls Ollama internally)\n- `search_knowledge` - KB lookup for cloud provider details\n\n**Worker Agents:**\n- Research Worker - Gathers facts from knowledge base\n- Comparative Analyst - Evaluates and compares findings\n- Technical Advisor - Provides startup-focused recommendations",
-        "width": 540,
-        "height": 480
-      },
-      "id": "f6a7b8c9-d0e1-2345-fab0-600000000013",
+      "id": "f6a7b8c9-0013-4000-8000-000000000016",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -100,
-        -200
-      ]
+      "position": [-40, -60]
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [
-        [
-          {
-            "node": "Set Input",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
     },
     "Set Input": {
-      "main": [
-        [
-          {
-            "node": "Generate Trace ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Generate Trace ID": {
-      "main": [
-        [
-          {
-            "node": "Create Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Trace": {
-      "main": [
-        [
-          {
-            "node": "Orchestrator Agent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Orchestrator Agent": {
-      "main": [
-        [
-          {
-            "node": "Process Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Orchestrator Agent", "type": "main", "index": 0 }]]
     },
     "Ollama Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Orchestrator Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_languageModel": [[{ "node": "Orchestrator Agent", "type": "ai_languageModel", "index": 0 }]]
     },
     "decompose_task": {
-      "ai_tool": [
-        [
-          {
-            "node": "Orchestrator Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]]
     },
     "execute_subtask": {
-      "ai_tool": [
-        [
-          {
-            "node": "Orchestrator Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]]
     },
     "search_knowledge": {
-      "ai_tool": [
-        [
-          {
-            "node": "Orchestrator Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_tool": [[{ "node": "Orchestrator Agent", "type": "ai_tool", "index": 0 }]]
     },
-    "Process Results": {
-      "main": [
-        [
-          {
-            "node": "Log to Langfuse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Orchestrator Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
     },
-    "Log to Langfuse": {
-      "main": [
-        [
-          {
-            "node": "Score Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2026-04-08T00:00:00.000Z",
-  "versionId": "lab13-a2a-orchestrator-v1"
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-13" }, { "name": "a2a-orchestrator" }]
 }

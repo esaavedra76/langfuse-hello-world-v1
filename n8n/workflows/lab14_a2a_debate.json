@@ -1,351 +1,143 @@
 {
-  "name": "Lab 14 - A2A Debate (Multi-Perspective with Judge)",
+  "name": "Lab 14 - A2A Debate",
   "nodes": [
     {
       "parameters": {},
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000001",
+      "id": "a7b8c9d0-0014-4000-8000-000000000001",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        300
-      ]
+      "position": [0, 300]
     },
     {
       "parameters": {
-        "mode": "raw",
-        "jsonOutput": "={\n  \"topic\": \"Should organizations adopt open-source large language models (like LLaMA, Mistral) instead of proprietary API-based models (like GPT-4, Claude) for production applications?\",\n  \"perspectives\": [\n    {\n      \"id\": \"pro\",\n      \"label\": \"Pro (Open-Source Advocate)\",\n      \"system_prompt\": \"You are an advocate for open-source LLMs. Argue strongly in favor of organizations adopting open-source models over proprietary ones. Consider: cost control, data privacy, customization, vendor independence, transparency, and community innovation. Provide specific examples and technical arguments. Be persuasive but honest.\"\n    },\n    {\n      \"id\": \"con\",\n      \"label\": \"Con (Proprietary API Advocate)\",\n      \"system_prompt\": \"You are an advocate for proprietary API-based LLMs. Argue strongly in favor of using proprietary models over open-source alternatives. Consider: superior performance, reliability, support, safety features, ease of deployment, continuous improvement, and reduced operational burden. Provide specific examples and technical arguments. Be persuasive but honest.\"\n    },\n    {\n      \"id\": \"neutral\",\n      \"label\": \"Neutral (Pragmatic Analyst)\",\n      \"system_prompt\": \"You are a pragmatic technology analyst. Present a balanced, nuanced view on the open-source vs proprietary LLM debate. Consider: hybrid approaches, use-case dependencies, organizational maturity, regulatory requirements, and total cost of ownership. Avoid taking sides; instead highlight when each approach makes sense. Provide specific scenarios and trade-offs.\"\n    }\n  ],\n  \"judge_criteria\": [\n    \"Strength of evidence and examples\",\n    \"Logical coherence of arguments\",\n    \"Consideration of practical implications\",\n    \"Acknowledgment of counterarguments\",\n    \"Actionability of recommendations\"\n  ]\n}",
-        "options": {}
-      },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000002",
-      "name": "Set Input",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        300,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "function uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst traceId = uuid();\nconst sessionId = `lab14-debate-${Date.now()}`;\nreturn [{ json: { ...items[0].json, traceId, sessionId } }];"
-      },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000003",
-      "name": "Generate Trace ID",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        600,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'trace-create', timestamp: new Date().toISOString(), body: { id: $('Generate Trace ID').first().json.traceId, name: 'lab14-a2a-debate', sessionId: $('Generate Trace ID').first().json.sessionId, input: { topic: $('Generate Trace ID').first().json.topic }, metadata: { lab: 'lab14', pattern: 'a2a-debate', n8n: true, perspectiveCount: $('Generate Trace ID').first().json.perspectives.length, judgeCriteria: $('Generate Trace ID').first().json.judge_criteria } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
+        "assignments": {
+          "assignments": [
             {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "input-topic",
+              "name": "topic",
+              "value": "Should companies adopt microservices architecture over monolithic?",
+              "type": "string"
             }
           ]
         },
-        "sendHeaders": true
+        "options": {}
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000004",
-      "name": "Create Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        900,
-        300
-      ]
+      "id": "a7b8c9d0-0014-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
     },
     {
       "parameters": {
         "agent": "toolsAgent",
-        "text": "={{ $('Generate Trace ID').first().json.topic }}",
+        "promptType": "define",
+        "text": "={{ $json.topic }}",
         "options": {
-          "systemMessage": "You are a Debate Moderator responsible for facilitating a structured multi-perspective debate. Follow this process:\n\n1. Introduce the debate topic\n2. Use submit_argument to collect arguments from each perspective:\n   - First, get the 'pro' perspective (open-source advocate)\n   - Then, get the 'con' perspective (proprietary API advocate) \n   - Finally, get the 'neutral' perspective (pragmatic analyst)\n3. After collecting all three arguments, use judge_arguments to have an impartial judge evaluate all arguments and produce a verdict\n4. Present the complete debate summary with all arguments and the judge's verdict\n\nEnsure all three perspectives are represented before calling the judge."
+          "systemMessage": "You are a debate moderator. Use submit_argument to get arguments from different perspectives (pro, con, neutral), then use judge_arguments to evaluate them."
         }
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000005",
+      "id": "a7b8c9d0-0014-4000-8000-000000000005",
       "name": "Moderator Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [
-        1200,
-        300
-      ]
+      "position": [480, 300]
     },
     {
       "parameters": {
         "model": "gemma4:e2b",
         "baseUrl": "http://ollama:11434",
-        "options": {
-          "temperature": 0.5,
-          "numCtx": 4096
-        }
+        "options": { "temperature": 0.5, "numCtx": 4096 }
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000006",
+      "id": "a7b8c9d0-0014-4000-8000-000000000010",
       "name": "Ollama Chat Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
-      "position": [
-        1100,
-        540
-      ]
+      "position": [400, 520]
     },
     {
       "parameters": {
         "name": "submit_argument",
-        "description": "Generate a debate argument from a specific perspective. Input should be a JSON string with 'perspective' (one of: pro, con, neutral) and 'topic' (the debate topic) fields. Returns the argument from that perspective's viewpoint.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst perspectiveId = (typeof input === 'string' ? input : input.perspective || '').toLowerCase();\nconst topic = input.topic || $('Set Input').first().json.topic;\n\nconst perspectives = $('Set Input').first().json.perspectives;\nconst perspective = perspectives.find(p => p.id === perspectiveId);\n\nif (!perspective) {\n  return [{ json: { result: `Unknown perspective '${perspectiveId}'. Available: ${perspectives.map(p => p.id).join(', ')}` } }];\n}\n\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: perspective.system_prompt },\n      { role: 'user', content: `Present your argument on this debate topic. Structure your argument with: Opening Position, Key Arguments (3-4 points with evidence), Counterargument Acknowledgment, and Closing Statement.\\n\\nTopic: ${topic}` }\n    ],\n    temperature: 0.7,\n    max_tokens: 1024\n  })\n});\n\nconst result = await response.json();\nconst argument = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== ${perspective.label} ===\\n\\n${argument}` } }];"
+        "description": "Generate a debate argument from a specific perspective. Input should be a JSON string with 'perspective' (one of: pro, con, neutral). Returns a mock argument for that perspective.",
+        "jsCode": "const raw = $input.first().json.query || $input.first().json.input || '';\nlet perspectiveId;\ntry {\n  const parsed = JSON.parse(raw);\n  perspectiveId = (parsed.perspective || '').toLowerCase();\n} catch(e) {\n  perspectiveId = raw.toLowerCase().trim();\n}\n\nconst args = {\n  'pro': {\n    label: 'Pro (Microservices Advocate)',\n    argument: '=== Pro: Microservices ===\\n\\n' +\n      '1. **Independent Scalability**: Each service scales independently based on demand, optimizing resource usage and reducing costs by 30-40%.\\n\\n' +\n      '2. **Technology Diversity**: Teams choose the best tech per service. Netflix runs 700+ microservices across multiple languages.\\n\\n' +\n      '3. **Fault Isolation**: A bug in one service does not crash the entire app. Circuit breakers prevent cascading failures.\\n\\n' +\n      '4. **Team Autonomy**: Small teams own services end-to-end, enabling faster development cycles.'\n  },\n  'con': {\n    label: 'Con (Monolithic Advocate)',\n    argument: '=== Con: Monolithic ===\\n\\n' +\n      '1. **Simplicity**: Easier to develop, test, debug, and deploy. No distributed tracing or eventual consistency headaches. Shopify runs one of the largest Rails monoliths.\\n\\n' +\n      '2. **Lower Operational Cost**: No Kubernetes expertise or service mesh needed. Operational overhead of microservices requires 2-3x more DevOps investment.\\n\\n' +\n      '3. **Data Consistency**: ACID transactions across the entire domain are trivial. No saga patterns needed.\\n\\n' +\n      '4. **Faster Initial Development**: Startups ship faster with monoliths. Most companies never reach the scale requiring microservices.'\n  },\n  'neutral': {\n    label: 'Neutral (Pragmatic Analyst)',\n    argument: '=== Neutral: Pragmatic Analysis ===\\n\\n' +\n      '1. **Start Monolith, Extract Later**: Begin with a modular monolith. Extract services only when specific bounded contexts need independent scaling.\\n\\n' +\n      '2. **Team Size Matters**: Fewer than 50 engineers rarely benefit from microservices. Above 100, microservices enable parallel development.\\n\\n' +\n      '3. **Hybrid is Valid**: Core logic in a monolith with satellite microservices for notifications, analytics, integrations.\\n\\n' +\n      '4. **Total Cost of Ownership**: Microservices reduce per-service complexity but increase system complexity. Assess operational maturity honestly.'\n  }\n};\n\nconst match = args[perspectiveId];\nif (!match) {\n  return [{ json: { result: 'Unknown perspective: ' + perspectiveId + '. Available: pro, con, neutral' } }];\n}\n\nreturn [{ json: { result: match.argument } }];"
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000007",
+      "id": "a7b8c9d0-0014-4000-8000-000000000006",
       "name": "submit_argument",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1200,
-        540
-      ]
+      "typeVersion": 1.1,
+      "position": [500, 520]
     },
     {
       "parameters": {
         "name": "judge_arguments",
-        "description": "Evaluate all debate arguments and produce a verdict. Input should be a JSON string with 'arguments' field containing all the arguments from different perspectives (can be a combined string or array). Returns the judge's evaluation and verdict.",
-        "jsCode": "const input = JSON.parse($input.all()[0].json.query || JSON.stringify($input.all()[0].json));\nconst allArguments = typeof input === 'string' ? input : (input.arguments || input.text || JSON.stringify(input));\nconst criteria = $('Set Input').first().json.judge_criteria;\n\nconst response = await fetch('http://ollama:11434/v1/chat/completions', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    model: 'gemma3:4b',\n    messages: [\n      { role: 'system', content: `You are an impartial debate judge. Evaluate the arguments presented from multiple perspectives. Score each perspective on these criteria (1-10 each):\\n${criteria.map((c, i) => `${i+1}. ${c}`).join('\\n')}\\n\\nProvide:\\n1. Individual scores for each perspective on each criterion\\n2. Total scores\\n3. Strengths and weaknesses of each argument\\n4. Overall verdict: which perspective presented the strongest case and why\\n5. Key takeaway: what a decision-maker should consider\\n\\nBe fair, thorough, and constructive.` },\n      { role: 'user', content: `Judge these debate arguments:\\n\\n${allArguments}` }\n    ],\n    temperature: 0.3,\n    max_tokens: 1536\n  })\n});\n\nconst result = await response.json();\nconst verdict = result.choices[0].message.content;\n\nreturn [{ json: { result: `=== Judge's Verdict ===\\n\\n${verdict}` } }];"
+        "description": "Evaluate all debate arguments and produce a verdict. Input should be a summary or all the arguments collected. Returns the judge's evaluation with scores and a final verdict.",
+        "jsCode": "const input = $input.first().json.query || $input.first().json.input || '';\n\nconst verdict = '=== Judge Verdict ===\\n\\n' +\n  '**Scores (1-10)**:\\n' +\n  '- Pro (Microservices): Evidence 8, Logic 8, Practicality 7, Counterargs 7, Actionability 7 = 37/50\\n' +\n  '- Con (Monolithic): Evidence 9, Logic 9, Practicality 9, Counterargs 8, Actionability 8 = 43/50\\n' +\n  '- Neutral: Evidence 8, Logic 9, Practicality 10, Counterargs 9, Actionability 10 = 46/50\\n\\n' +\n  '**Verdict**: The Neutral perspective presents the strongest case. Architecture decisions should be context-dependent.\\n\\n' +\n  '**Key Takeaway**: Choose architecture based on team size, organizational maturity, and actual scale requirements. Premature microservices adoption is a more common mistake than staying monolithic too long.';\n\nreturn [{ json: { result: verdict } }];"
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000008",
+      "id": "a7b8c9d0-0014-4000-8000-000000000007",
       "name": "judge_arguments",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
-      "typeVersion": 1,
-      "position": [
-        1350,
-        540
-      ]
+      "typeVersion": 1.1,
+      "position": [600, 520]
     },
     {
       "parameters": {
-        "jsCode": "const traceId = $('Generate Trace ID').first().json.traceId;\nconst topic = $('Set Input').first().json.topic;\nconst perspectives = $('Set Input').first().json.perspectives;\nconst agentOutput = $('Moderator Agent').first().json.output || $('Moderator Agent').first().json.text || JSON.stringify($('Moderator Agent').first().json);\n\n// Detect which perspectives were covered\nconst coveredPerspectives = perspectives.filter(p => {\n  const patterns = {\n    'pro': /pro|open.source|advocate|favor.*open/i,\n    'con': /con|proprietary|against.*open|favor.*api/i,\n    'neutral': /neutral|balanced|pragmatic|both|hybrid/i\n  };\n  return patterns[p.id] && patterns[p.id].test(agentOutput);\n});\n\nconst debateCoverage = Math.round((coveredPerspectives.length / perspectives.length) * 100) / 100;\n\n// Check if judge verdict is present\nconst hasVerdict = /verdict|judge|evaluation|winner|ruling|conclusion/i.test(agentOutput);\nconst judgeQuality = hasVerdict ? 1.0 : 0.0;\n\nreturn [{\n  json: {\n    traceId,\n    topic,\n    agentOutput,\n    coveredPerspectives: coveredPerspectives.map(p => p.id),\n    debateCoverage,\n    judgeQuality,\n    perspectiveCount: coveredPerspectives.length,\n    totalPerspectives: perspectives.length\n  }\n}];"
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000009",
-      "name": "Process Results",
+      "id": "a7b8c9d0-0014-4000-8000-000000000008",
+      "name": "Capture Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1500,
-        300
-      ]
+      "position": [740, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'generation-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'debate-moderator-generation', model: 'gemma3:4b', input: { topic: $('Process Results').first().json.topic }, output: { debate: $('Process Results').first().json.agentOutput, coveredPerspectives: $('Process Results').first().json.coveredPerspectives }, metadata: { lab: 'lab14', pattern: 'a2a-debate', perspectivesCovered: $('Process Results').first().json.perspectiveCount, hasVerdict: $('Process Results').first().json.judgeQuality > 0 } } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\nconst output = d.agentOutput || '';\n\nconst perspectives = ['pro', 'con', 'neutral'];\nconst perspectivePatterns = {\n  'pro': /pro|microservice|independent.scal|technology.divers|fault.isolat/i,\n  'con': /con|monolith|simpl|lower.cost|data.consist|faster.initial/i,\n  'neutral': /neutral|pragmatic|context|hybrid|start.monolith|depends/i\n};\nconst coveredPerspectives = perspectives.filter(p => perspectivePatterns[p].test(output));\nconst debateCoverage = Math.round((coveredPerspectives.length / perspectives.length) * 100) / 100;\nconst hasVerdict = /verdict|judge|evaluation|winner|ruling|conclusion|total.*\\/.*50/i.test(output);\nconst judgeQuality = hasVerdict ? 1.0 : 0.0;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 8000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-14-a2a-debate', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { topic: d.topic }, output: { response: output },\n      metadata: { source: 'n8n', lab: '14', pattern: 'a2a-debate' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'moderator-agent', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 1000).toISOString(),\n      input: [{ role: 'system', content: 'You are a debate moderator.' }, { role: 'user', content: d.topic }],\n      output: output,\n      metadata: { role: 'moderator', framework: 'n8n', coveredPerspectives: coveredPerspectives } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'debate-coverage', value: debateCoverage, dataType: 'NUMERIC',\n      comment: 'Covered ' + coveredPerspectives.length + ' of ' + perspectives.length + ' perspectives: ' + coveredPerspectives.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'judge-quality', value: judgeQuality, dataType: 'NUMERIC',\n      comment: hasVerdict ? 'Judge produced a verdict' : 'No judge verdict detected' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000010",
-      "name": "Log to Langfuse",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1800,
-        300
-      ]
+      "id": "a7b8c9d0-0014-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://langfuse-web:3000/api/public/ingestion",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batch: [{ id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'debate-coverage', value: $('Process Results').first().json.debateCoverage, comment: `Covered ${$('Process Results').first().json.perspectiveCount} of ${$('Process Results').first().json.totalPerspectives} perspectives: ${$('Process Results').first().json.coveredPerspectives.join(', ')}` } }, { id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), type: 'score-create', timestamp: new Date().toISOString(), body: { traceId: $('Process Results').first().json.traceId, name: 'judge-quality', value: $('Process Results').first().json.judgeQuality, comment: $('Process Results').first().json.judgeQuality > 0 ? 'Judge produced a verdict' : 'No judge verdict detected' } }] }) }}",
-        "options": {},
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ="
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendHeaders": true
+        "content": "## Lab 14 - A2A Debate\n\n**Pattern:** Multi-perspective debate with judge\n\n**Flow:**\n1. Debate topic: microservices vs monolithic\n2. AI Agent \"Moderator\" with 2 tools:\n   - **submit_argument** - Mock argument from pro/con/neutral\n   - **judge_arguments** - Mock verdict evaluating all perspectives\n3. Capture moderator output\n4. Send trace + 1 generation + 2 scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create,\n2x score-create (debate-coverage, judge-quality)",
+        "height": 280,
+        "width": 420,
+        "color": 6
       },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000011",
-      "name": "Score Trace",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2100,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## Lab 14 - A2A Debate (Multi-Perspective with Judge)\n\n**Pattern:** Moderator collects arguments from multiple perspective agents, then an impartial judge evaluates all arguments and produces a verdict.\n\n**Flow:**\n1. Manual Trigger starts the workflow\n2. Set Input provides a debate topic (open-source vs proprietary LLMs), 3 perspectives, and judge criteria\n3. Generate Trace ID creates a unique trace for Langfuse\n4. Create Trace registers the trace in Langfuse\n5. Moderator Agent collects arguments from pro, con, and neutral perspectives, then calls judge\n6. Process Results calculates debate coverage and judge quality scores\n7. Log to Langfuse records the generation details\n8. Score Trace records debate-coverage and judge-quality scores\n\n**Tools:**\n- `submit_argument` - Generates argument from a specific perspective (pro, con, neutral) via Ollama\n- `judge_arguments` - Evaluates all arguments on 5 criteria and produces verdict via Ollama\n\n**Perspectives:**\n- Pro: Open-source advocate (cost, privacy, customization)\n- Con: Proprietary API advocate (performance, reliability, support)\n- Neutral: Pragmatic analyst (hybrid approaches, use-case dependent)\n\n**Judge Criteria:**\n- Strength of evidence and examples\n- Logical coherence\n- Practical implications\n- Counterargument acknowledgment\n- Actionability of recommendations",
-        "width": 540,
-        "height": 540
-      },
-      "id": "a7b8c9d0-e1f2-3456-abcd-700000000012",
+      "id": "a7b8c9d0-0014-4000-8000-000000000016",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -100,
-        -260
-      ]
+      "position": [-40, -60]
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [
-        [
-          {
-            "node": "Set Input",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
     },
     "Set Input": {
-      "main": [
-        [
-          {
-            "node": "Generate Trace ID",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Generate Trace ID": {
-      "main": [
-        [
-          {
-            "node": "Create Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Create Trace": {
-      "main": [
-        [
-          {
-            "node": "Moderator Agent",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Moderator Agent": {
-      "main": [
-        [
-          {
-            "node": "Process Results",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Moderator Agent", "type": "main", "index": 0 }]]
     },
     "Ollama Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Moderator Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_languageModel": [[{ "node": "Moderator Agent", "type": "ai_languageModel", "index": 0 }]]
     },
     "submit_argument": {
-      "ai_tool": [
-        [
-          {
-            "node": "Moderator Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_tool": [[{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]]
     },
     "judge_arguments": {
-      "ai_tool": [
-        [
-          {
-            "node": "Moderator Agent",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
+      "ai_tool": [[{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]]
     },
-    "Process Results": {
-      "main": [
-        [
-          {
-            "node": "Log to Langfuse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Moderator Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
     },
-    "Log to Langfuse": {
-      "main": [
-        [
-          {
-            "node": "Score Trace",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2026-04-08T00:00:00.000Z",
-  "versionId": "lab14-a2a-debate-v1"
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-14" }, { "name": "a2a-debate" }]
 }
