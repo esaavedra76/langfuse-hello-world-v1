@@ -666,13 +666,23 @@ uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr_barebone.py
 
 ### Pattern Description
 
-An LLM agent decides which tools to call, in what order, and with what arguments to answer a query. This is the foundation of agentic behavior -- the LLM controls the execution flow rather than following a fixed sequence.
+An LLM agent decides which tools to call, in what order, and with what arguments to answer a query. Tools run on a **Dockerized MCP server** -- all tool calls go over HTTP via the Model Context Protocol, not inline Python functions.
 
 ![Tool Use Agent](images/05-tool-use-agent.svg)
 
+### Prerequisites
+
+The MCP tools server must be running in Docker:
+
+```bash
+docker compose up -d mcp-tools-server
+```
+
+Verify at: http://localhost:8002/docs (Swagger UI) or http://localhost:8002/openapi.json
+
 ### Use Case
 
-Research assistant with three tools:
+Research assistant with three tools served over MCP:
 - **calculator** -- evaluates Python math expressions (e.g., `15/100 * 2500`, `42 * 17`)
 - **knowledge_lookup** -- looks up information about technology topics (python, rust, docker, kubernetes, langfuse)
 - **text_analyzer** -- analyzes text metrics (word count, character count, sentence count, keywords)
@@ -681,52 +691,57 @@ Research assistant with three tools:
 
 > **Source:** `synthetic_data/user_inputs/lab05_tool_use.json`
 
-Three multi-step queries — each requires **multiple tools** called sequentially:
-- "What is Python and how many characters are in its description?" → knowledge_lookup → text_analyzer (2 tools)
-- "Calculate 15% of 2500 and tell me about Docker." → calculator → knowledge_lookup (2 tools)
-- "How many words are in the Rust description? Also, what's 42 * 17?" → knowledge_lookup → text_analyzer → calculator (3 tools)
+Three multi-step queries -- each requires **multiple tools** called sequentially:
+- "What is Python and how many characters are in its description?" -> knowledge_lookup -> text_analyzer (2 tools)
+- "Calculate 15% of 2500 and tell me about Docker." -> calculator -> knowledge_lookup (2 tools)
+- "How many words are in the Rust description? Also, what's 42 * 17?" -> knowledge_lookup -> text_analyzer -> calculator (3 tools)
 
-Each query is designed so the agent **must chain tools** — e.g., first look up a description, then analyze it. This is visible in Langfuse as multiple `execute-tool` spans under each `tool-loop` iteration.
-
-Knowledge base includes entries for: python, rust, docker, kubernetes, langfuse.
+Each query is designed so the agent **must chain tools** -- e.g., first look up a description, then analyze it. All tool calls route through the MCP server over HTTP.
 
 ### Architecture
+
+```
+Lab script (host) --HTTP--> mcp-tools-server:8002 (Docker)
+                            FastMCP streamable-http
+                            3 tools: calculator, knowledge_lookup, text_analyzer
+```
 
 ![Tool Use Architecture](images/tool-use-agent-architecture.svg)
 
 ### What to Look For in Langfuse
 
-- Root trace `"tool-use-agent"` with nested `tool-loop` → `execute-tool` spans
-- **Tool selection chain:** Each `tool-loop` span has `metadata.decision` = `"tool_call"` and `metadata.tool_line` showing the exact call the LLM chose
-- **Tool sequence:** The `tool-count` score comment shows the full chain (e.g., `"Sequence: knowledge_lookup → text_analyzer"`)
+- Root trace `"tool-use-agent"` with nested tool call spans
 - `tool-usage` score (NUMERIC, 0.0 or 1.0) -- did the agent use any tools at all?
 - `tool-count` score (NUMERIC) -- how many tool calls were made (expect 2-3 per query)
-- Per-tool `execute-tool` spans with `input: {"tool": name, "args": [...]}` and `output: result`
-- **Multi-tool queries:** Verify the agent chains tools correctly — e.g., Q1 should first call `knowledge_lookup("Python")`, then feed the result to `text_analyzer(description, "chars")`
+- **Metadata**: `mcp_url` shows the MCP server endpoint
+- **Multi-tool queries:** Verify the agent chains tools correctly -- e.g., Q1 should first call `knowledge_lookup("Python")`, then feed the result to `text_analyzer(description, "chars")`
 - Compare tool selection accuracy across frameworks
 
 ### Framework Comparison
 
 | Aspect | Pydantic AI | LangGraph | smolagents |
 |--------|-------------|-----------|------------|
-| Approach | `Agent` with `@agent.tool_plain` decorated functions; native function calling | `StateGraph` with manual tool-calling loop; LLM outputs `TOOL: name(args)` text | `ToolCallingAgent` with `@tool` decorated functions; native tool calling |
-| Tool registration | `@agent.tool_plain` decorator on functions | Functions in a `TOOLS` dict; text-based dispatch via regex | `@tool` decorator; passed to agent constructor |
-| Tool execution | Framework handles call/return automatically | Manual: parse LLM output, regex-match tool calls, dispatch, feed result back | Framework handles call/return automatically |
-| Tracing | Tool calls appear as parts in message history; extracted via `_count_tool_calls` | `@observe("execute-tool")` on dispatch function; input/output logged | Tool calls visible in `memory.steps`; extracted via `_get_tools_used` |
-| Key insight | Cleanest API -- tools are just decorated functions | Most transparent -- you see exactly how tool calling works under the hood | Most concise -- `@tool` + `ToolCallingAgent` is minimal code |
+| MCP integration | Native (`MCPServerStreamableHTTP`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
+| Tool discovery | Automatic via MCP protocol | Dynamic at startup (`list_tools`) | Manual wrappers mirroring MCP schema |
+| Tool execution | Agent calls MCP directly | TOOL: parsed, dispatched to MCP | smolagents calls wrapper, wrapper calls MCP |
+| Async/sync | Async (`agent.run()`) | Sync (`asyncio.run()` per MCP call) | Sync (`asyncio.run()` per MCP call) |
+| Tracing | Auto OTEL for agent + tools | Manual `@observe` on dispatch | Auto OTEL spans |
 
 ### Running
 
 ```bash
+# Start infrastructure first
+docker compose up -d mcp-tools-server
+
 # Standard:
-uv run python labs/lab05_tool_use/pydantic_ai_tools.py
-uv run python labs/lab05_tool_use/langgraph_tools.py
-uv run python labs/lab05_tool_use/smolagents_tools.py
+python labs/lab05_tool_use/pydantic_ai_tools.py
+python labs/lab05_tool_use/langgraph_tools.py
+python labs/lab05_tool_use/smolagents_tools.py
 
 # Barebone:
-uv run python labs/lab05_tool_use/pydantic_ai_tools_barebone.py
-uv run python labs/lab05_tool_use/langgraph_tools_barebone.py
-uv run python labs/lab05_tool_use/smolagents_tools_barebone.py
+python labs/lab05_tool_use/pydantic_ai_tools_barebone.py
+python labs/lab05_tool_use/langgraph_tools_barebone.py
+python labs/lab05_tool_use/smolagents_tools_barebone.py
 ```
 
 ### Tags

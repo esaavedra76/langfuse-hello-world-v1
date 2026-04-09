@@ -2,11 +2,12 @@
 # Langfuse v3 Hello World — Full Stack + Ollama
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
-#           MongoDB (IoT data), MCP Server (FastMCP over HTTP)
+#           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools)
 # Run:  docker compose up -d
 # UI:   http://localhost:3000  (auto-created user: saavedraerwin@gmail.com / Asdf1234)
 # Ollama:     http://localhost:11434
-# MCP Server: http://localhost:8001/mcp  (streamable HTTP)
+# MCP Server (IoT):   http://localhost:8001/mcp  (streamable HTTP)
+# MCP Tools Server:   http://localhost:8002/mcp  (streamable HTTP)
 # =============================================================================
 
 services:
@@ -45,6 +46,19 @@ services:
       MONGO_URI: mongodb://mongodb:27017
       MONGO_DB: iot_sensors
       MCP_PORT: "8001"
+      PYTHONUNBUFFERED: "1"
+
+  # ---------------------------------------------------------------------------
+  # MCP Tools Server — Research tools over HTTP (FastMCP)
+  # ---------------------------------------------------------------------------
+  mcp-tools-server:
+    build: ./mcp_tools_server
+    container_name: mcp-tools-server
+    restart: always
+    ports:
+      - "8002:8002"
+    environment:
+      MCP_PORT: "8002"
       PYTHONUNBUFFERED: "1"
 
   # ---------------------------------------------------------------------------

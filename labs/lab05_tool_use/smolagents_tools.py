@@ -1,16 +1,16 @@
 """
 Lab 05 - Tool-Use Agent (smolagents)
 
-Research assistant with three tools: calculator, knowledge_lookup, and
-text_analyzer.  Uses smolagents' ToolCallingAgent which natively decides
-which tools to call and chains results.
+Research assistant that connects to a remote MCP server exposing calculator,
+knowledge_lookup, and text_analyzer tools over streamable HTTP.
 
-Uses smolagents with Langfuse tracing.
+Requires: docker compose up -d mcp-tools-server
+MCP Server: http://localhost:8002/mcp
+
+Uses smolagents ToolCallingAgent with MCP-backed tool wrappers.
 """
 
-import sys
-import os
-import time
+import sys, os, time, asyncio
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -21,12 +21,25 @@ from labs._lab_common import (
 )
 from smolagents import ToolCallingAgent, tool
 from prompt_loader import load_user_inputs
+from fastmcp import Client
 
 _lab05_data = load_user_inputs("lab05_tool_use.json")
-KNOWLEDGE_BASE = _lab05_data["knowledge_base"]
 QUERIES = _lab05_data["queries"]
+MCP_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
 
 FRAMEWORK = "smolagents"
+
+
+def _call_mcp(tool_name: str, args: dict) -> str:
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            texts = [c.text for c in result.content if hasattr(c, "text")]
+            return "\n".join(texts) if texts else "(empty result)"
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        return f"Error calling MCP tool '{tool_name}': {e}"
 
 
 @tool
@@ -39,12 +52,7 @@ def calculator(expression: str) -> str:
     Returns:
         The result of the calculation or an error message.
     """
-    try:
-        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
-        result = eval(expression, {"__builtins__": {}}, allowed)
-        return f"Result: {result}"
-    except Exception as e:
-        return f"Error: {e}"
+    return _call_mcp("calculator", {"expression": expression})
 
 
 @tool
@@ -57,10 +65,7 @@ def knowledge_lookup(topic: str) -> str:
     Returns:
         Information about the topic or available topics if not found.
     """
-    topic = topic.lower().strip()
-    if topic in KNOWLEDGE_BASE:
-        return KNOWLEDGE_BASE[topic]
-    return f"No information found for '{topic}'. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
+    return _call_mcp("knowledge_lookup", {"topic": topic})
 
 
 @tool
@@ -74,18 +79,7 @@ def text_analyzer(text: str, metric: str) -> str:
     Returns:
         The requested text metric.
     """
-    metric = metric.lower()
-    if metric == "words":
-        return f"Word count: {len(text.split())}"
-    elif metric == "chars":
-        return f"Character count: {len(text)}"
-    elif metric == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    elif metric == "keywords":
-        words = text.lower().split()
-        keywords = [w for w in set(words) if len(w) > 4 and words.count(w) <= 2]
-        return f"Keywords: {', '.join(sorted(keywords)[:10])}"
-    return f"Unknown metric '{metric}'. Use: words, chars, sentences, keywords"
+    return _call_mcp("text_analyzer", {"text": text, "metric": metric})
 
 
 smolagents_model = get_smolagents_model()
@@ -97,7 +91,6 @@ agent = ToolCallingAgent(
 
 
 def _get_tools_used(agent_obj) -> list[str]:
-    """Inspect the agent's step log to find which tools were called."""
     names = []
     for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
@@ -110,7 +103,7 @@ def _get_tools_used(agent_obj) -> list[str]:
 def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,
-        metadata={"pattern": "tool-use", "framework": FRAMEWORK},
+        metadata={"pattern": "tool-use", "framework": FRAMEWORK, "mcp_url": MCP_URL},
     )
 
     t0 = time.perf_counter()
@@ -120,10 +113,8 @@ def answer_query(query: str) -> str:
     tools_used = _get_tools_used(agent)
     used_tools = len(tools_used) > 0
 
-    score_trace(
-        "tool-usage", 1.0 if used_tools else 0.0,
-        comment="Agent used tools" if used_tools else "No tools used",
-    )
+    score_trace("tool-usage", 1.0 if used_tools else 0.0,
+                comment="Agent used tools" if used_tools else "No tools used")
     score_trace("tool-count", float(len(tools_used)), comment=f"Tools: {tools_used}")
 
     langfuse.update_current_span(

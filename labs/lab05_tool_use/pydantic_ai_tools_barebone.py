@@ -1,14 +1,18 @@
 """
 Lab 05 - Tool-Use Agent (Pydantic AI) [BAREBONE]
 
-Research assistant with three tools: calculator, knowledge_lookup, and
-text_analyzer.  The agent decides which tools to call to answer each query.
+Research assistant that connects to an MCP server exposing three tools:
+calculator, knowledge_lookup, and text_analyzer. The agent decides which
+tools to call to answer each query.
 
 Self-contained script -- no imports from shared project modules.
-Uses Pydantic AI's @agent.tool_plain decorator with Langfuse tracing.
+Uses Pydantic AI's native MCP support with MCPServerStreamableHTTP.
+
+Requires: docker compose up -d mcp-tools-server
+MCP Server: http://localhost:8002/mcp
 """
 
-import os, sys, time
+import os, sys, time, asyncio
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -31,21 +35,31 @@ def _load_prompt(name: str, default: str) -> str:
 _PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
 _PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
 MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.ollama import OllamaProvider
+from pydantic_ai.mcp import MCPServerStreamableHTTP
+
+# ── Provider-aware model setup ────────────────────────────────────────────
+
+def _get_pydantic_model():
+    from pydantic_ai.providers.openai import OpenAIProvider
+    if _PROVIDER == "ollama":
+        from pydantic_ai.providers.ollama import OllamaProvider
+        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+    elif _PROVIDER == "gcp":
+        api_key = os.environ["GEMINI_API_KEY"]
+        return OpenAIChatModel(MODEL, provider=OpenAIProvider(
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=api_key))
+    elif _PROVIDER == "azure":
+        return OpenAIChatModel(MODEL, provider=OpenAIProvider(
+            base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
+            api_key=os.environ["AZURE_OPENAI_API_KEY"]))
+    return OpenAIChatModel(MODEL, provider=OpenAIProvider())
 
 # -- Test data ----------------------------------------------------------------
 
-KNOWLEDGE_BASE = {
-    "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
-    "rust": "Rust is a systems programming language focused on safety and performance. It was first released in 2015 by Mozilla.",
-    "docker": "Docker is a platform for containerized applications. It uses OS-level virtualization to deliver software in containers.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google.",
-    "langfuse": "Langfuse is an open-source LLM observability platform supporting traces, scores, prompts, and experiments.",
-}
+MCP_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
 
 QUERIES = [
     "What is Python and how many characters are in its description?",
@@ -56,8 +70,7 @@ QUERIES = [
 # -- Framework setup ----------------------------------------------------------
 
 FRAMEWORK = "pydantic-ai"
-
-model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+model = _get_pydantic_model()
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", (
@@ -66,45 +79,12 @@ SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", (
     "is needed - never guess."
 ))
 
+mcp_server = MCPServerStreamableHTTP(url=MCP_URL)
 agent = Agent(
     model,
     system_prompt=SYSTEM_PROMPT,
+    toolsets=[mcp_server],
 )
-
-# -- Tools --------------------------------------------------------------------
-
-@agent.tool_plain
-def calculator(expression: str) -> str:
-    """Evaluate a mathematical expression. Input should be a Python math expression like '15/100 * 2500' or '42 * 17'."""
-    try:
-        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
-        result = eval(expression, {"__builtins__": {}}, allowed)
-        return f"Result: {result}"
-    except Exception as e:
-        return f"Error: {e}"
-
-
-@agent.tool_plain
-def knowledge_lookup(topic: str) -> str:
-    """Look up information about a technology topic. Available topics: python, rust, docker, kubernetes, langfuse."""
-    topic = topic.lower().strip()
-    if topic in KNOWLEDGE_BASE:
-        return KNOWLEDGE_BASE[topic]
-    return f"No information found for '{topic}'. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
-
-
-@agent.tool_plain
-def text_analyzer(text: str, metric: str) -> str:
-    """Analyze text. metric can be: 'words' (word count), 'chars' (character count), 'sentences' (sentence count)."""
-    m = metric.lower()
-    if m == "words":
-        return f"Word count: {len(text.split())}"
-    if m == "chars":
-        return f"Character count: {len(text)}"
-    if m == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    return f"Unknown metric '{m}'. Use: words, chars, sentences"
-
 
 # -- Scoring ------------------------------------------------------------------
 
@@ -130,14 +110,14 @@ def _count_tool_calls(result) -> list[str]:
 # -- Agent entry point --------------------------------------------------------
 
 @observe(name="tool-use-agent")
-def answer_query(query: str) -> str:
+async def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,
-        metadata={"pattern": "tool-use", "framework": FRAMEWORK},
+        metadata={"pattern": "tool-use", "framework": FRAMEWORK, "mcp_url": MCP_URL},
     )
 
     t0 = time.perf_counter()
-    result = agent.run_sync(query, model_settings=settings)
+    result = await agent.run(query, model_settings=settings)
     elapsed = time.perf_counter() - t0
 
     tools_used = _count_tool_calls(result)
@@ -162,24 +142,30 @@ def answer_query(query: str) -> str:
 
 # -- Main ---------------------------------------------------------------------
 
-if __name__ == "__main__":
+async def main():
     print("=" * 70)
     print("  Lab 05: Tool-Use Agent (Barebone)")
-    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
+    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}  |  Provider: {_PROVIDER}")
+    print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
-    for i, query in enumerate(QUERIES, 1):
-        print(f"\n{'─' * 60}")
-        print(f"  Query {i}/{len(QUERIES)}")
-        print(f"  Input: {query}")
+    async with agent.run_mcp_servers():
+        for i, query in enumerate(QUERIES, 1):
+            print(f"\n{'─' * 60}")
+            print(f"  Query {i}/{len(QUERIES)}")
+            print(f"  Input: {query}")
 
-        with propagate_attributes(tags=["lab-05", "tool-use", FRAMEWORK, "barebone"]):
-            answer = answer_query(query)
+            with propagate_attributes(tags=["lab-05", "tool-use", FRAMEWORK, "barebone"]):
+                answer = await answer_query(query)
 
-        display = answer[:300] + ("..." if len(answer) > 300 else "")
-        print(f"  [Answer] {display}")
+            display = answer[:300] + ("..." if len(answer) > 300 else "")
+            print(f"  [Answer] {display}")
 
     langfuse.flush()
     print("\n" + "=" * 70)
     print("  Done! Open http://localhost:3000 -> Tracing to see results.")
     print("=" * 70)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

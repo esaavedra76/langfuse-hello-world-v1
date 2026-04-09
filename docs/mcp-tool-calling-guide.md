@@ -27,31 +27,36 @@ The **Model Context Protocol (MCP)** is an open standard created by Anthropic fo
 
 ## MCP in This Project
 
-Lab 09 uses a **real MCP server running in Docker**, backed by **MongoDB** with synthetic IoT sensor data. The lab scripts connect to the MCP server over HTTP -- no mocked tools, no in-process stubs.
+This project runs **two real MCP servers in Docker**. Lab scripts connect over HTTP -- no mocked tools, no in-process stubs.
 
 ### Infrastructure
 
 ```
-Lab script (host) --HTTP--> mcp-server:8001 (Docker) --pymongo--> mongodb:27017 (Docker)
-                            FastMCP streamable-http               12 sensors, ~35k measurements
+Lab 05 (host) --HTTP--> mcp-tools-server:8002 (Docker)
+                        FastMCP streamable-http
+                        3 tools: calculator, knowledge_lookup, text_analyzer
+
+Lab 09 (host) --HTTP--> mcp-server:8001 (Docker) --pymongo--> mongodb:27017 (Docker)
+                        FastMCP streamable-http               12 sensors, ~35k measurements
 ```
 
-| Service | Port | Description |
-|---------|------|-------------|
-| `mcp-server` | `8001` | FastMCP server exposing 8 IoT sensor tools over streamable HTTP |
-| `mongodb` | `27017` | MongoDB 8 with synthetic IoT sensor measurements |
+| Service | Port | Description | Used by |
+|---------|------|-------------|---------|
+| `mcp-tools-server` | `8002` | Research tools (calculator, knowledge lookup, text analyzer) | Lab 05 |
+| `mcp-server` | `8001` | IoT sensor tools (8 tools) backed by MongoDB | Lab 09 |
+| `mongodb` | `27017` | MongoDB 8 with synthetic IoT sensor measurements | Lab 09 |
 
-Start the infrastructure:
+Start all MCP infrastructure:
 
 ```bash
-docker compose up -d mcp-server mongodb
+docker compose up -d mcp-tools-server mcp-server mongodb
 ```
 
-The MCP server auto-seeds MongoDB with 30 days of synthetic data (12 sensors, 15-min intervals, ~35k measurements) on first startup.
+The IoT MCP server auto-seeds MongoDB with 30 days of synthetic data on first startup.
 
 **API Documentation:**
-- OpenAPI spec: http://localhost:8001/openapi.json
-- Swagger UI: http://localhost:8001/docs
+- Research tools: http://localhost:8002/docs (Swagger UI) | http://localhost:8002/openapi.json
+- IoT sensor tools: http://localhost:8001/docs (Swagger UI) | http://localhost:8001/openapi.json
 
 ### The MCP Server
 
