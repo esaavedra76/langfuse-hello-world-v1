@@ -4,9 +4,12 @@ Lab 13 - A2A Orchestrator-Worker (smolagents)
 Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: @tool function breaks the task into independent sub-tasks
-  2. Execute: @tool function dispatches each sub-task to an A2A worker
-  3. Workers search knowledge base and produce results
+  2. Execute: @tool function dispatches each sub-task to remote A2A worker
+  3. Workers run on A2A server (knowledge base + Ollama LLM inference)
   4. Agent synthesizes worker outputs into a final answer
+
+Worker agents run on the remote A2A server (Docker container)
+which owns the knowledge base and calls Ollama for LLM inference.
 
 Uses smolagents ToolCallingAgent with Langfuse tracing.
 """
@@ -20,15 +23,11 @@ from labs._lab_common import (
     get_smolagents_model,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from labs._a2a_protocol import (
-    AgentCard, A2AAgent, AgentRegistry, Task, Artifact, TaskState,
-    create_task, route_task,
-)
+from labs._a2a_protocol import A2AClient
 from smolagents import ToolCallingAgent, tool
 from prompt_loader import load_prompt, load_user_inputs
 
 _lab13_data = load_user_inputs("lab13_a2a_orchestrator.json")
-KNOWLEDGE_BASE = _lab13_data["knowledge_base"]
 COMPLEX_TASKS = _lab13_data["complex_tasks"]
 FRAMEWORK = "smolagents"
 
@@ -37,55 +36,10 @@ WORKER_PROMPT = load_prompt("lab13_worker.txt")
 SYNTHESIZE_PROMPT = load_prompt("lab13_synthesize.txt")
 
 sm_model = get_smolagents_model()
+a2a_client = A2AClient()
 
 # Track worker state across tool calls within a single run
 _run_state = {"subtasks": [], "worker_results": [], "workers_spawned": 0}
-
-
-# -- Knowledge base search ──────────────────────────────────────────────
-
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
-
-
-# -- Worker creation ────────────────────────────────────────────────────
-
-def _make_worker_handler(worker_type):
-    """Create a handler function for a worker agent of the given type."""
-    prompt = WORKER_PROMPT.replace("{worker_type}", worker_type)
-
-    @observe(name=f"worker-{worker_type}")
-    def handler(task: Task) -> Artifact:
-        docs = search_kb(task.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Sub-task: {task.input_text}{context}"},
-        ]
-        result = traced_llm_call(messages)
-
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"worker_type": worker_type, "kb_docs": [d["id"] for d in docs]},
-        )
-        return Artifact(content=result, metadata={"worker_type": worker_type})
-
-    return handler
 
 
 # -- Tools ──────────────────────────────────────────────────────────────
@@ -123,7 +77,7 @@ def decompose_task(task_description: str) -> str:
 
 @tool
 def execute_subtask(subtask_description: str, worker_type: str) -> str:
-    """Execute a single sub-task by dispatching it to an A2A worker agent. Call this for each sub-task from decompose_task.
+    """Execute a single sub-task by dispatching it to a remote A2A worker agent. Call this for each sub-task from decompose_task.
 
     Args:
         subtask_description: The specific sub-task description to execute.
@@ -132,46 +86,33 @@ def execute_subtask(subtask_description: str, worker_type: str) -> str:
     Returns:
         The worker's output for this sub-task.
     """
-    registry = AgentRegistry()
-    card = AgentCard(
+    # Register worker on the remote A2A server
+    a2a_client.register_agent(
         name=f"{worker_type}-worker",
         description=f"Worker agent specializing in {worker_type}",
         capabilities=[worker_type],
+        system_prompt=WORKER_PROMPT.replace("{worker_type}", worker_type),
     )
-    worker = A2AAgent(card, _make_worker_handler(worker_type))
-    registry.register(worker)
 
-    task = create_task(subtask_description, sender="orchestrator", receiver=worker.card.agent_id)
-    completed = route_task(registry, task)
+    try:
+        task_result = a2a_client.send_task(
+            f"{worker_type}-worker", subtask_description, sender="orchestrator",
+        )
+        _run_state["worker_results"].append(task_result)
+        _run_state["workers_spawned"] += 1
 
-    _run_state["worker_results"].append(completed.to_dict())
-    _run_state["workers_spawned"] += 1
-
-    if completed.state == TaskState.COMPLETED and completed.artifacts:
-        return completed.artifacts[0].content
-    return f"Worker failed: {completed.error or 'unknown error'}"
-
-
-@tool
-def search_knowledge(query: str) -> str:
-    """Search the knowledge base for relevant documents. Returns matching document chunks with IDs and content.
-
-    Args:
-        query: The search query to find relevant documents.
-
-    Returns:
-        Matching document chunks with IDs, titles, and content.
-    """
-    docs = search_kb(query)
-    if not docs:
-        return "No documents matched the query."
-    return "\n\n".join(f"[{d['id']}] {d['title']}: {d['content']}" for d in docs)
+        if task_result.get("state") == "completed" and task_result.get("artifacts"):
+            return task_result["artifacts"][0]["content"]
+        return f"Worker failed: {task_result.get('error', 'unknown error')}"
+    except Exception as e:
+        _run_state["workers_spawned"] += 1
+        return f"Worker failed: {e}"
 
 
 # -- Agent ──────────────────────────────────────────────────────────────
 
 agent = ToolCallingAgent(
-    tools=[decompose_task, execute_subtask, search_knowledge],
+    tools=[decompose_task, execute_subtask],
     model=sm_model,
     max_steps=12,
 )
@@ -181,7 +122,7 @@ agent = ToolCallingAgent(
 
 def _get_tools_used(agent_obj) -> dict:
     """Inspect the agent's step log to find which tools were called."""
-    counts = {"decompose": 0, "execute": 0, "search": 0}
+    counts = {"decompose": 0, "execute": 0}
     for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
             for tc in step.tool_calls:
@@ -189,8 +130,6 @@ def _get_tools_used(agent_obj) -> dict:
                     counts["decompose"] += 1
                 elif tc.name == "execute_subtask":
                     counts["execute"] += 1
-                elif tc.name == "search_knowledge":
-                    counts["search"] += 1
     return counts
 
 
@@ -202,10 +141,11 @@ def run_orchestrator(task_data: dict) -> dict:
     expected_subtasks = task_data.get("expected_subtasks", [])
     expected_terms = task_data.get("expected_terms", [])
 
-    # Reset run state
+    # Reset run state and remote agent registry
     _run_state["subtasks"] = []
     _run_state["worker_results"] = []
     _run_state["workers_spawned"] = 0
+    a2a_client.clear_agents()
 
     langfuse.update_current_span(
         input=task,

@@ -97,7 +97,7 @@ def _count_tool_calls(result) -> dict:
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="rag-agent")
+@observe(name="rag-agent", as_type="agent")
 def run_rag(query_data: dict) -> dict:
     query = query_data["query"]
     expected_terms = query_data.get("expected_answer_contains", [])

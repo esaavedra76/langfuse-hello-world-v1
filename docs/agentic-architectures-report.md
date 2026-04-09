@@ -96,9 +96,16 @@ All labs in this report use these Langfuse SDK v4 building blocks:
 | **Trace** | Top-level container for one agent execution | `@observe()` on the entry function |
 | **Span** | A step within a trace (planning, tool execution, retrieval) | `@observe()` on sub-functions |
 | **Generation** | An LLM call with model/token/cost tracking | `@observe(as_type="generation")` |
+| **Agent** | Top-level agent entry point | `@observe(as_type="agent")` |
+| **Tool** | Tool / MCP dispatch | `@observe(as_type="tool")` |
+| **Retriever** | Doc retrieval / vector search | `@observe(as_type="retriever")` |
+| **Evaluator** | Scoring / judging / reranking | `@observe(as_type="evaluator")` |
+| **Chain** | Pipeline orchestration | `@observe(as_type="chain")` |
 | **Event** | A point-in-time marker (no duration) | `langfuse.event()` |
 | **Score** | Evaluation result attached to trace/observation | `langfuse.create_score()` |
 | **Session** | Groups related traces (e.g., a conversation thread) | `propagate_attributes(session_id=...)` |
+
+![Observation Types](images/langfuse-observation-types.svg)
 
 ```python
 # Core imports for all labs
@@ -541,6 +548,12 @@ Central orchestrator dynamically decomposes tasks and delegates to worker LLMs t
 - **Echo chambers**: Agents reinforce each other's errors
 - **Token explosion**: Shared context grows uncontrollably
 - **Handoff loops**: Agents keep passing tasks back and forth
+
+#### A2A Server Tracing
+
+When agents communicate via the Agent-to-Agent (A2A) protocol, each A2A server maintains its own independent Langfuse trace tree. Use `propagate_attributes(tags=["a2a-server"])` to tag all observations originating from the server so they can be filtered and correlated with the orchestrator's trace in the Langfuse dashboard.
+
+![A2A Server Tracing](images/a2a-server-tracing.svg)
 
 ---
 

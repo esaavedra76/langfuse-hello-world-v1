@@ -4,15 +4,16 @@ Lab 13 - A2A Orchestrator-Worker (LangGraph) [BAREBONE]
 Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: LLM breaks the task into 2-5 independent sub-tasks
-  2. Dispatch Workers: Create A2A workers on-the-fly for each sub-task type
-  3. Execute: Workers run sub-tasks via inline A2A task lifecycle
+  2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
+  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
   4. Synthesize: Orchestrator combines worker outputs into a final answer
 
 Self-contained script -- no imports from shared project modules.
 Uses LangGraph StateGraph with raw Ollama HTTP calls and Langfuse tracing.
+Worker agents run on the remote A2A server (Docker container).
 """
 
-import os, sys, json, re, time, uuid
+import os, sys, json, re, time
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -46,7 +47,6 @@ from typing import TypedDict
 _data_path = os.path.join(os.path.dirname(__file__), "..", "..", "synthetic_data", "user_inputs", "lab13_a2a_orchestrator.json")
 with open(_data_path, encoding="utf-8") as f:
     _lab13_data = json.load(f)
-KNOWLEDGE_BASE = _lab13_data["knowledge_base"]
 COMPLEX_TASKS = _lab13_data["complex_tasks"]
 
 FRAMEWORK = "langgraph"
@@ -139,74 +139,25 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Knowledge base search ──────────────────────────────────────────────
+# -- Remote A2A client ─────────────────────────────────────────────────
 
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from labs._a2a_protocol import A2AClient
+
+a2a_client = A2AClient()
 
 
-# -- Inline A2A protocol ───────────────────────────────────────────────
-
-class InlineTask:
-    """Minimal A2A task for barebone implementation."""
-    def __init__(self, task_id, input_text, worker_type):
-        self.task_id = task_id
-        self.input_text = input_text
-        self.worker_type = worker_type
-        self.state = "submitted"
-        self.output = ""
-        self.error = None
-
-    def to_dict(self):
-        return {
-            "task_id": self.task_id,
-            "input": self.input_text,
-            "worker_type": self.worker_type,
-            "state": self.state,
-            "output": self.output[:200],
-            "error": self.error,
-        }
-
-
-@observe(name="worker-execute")
-def execute_worker_task(task: InlineTask) -> InlineTask:
-    """Execute a worker task through inline A2A lifecycle."""
-    task.state = "working"
-    try:
-        prompt = WORKER_PROMPT.replace("{worker_type}", task.worker_type)
-        docs = search_kb(task.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Sub-task: {task.input_text}{context}"},
-        ]
-        result = traced_llm_call(messages)
-        task.output = result
-        task.state = "completed"
-
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"worker_type": task.worker_type, "kb_docs": [d["id"] for d in docs]},
+def register_workers(subtasks):
+    """Register worker agents on the remote A2A server for the given subtasks."""
+    a2a_client.clear_agents()
+    for st in subtasks:
+        worker_type = st.get("worker_type", "research")
+        a2a_client.register_agent(
+            name=f"{worker_type}-worker",
+            description=f"Worker agent specializing in {worker_type}",
+            capabilities=[worker_type],
+            system_prompt=WORKER_PROMPT.replace("{worker_type}", worker_type),
         )
-    except Exception as e:
-        task.state = "failed"
-        task.error = str(e)
-    return task
 
 
 # -- Graph state ────────────────────────────────────────────────────────
@@ -251,6 +202,7 @@ def decompose_node(state: OrchestratorState) -> dict:
 @observe(name="dispatch-workers")
 def dispatch_workers_node(state: OrchestratorState) -> dict:
     subtasks = state["subtasks"]
+    register_workers(subtasks)
     results = []
     workers_spawned = 0
 
@@ -258,14 +210,18 @@ def dispatch_workers_node(state: OrchestratorState) -> dict:
         worker_type = st.get("worker_type", "research")
         description = st.get("description", "")
 
-        task = InlineTask(
-            task_id=str(uuid.uuid4())[:8],
-            input_text=description,
-            worker_type=worker_type,
-        )
-        completed = execute_worker_task(task)
-        results.append(completed.to_dict())
-        workers_spawned += 1
+        try:
+            task_result = a2a_client.send_task(
+                f"{worker_type}-worker", description, sender="orchestrator",
+            )
+            results.append(task_result)
+            workers_spawned += 1
+        except Exception as e:
+            results.append({
+                "worker_type": worker_type,
+                "error": str(e),
+                "state": "failed",
+            })
 
     langfuse.update_current_span(
         output={
@@ -284,9 +240,9 @@ def synthesize_node(state: OrchestratorState) -> dict:
 
     worker_outputs = []
     for r in results:
-        if r.get("state") == "completed":
-            content = r.get("output", "(no output)")
-            worker_outputs.append(f"[{r.get('worker_type', 'worker')}]: {content}")
+        if r.get("state") == "completed" and r.get("artifacts"):
+            content = r["artifacts"][0]["content"] if r["artifacts"] else "(no output)"
+            worker_outputs.append(f"[Worker]: {content}")
 
     if not worker_outputs:
         return {"answer": "No worker agents produced results."}

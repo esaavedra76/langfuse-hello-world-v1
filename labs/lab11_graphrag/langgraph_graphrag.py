@@ -276,7 +276,7 @@ graphrag_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="graphrag-agent")
+@observe(name="graphrag-agent", as_type="agent")
 def run_graphrag(query_data: dict) -> dict:
     query = query_data["query"]
     expected_ids = query_data.get("expected_doc_ids", [])

@@ -284,10 +284,15 @@ A typical trace tree looks like this:
 
 ![LangGraph Trace Tree](images/guide-langgraph-trace-tree.svg)
 
-- **Root span** from `@observe` on the invoke wrapper function
-- **Child spans** for each node (each `@observe`-decorated node function)
-- **Generation spans** from `traced_llm_call()` within nodes -- these record model name,
-  input messages, output text, and token usage
+- **Root span** from `@observe` on the invoke wrapper function -- uses `as_type="agent"`
+  for agent labs (05-14) or `as_type="chain"` for pipeline labs (01-04)
+- **Child spans** for each node (each `@observe`-decorated node function) -- default span type
+- **Tool execution spans** with `as_type="tool"` for tool/MCP calls (labs 05, 09)
+- **Retrieval spans** with `as_type="retriever"` for vector search steps (labs 08, 10, 11)
+- **Evaluation spans** with `as_type="evaluator"` for judging/scoring steps (labs 04, 08, 10, 14)
+- **Generation spans** from `traced_llm_call()` within nodes with `as_type="generation"` --
+  these record model name, input messages, output text, and token usage
+- **Routing decisions** as default spans (e.g., `should_continue`)
 - **Scores** attached to the root trace via `score_trace()`
 
 ### Propagating Attributes (Tags & Metadata)

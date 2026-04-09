@@ -522,6 +522,10 @@ When you open the Langfuse dashboard after running a lab script, you will see:
 | **Scores** | `score_trace(...)` or `langfuse.create_score(...)` | Numeric/boolean quality scores |
 | **Tags** | `propagate_attributes(tags=...)` | Filterable labels on the trace |
 
+> **Observation types:** The `@observe` wrapper now uses `as_type="agent"` for agent labs
+> (05-14) and `as_type="chain"` for pipeline labs (01-04). Generation spans use
+> `as_type="generation"`. Internal agent, tool, and LLM spans are auto-traced by OTEL.
+
 ---
 
 ## Pattern Examples from the Labs

@@ -2,9 +2,12 @@
 Lab 14 - A2A Multi-Agent Debate (LangGraph)
 
 Multiple agents argue different perspectives on a topic, then a judge evaluates:
-  1. Propose: Each perspective agent presents their argument via A2A protocol
+  1. Propose: Each perspective agent presents their argument via remote A2A server
   2. Judge: A judge agent scores all arguments and picks a winner
   3. Synthesize: The judge's verdict becomes the final answer
+
+Perspective agents run on the remote A2A server (Docker container)
+which calls Ollama for LLM inference. The judge runs locally.
 
 Uses LangGraph StateGraph with Langfuse tracing.
 """
@@ -17,10 +20,7 @@ from labs._lab_common import (
     langfuse, observe, propagate_attributes, traced_llm_call,
     score_trace, print_header, print_result, print_footer, Timer,
 )
-from labs._a2a_protocol import (
-    AgentCard, A2AAgent, AgentRegistry, Task, Artifact, TaskState,
-    create_task, route_task,
-)
+from labs._a2a_protocol import A2AClient
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from prompt_loader import load_prompt, load_user_inputs
@@ -32,43 +32,19 @@ FRAMEWORK = "langgraph"
 PROPOSER_PROMPT = load_prompt("lab14_proposer.txt")
 JUDGE_PROMPT = load_prompt("lab14_judge.txt")
 
-
-# ── Build A2A perspective agents ────────────────────────────────────────
-
-def _make_proposer_handler(perspective: str):
-    """Create a handler for a perspective agent."""
-    prompt = PROPOSER_PROMPT.replace("{perspective}", perspective)
-
-    @observe(name=f"proposer-{perspective}")
-    def handler(task: Task) -> Artifact:
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Topic: {task.input_text}\n\nPresent your argument from the {perspective} perspective."},
-        ]
-        result = traced_llm_call(messages)
-
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"perspective": perspective},
-        )
-        return Artifact(content=result, metadata={"perspective": perspective})
-
-    return handler
+a2a_client = A2AClient()
 
 
-def build_registry(perspectives: list[str]) -> AgentRegistry:
-    """Build an A2A registry with one agent per perspective."""
-    registry = AgentRegistry()
+def register_perspectives(perspectives: list[str]):
+    """Register perspective agents on the remote A2A server."""
+    a2a_client.clear_agents()
     for perspective in perspectives:
-        card = AgentCard(
+        a2a_client.register_agent(
             name=perspective,
             description=f"Debate agent arguing from the {perspective} perspective",
             capabilities=[perspective, "debate", "argumentation"],
+            system_prompt=PROPOSER_PROMPT.replace("{perspective}", perspective),
         )
-        agent = A2AAgent(card, _make_proposer_handler(perspective))
-        registry.register(agent)
-    return registry
 
 
 # ── Graph state ──────────────────────────────────────────────────────────
@@ -88,23 +64,22 @@ class DebateState(TypedDict):
 def propose_node(state: DebateState) -> dict:
     topic = state["topic"]
     perspectives = state["perspectives"]
-    registry = build_registry(perspectives)
+    register_perspectives(perspectives)
 
     proposals = []
     perspectives_argued = []
 
     for perspective in perspectives:
-        matching = [a for a in registry.discover_all() if a.card.name == perspective]
-        if matching:
-            agent = matching[0]
-            task = create_task(topic, sender="coordinator", receiver=agent.card.agent_id)
-            completed = route_task(registry, task)
-            if completed.state == TaskState.COMPLETED and completed.artifacts:
+        try:
+            result = a2a_client.send_task(perspective, topic, sender="coordinator")
+            if result.get("state") == "completed" and result.get("artifacts"):
                 proposals.append({
                     "perspective": perspective,
-                    "argument": completed.artifacts[0].content,
+                    "argument": result["artifacts"][0]["content"],
                 })
                 perspectives_argued.append(perspective)
+        except Exception:
+            pass  # perspective agent failed, skip
 
     langfuse.update_current_span(
         output={

@@ -149,7 +149,7 @@ def _count_tool_calls(result) -> dict:
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="rag-rerank-agent")
+@observe(name="rag-rerank-agent", as_type="agent")
 def run_rag_rerank(query_data: dict) -> dict:
     global _last_rerank_info
     _last_rerank_info = {}

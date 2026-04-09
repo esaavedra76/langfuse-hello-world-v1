@@ -63,6 +63,23 @@ def generate(query: str, context: str) -> str:
     return response
 ```
 
+### Observation Types (`as_type` parameter)
+
+The `as_type` parameter controls how the observation renders in the Langfuse UI (icon, color, filtering). The default is `"span"`.
+
+```python
+@observe(name="my-pipeline")                          # Default: span
+@observe(name="rag-agent", as_type="agent")           # Top-level agent runner
+@observe(name="execute-tool", as_type="tool")         # Tool / MCP dispatch
+@observe(name="retrieve", as_type="retriever")        # Doc retrieval / vector search
+@observe(name="evaluate", as_type="evaluator")        # Scoring / judging / reranking
+@observe(name="pipeline", as_type="chain")            # Pipeline orchestration
+@observe(name="llm-call", as_type="generation")       # LLM call (enables update_current_generation)
+@observe(name="embed-query", as_type="embedding")     # Embedding calls (supported, not yet used in labs)
+```
+
+All types support `update_current_span()`. Only `as_type="generation"` supports `update_current_generation()` (see pitfall 3c).
+
 **CRITICAL:** Always call `langfuse.flush()` before your script exits, or buffered events will be lost.
 
 ---
@@ -115,7 +132,11 @@ def call_llm(): ...
 def call_llm(): ...
 ```
 
-### 3d. Prompt linking requires prompt= AND as_type="generation"
+### 3d. as_type controls UI rendering, not tracing behavior
+
+The `as_type` parameter controls how the observation renders in the Langfuse UI (icon, filtering). Using the wrong type won't break tracing but will make traces harder to navigate. The only functional difference is that `as_type="generation"` is required for `update_current_generation()` to work (see 3c above).
+
+### 3e. Prompt linking requires prompt= AND as_type="generation"
 
 Both conditions must be true for Prompts > Linked Generations to work:
 
@@ -131,7 +152,7 @@ def summarize(text: str) -> str:
     )
 ```
 
-### 3e. start_as_current_span() and start_as_current_generation() are removed
+### 3f. start_as_current_span() and start_as_current_generation() are removed
 
 ```python
 # WRONG — removed in v4
@@ -143,7 +164,7 @@ with langfuse.start_as_current_observation(name="my-span") as span: ...
 with langfuse.start_as_current_observation(name="llm", as_type="generation", model="gpt-4") as gen: ...
 ```
 
-### 3f. get_current_trace_id() returns None outside @observe
+### 3g. get_current_trace_id() returns None outside @observe
 
 Capture it inside the decorated function:
 
@@ -155,7 +176,7 @@ def my_pipeline(q: str) -> tuple[str, str]:
     return answer, trace_id  # return for use outside
 ```
 
-### 3g. Self-hosted v3 server: avoid v2-only endpoints
+### 3h. Self-hosted v3 server: avoid v2-only endpoints
 
 SDK v4's `api.observations` and `api.metrics` point to v2 endpoints not available on self-hosted v3. Use `api.legacy.observations_v1` and `api.legacy.metrics_v1` instead.
 
@@ -188,6 +209,36 @@ with propagate_attributes(
 **Users** enable per-user trace filtering under **Users** in the sidebar.
 
 **Tags** are free-form strings useful for filtering traces by environment, version, A/B test group, etc.
+
+### Cross-Service Tracing (A2A Server Pattern)
+
+When a separate service (e.g., an A2A server) independently traces to Langfuse, use `propagate_attributes(tags=[...])` as a context manager around `@observe`-decorated calls to set trace-level tags for filtering. This lets you distinguish traces from different services in the Langfuse UI.
+
+```python
+# a2a_server/server.py — independent service tracing to the same Langfuse project
+from langfuse import get_client, observe, propagate_attributes
+
+langfuse = get_client()
+
+@observe(name="handle-request", as_type="agent")
+async def handle_request(query: str) -> str:
+    docs = await retrieve(query)
+    answer = await generate(query, docs)
+    return answer
+
+@observe(name="retrieve-docs", as_type="retriever")
+async def retrieve(query: str) -> list[str]: ...
+
+@observe(name="llm-call", as_type="generation")
+async def generate(query: str, docs: list[str]) -> str: ...
+
+# Entry point — wrap with propagate_attributes to tag all traces from this service
+async def on_task(request):
+    with propagate_attributes(tags=["a2a-server"]):
+        return await handle_request(request.query)
+```
+
+Filter by the `a2a-server` tag in the Langfuse UI to see only traces from this service.
 
 ---
 

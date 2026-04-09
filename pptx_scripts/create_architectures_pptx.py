@@ -419,7 +419,7 @@ bl(s, 6.9, 1.8, 5.6, 1.3, [
 ], 14, G)
 
 # Key metrics
-cd(s, 0.5, 3.5, 12.2, 2.8, RGBColor(0x20, 0x20, 0x35))
+cd(s, 0.5, 3.5, 12.2, 3.9, RGBColor(0x20, 0x20, 0x35))
 tb(s, 0.7, 3.55, 12, 0.35, "Key Metrics to Track", 20, GR, True)
 
 metrics = [
@@ -429,6 +429,8 @@ metrics = [
     ("Loop Rate", "Iterations per task — detect infinite loops"),
     ("Error Rate", "Per-step and per-tool failures"),
     ("Quality Scores", "Per-trace evaluation (human, LLM judge, programmatic)"),
+    ("Observation Types", "agent, tool, retriever, evaluator, chain — filter by type"),
+    ("A2A Server Traces", "Filter by 'a2a-server' tag for server-side visibility"),
 ]
 for i, (metric, desc) in enumerate(metrics):
     col = i % 3

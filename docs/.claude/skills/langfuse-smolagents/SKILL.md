@@ -214,13 +214,15 @@ langfuse.flush()
 
 ### Trace tree structure
 
-| Layer | Source | What it shows |
-|-------|--------|---------------|
-| **Root span** | `@observe` wrapper | Input, output, metadata, scores |
-| **Agent loop** | Auto-traced by OTEL | smolagents reasoning cycle |
-| **Tool calls** | Auto-traced by OTEL | Each tool invocation |
-| **LLM generations** | Auto-traced by OTEL | Agent reasoning + sub-calls in tools |
-| **Scores** | `langfuse.create_score(...)` | Quality metrics |
+| Layer | Source | as_type | Method |
+|-------|--------|---------|--------|
+| **Root span** | `@observe(name="...", as_type="agent")` or `as_type="chain"` | agent / chain | `update_current_span()`, `score_current_trace()` |
+| **Agent loop** | Auto-traced by OTEL | — | — |
+| **Tool calls** | Auto-traced by OTEL | — | — |
+| **LLM generations** | Auto-traced by OTEL | — | Agent + tool sub-calls |
+| **Scores** | `create_score(...)` | — | Quality metrics |
+
+> **Note:** The manual `as_type` value on the `@observe` wrapper (`"agent"` for labs 05-14, `"chain"` for labs 01-04) classifies the entry-point observation for Langfuse UI filtering and grouping. OTEL handles all internal spans (agent loop, tool calls, LLM generations) automatically. In barebone variants, `as_type="generation"` is used on `traced_llm_call()` to mark explicit LLM call spans.
 
 ---
 

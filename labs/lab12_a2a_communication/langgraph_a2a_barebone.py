@@ -7,17 +7,20 @@ Agent-to-Agent protocol with specialist routing:
   3. Specialists execute sub-tasks via A2A task lifecycle
   4. Coordinator synthesizes specialist results into final answer
 
-Self-contained script -- no imports from shared project modules.
+Self-contained script -- uses A2AClient to call the remote A2A server
+for all specialist agent work (KB search + LLM inference).
 Uses LangGraph StateGraph with raw Ollama HTTP calls and Langfuse tracing.
 """
 
-import os, sys, json, re, time, uuid
+import os, sys, json, re, time
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
+
+from labs._a2a_protocol import A2AClient
 
 # -- Prompt loading (supports PROMPT_SOURCE=langfuse) ----
 
@@ -39,8 +42,6 @@ OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 import requests
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
-from enum import Enum
-from dataclasses import dataclass, field
 
 # -- Test data ----
 
@@ -48,7 +49,6 @@ _data_path = os.path.join(os.path.dirname(__file__), "..", "..", "synthetic_data
 with open(_data_path, encoding="utf-8") as f:
     _lab12_data = json.load(f)
 AGENT_DEFS = _lab12_data["agents"]
-KNOWLEDGE_BASE = _lab12_data["knowledge_base"]
 QUERIES = _lab12_data["queries"]
 
 FRAMEWORK = "langgraph"
@@ -100,7 +100,7 @@ Rules:
 - Ensure the final answer fully addresses the original question
 - Be concise but thorough""")
 
-# -- LLM helpers ----
+# -- LLM helpers (used only for coordinator logic: routing + synthesis) ----
 
 
 def call_llm(messages, max_tokens=2048, temperature=0.7):
@@ -160,163 +160,18 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Knowledge base search ----
+# -- Register specialists on remote A2A server ----
 
-def search_kb(query, top_k=3):
-    """Simple keyword search over knowledge base."""
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
-
-
-# -- Inline A2A Protocol ----
-
-class TaskState(Enum):
-    SUBMITTED = "submitted"
-    WORKING = "working"
-    COMPLETED = "completed"
-    FAILED = "failed"
-
-
-@dataclass
-class Artifact:
-    content: str
-    artifact_type: str = "text"
-    metadata: dict = field(default_factory=dict)
-
-
-@dataclass
-class A2ATask:
-    task_id: str
-    input_text: str
-    sender: str
-    receiver: str
-    state: TaskState = TaskState.SUBMITTED
-    artifacts: list = field(default_factory=list)
-    metadata: dict = field(default_factory=dict)
-    created_at: float = field(default_factory=time.time)
-    completed_at: float = None
-    error: str = None
-
-    def to_dict(self):
-        return {
-            "task_id": self.task_id,
-            "input": self.input_text,
-            "sender": self.sender,
-            "receiver": self.receiver,
-            "state": self.state.value,
-            "artifacts": [{"content": a.content[:200], "type": a.artifact_type} for a in self.artifacts],
-            "error": self.error,
-            "elapsed_s": round(self.completed_at - self.created_at, 2) if self.completed_at else None,
-        }
-
-
-@dataclass
-class AgentCard:
-    name: str
-    description: str
-    capabilities: list
-    agent_id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
-
-    def to_dict(self):
-        return {"agent_id": self.agent_id, "name": self.name, "description": self.description, "capabilities": self.capabilities}
-
-    def matches_capability(self, required):
-        required_lower = required.lower()
-        return any(required_lower in c.lower() or c.lower() in required_lower for c in self.capabilities)
-
-
-class A2AAgent:
-    def __init__(self, card, handler):
-        self.card = card
-        self._handler = handler
-
-    def process_task(self, task):
-        task.state = TaskState.WORKING
-        try:
-            artifact = self._handler(task)
-            task.artifacts.append(artifact)
-            task.state = TaskState.COMPLETED
-        except Exception as e:
-            task.state = TaskState.FAILED
-            task.error = str(e)
-        task.completed_at = time.time()
-        return task
-
-
-class AgentRegistry:
-    def __init__(self):
-        self._agents = {}
-
-    def register(self, agent):
-        self._agents[agent.card.agent_id] = agent
-
-    def discover(self, capability):
-        return [a for a in self._agents.values() if a.card.matches_capability(capability)]
-
-    def discover_all(self):
-        return list(self._agents.values())
-
-    def get(self, agent_id):
-        return self._agents.get(agent_id)
-
-    def list_cards(self):
-        return [a.card.to_dict() for a in self._agents.values()]
-
-
-def create_task(input_text, sender, receiver, **metadata):
-    return A2ATask(task_id=str(uuid.uuid4())[:8], input_text=input_text, sender=sender, receiver=receiver, metadata=metadata)
-
-
-def route_task(registry, task):
-    agent = registry.get(task.receiver)
-    if agent is None:
-        task.state = TaskState.FAILED
-        task.error = f"Agent '{task.receiver}' not found"
-        task.completed_at = time.time()
-        return task
-    return agent.process_task(task)
-
-
-# -- Build A2A agent registry ----
-
-def _make_specialist_handler(agent_def):
-    capabilities = ", ".join(agent_def["capabilities"])
-    prompt = SPECIALIST_PROMPT.replace("{capabilities}", capabilities)
-
-    @observe(name=f"specialist-{agent_def['name']}")
-    def handler(task):
-        docs = search_kb(task.input_text)
-        context = ""
-        if docs:
-            context = "\n\nRelevant knowledge:\n" + "\n".join(
-                f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
-            )
-        messages = [
-            {"role": "system", "content": prompt},
-            {"role": "user", "content": f"Sub-task: {task.input_text}{context}"},
-        ]
-        result = traced_llm_call(messages)
-        langfuse.update_current_span(
-            input=task.input_text,
-            output=result[:500],
-            metadata={"agent": agent_def["name"], "kb_docs": [d["id"] for d in docs]},
-        )
-        return Artifact(content=result, metadata={"agent": agent_def["name"]})
-    return handler
-
-
-REGISTRY = AgentRegistry()
+a2a_client = A2AClient()
+a2a_client.clear_agents()
 for _adef in AGENT_DEFS:
-    _card = AgentCard(name=_adef["name"], description=_adef["description"], capabilities=_adef["capabilities"])
-    _agent = A2AAgent(_card, _make_specialist_handler(_adef))
-    REGISTRY.register(_agent)
+    _capabilities = ", ".join(_adef["capabilities"])
+    a2a_client.register_agent(
+        name=_adef["name"],
+        description=_adef["description"],
+        capabilities=_adef["capabilities"],
+        system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", _capabilities),
+    )
 
 
 # -- Graph state ----
@@ -334,7 +189,7 @@ class A2AGraphState(TypedDict):
 
 @observe(name="discover-agents")
 def discover_node(state: A2AGraphState) -> dict:
-    cards = REGISTRY.list_cards()
+    cards = a2a_client.list_agents()
     langfuse.update_current_span(
         output={"agent_count": len(cards), "agents": [c["name"] for c in cards]},
     )
@@ -382,18 +237,12 @@ def execute_node(state: A2AGraphState) -> dict:
         agent_name = decision.get("agent", "")
         subtask = decision.get("subtask", query)
 
-        matching = [a for a in REGISTRY.discover_all() if a.card.name == agent_name]
-        if not matching:
-            matching = REGISTRY.discover(agent_name)
-
-        if matching:
-            agent = matching[0]
-            task = create_task(subtask, sender="coordinator", receiver=agent.card.agent_id)
-            completed = route_task(REGISTRY, task)
-            results.append(completed.to_dict())
+        try:
+            task_result = a2a_client.send_task(agent_name, subtask, sender="coordinator")
+            results.append(task_result)
             agents_used.append(agent_name)
-        else:
-            results.append({"agent": agent_name, "error": "Agent not found", "state": "failed"})
+        except Exception as e:
+            results.append({"agent": agent_name, "error": str(e), "state": "failed"})
 
     langfuse.update_current_span(
         output={
@@ -536,7 +385,7 @@ if __name__ == "__main__":
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
     print("=" * 70)
 
-    print(f"\n  Registered agents: {[c['name'] for c in REGISTRY.list_cards()]}")
+    print(f"\n  Registered agents: {[c['name'] for c in a2a_client.list_agents()]}")
 
     for i, query_data in enumerate(QUERIES, 1):
         query = query_data["query"]

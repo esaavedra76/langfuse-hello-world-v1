@@ -182,6 +182,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 2.5, [
     "  Nested calls create parent-child relationships",
     "  LLM calls are tracked as 'generations'",
     "  Inputs, outputs, tokens, and timing are captured",
+    "  as_type: agent, tool, retriever, evaluator, chain, generation",
 ], 16, GRAY)
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "What to look for in the UI:", 22, GREEN, True)
@@ -577,7 +578,7 @@ add_bullet_slide(slide, 0.8, 2.1, 5.5, 3.5, [
 
 add_text_box(slide, 7, 1.6, 5.5, 0.5, "Key patterns:", 22, GREEN, True)
 add_bullet_slide(slide, 7, 2.1, 5.8, 3.5, [
-    "  as_type=\"generation\" for LLM calls",
+    "  as_type: generation, agent, tool, retriever, evaluator, chain",
     "  OllamaClient (not OpenAI) for think:false",
     "  propagate_attributes() for session_id / user_id",
     "  prompt= to link managed prompts",

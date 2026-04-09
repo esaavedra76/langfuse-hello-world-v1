@@ -188,7 +188,7 @@ graph.add_conditional_edges("tool_loop", should_continue, {"tool_loop": "tool_lo
 tool_agent = graph.compile()
 
 
-@observe(name="tool-use-agent")
+@observe(name="tool-use-agent", as_type="agent")
 def answer_query(query: str) -> str:
     langfuse.update_current_span(input=query, metadata={"pattern": "tool-use", "framework": FRAMEWORK})
     t0 = time.perf_counter()

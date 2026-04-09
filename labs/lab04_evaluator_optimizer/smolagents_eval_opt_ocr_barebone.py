@@ -239,7 +239,7 @@ def _extract_eval_scores(agent_obj) -> list[float]:
 # -- Evaluator-Optimizer Loop --------------------------------------------------
 
 
-@observe(name="eval-opt-loop")
+@observe(name="eval-opt-loop", as_type="chain")
 def refine_extraction(sample: dict) -> dict:
     image_name = sample["image"]
     expected_fields = sample["expected_fields"]

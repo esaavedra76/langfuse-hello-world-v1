@@ -247,7 +247,7 @@ def list_graph_communities() -> str:
     return "\n".join(parts) if parts else "No communities detected."
 
 
-@observe(name="graphrag-agent")
+@observe(name="graphrag-agent", as_type="agent")
 def run_graphrag(query_data: dict) -> dict:
     global _last_traversal_info
     _last_traversal_info = {}

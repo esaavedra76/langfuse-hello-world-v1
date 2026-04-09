@@ -83,10 +83,10 @@ def classify_node(state: PipelineState) -> dict:
 
 ### Root trace for the full graph
 
-Wrap `graph.invoke()` in `@observe` to create a root span containing all node spans as children:
+Wrap `graph.invoke()` in `@observe` to create a root observation containing all node spans as children. Use `as_type="chain"` for pipeline wrappers or `as_type="agent"` for agentic entry points:
 
 ```python
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(feedback: str) -> dict:
     langfuse.update_current_span(
         input=feedback,
@@ -114,12 +114,28 @@ langfuse.flush()
 
 ### Trace tree structure
 
-| Layer | Source | What it shows |
-|-------|--------|---------------|
-| **Root span** | `@observe` on invoke wrapper | Your pipeline/agent wrapper |
-| **Node spans** | `@observe` on each node function | One span per node execution |
-| **Generation spans** | `@observe(as_type="generation")` on LLM calls | Model, input, output, tokens |
-| **Scores** | `langfuse.create_score(...)` | Quality metrics |
+Each observation in the trace has a **type** that controls how Langfuse renders it. Use `as_type` to assign specialized types:
+
+| Layer | Type | Decorator | Method |
+|-------|------|-----------|--------|
+| Entry point | `agent` or `chain` | `@observe(name="...", as_type="agent")` | `update_current_span()` |
+| Node spans | span (default) | `@observe(name="...")` | `update_current_span()` |
+| Tool execution | `tool` | `@observe(name="execute-tool", as_type="tool")` | `update_current_span()` |
+| Retrieval | `retriever` | `@observe(name="retrieve", as_type="retriever")` | `update_current_span()` |
+| Evaluation | `evaluator` | `@observe(name="evaluate", as_type="evaluator")` | `update_current_span()` |
+| LLM calls | `generation` | `@observe(as_type="generation")` | `update_current_generation()` |
+| Routing decisions | span | `@observe(name="should_continue")` | — |
+| Scores | — | — | `create_score()` |
+
+**Type usage across labs:**
+
+- **`agent`** — top-level entry functions: `check_claim`, `execute_goal`, `run_a2a` (labs 05+)
+- **`chain`** — pipeline wrappers: `run_pipeline`, `route_and_handle`, `analyze_review`, `eval_opt_loop` (labs 01-04)
+- **`tool`** — `execute_tool()` functions (labs 05, 09)
+- **`retriever`** — `retrieve_node()`, `graph_traverse_node()` (labs 08, 10, 11)
+- **`evaluator`** — `evaluate_node()`, `judge_node()`, `rerank_node()` (labs 04, 08, 10, 14)
+- **`generation`** — `traced_llm_call()` (all labs)
+- **span (no `as_type`)** — routing/node functions: `should_continue`, `think`, `act`
 
 ---
 

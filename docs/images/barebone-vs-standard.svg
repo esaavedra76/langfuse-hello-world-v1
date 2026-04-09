@@ -71,6 +71,7 @@
   <line x1="520" y1="268" x2="730" y2="268" stroke="#404060" stroke-width="1"/>
   <text x="625" y="288" fill="#808090" font-family="Segoe UI,sans-serif" font-size="10" text-anchor="middle">Only imports: pip packages</text>
   <text x="625" y="306" fill="#808090" font-family="Segoe UI,sans-serif" font-size="10" text-anchor="middle">(langfuse, pydantic-ai, etc.)</text>
+  <text x="625" y="324" fill="#fdcb6e" font-family="Segoe UI,sans-serif" font-size="9" text-anchor="middle">Labs 05,09,12-14: require Docker services</text>
 
   <!-- Pros/cons barebone -->
   <text x="500" y="358" fill="#00d2b4" font-family="Segoe UI,sans-serif" font-size="10">+ Copy-paste ready</text>

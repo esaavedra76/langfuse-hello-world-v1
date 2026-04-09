@@ -411,10 +411,12 @@ A typical smolagents trace in Langfuse looks like this:
 
 ![smolagents Trace Tree](images/guide-smolagents-trace-tree.svg)
 
-- **Root span**: from the `@observe` wrapper -- carries input, output, metadata, scores.
+- **Root span**: from the `@observe` wrapper -- uses `as_type="agent"` for agent labs
+  (05-14) or `as_type="chain"` for pipeline labs (01-04). Carries input, output, metadata, scores.
 - **Agent loop**: auto-traced child spans from smolagents' OTEL instrumentation.
 - **Tool calls**: each tool invocation appears as a sub-span.
-- **LLM generations**: both agent reasoning calls and sub-calls inside tools.
+- **LLM generations**: both agent reasoning calls and sub-calls inside tools
+  (auto-traced with `as_type="generation"` via OTEL).
 - **Scores**: attached to the root trace via `score_trace()`.
 
 ### Scoring Traces

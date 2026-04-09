@@ -12,12 +12,14 @@ All lab scripts share a common module (`labs/_lab_common.py`) that provides mode
 
 ### Barebone Variants
 
-Each lab also includes **barebone** versions (`*_barebone.py`) that are fully self-contained — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
+Each lab also includes **barebone** versions (`*_barebone.py`) that inline all code — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
 
 - LLM client setup (direct `requests.post` to Ollama `/api/chat` or framework-native model config)
 - System prompts as string constants
 - Langfuse initialization and scoring helpers
 - Display and timing logic
+
+> **Note:** Labs 05, 09, 12-14 barebone variants still require running Docker services (MCP servers and/or A2A server) — the code is self-contained but agent/tool execution is remote by design. Run `docker compose up -d` before executing these labs.
 
 Use barebone scripts when you want to **understand every line** without chasing imports, or as **copy-paste starting points** for your own projects. Use the standard scripts when you want clean, DRY code that leverages shared infrastructure.
 
@@ -26,7 +28,9 @@ Use barebone scripts when you want to **understand every line** without chasing 
 | Variant | Imports from | Prompts | LLM calls | Best for |
 |---------|-------------|---------|-----------|----------|
 | **Standard** (`pydantic_ai_pipeline.py`) | `_lab_common`, `prompt_loader` | External `.txt` files | Via shared `llm_client` | Production patterns, DRY code |
-| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, self-contained demos |
+| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages* | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, understanding every line |
+
+\* Labs 05, 09 require MCP Docker servers; Labs 12-14 require A2A Docker server.
 
 ### OCR Variants
 
@@ -1211,6 +1215,9 @@ Data is loaded from `synthetic_data/user_inputs/lab12_a2a_communication.json`:
 - **Root trace**: `"a2a-coordinator"` with discover, route, execute, and synthesize spans
 - **Scores**: `routing-accuracy`, `task-completion`, `answer-grounded`, `agent-count`
 - **Debugging**: Check routing decisions — are the right agents selected? Check specialist spans — is each focused on its sub-task?
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+
+![A2A Server Tracing](images/a2a-server-tracing.svg)
 
 ### Running
 
@@ -1257,6 +1264,12 @@ Data is loaded from `synthetic_data/user_inputs/lab13_a2a_orchestrator.json`:
 
 ![Lab 13 Architecture](images/13-a2a-orchestrator-lab.svg)
 
+### What to Look For in Langfuse
+
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+
+![A2A Server Tracing](images/a2a-server-tracing.svg)
+
 ### Running
 
 ```bash
@@ -1300,6 +1313,12 @@ Data is loaded from `synthetic_data/user_inputs/lab14_a2a_debate.json`:
 3. **Synthesize**: Judge produces balanced verdict incorporating best points from all sides
 
 ![Lab 14 Architecture](images/14-a2a-debate-lab.svg)
+
+### What to Look For in Langfuse
+
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+
+![A2A Server Tracing](images/a2a-server-tracing.svg)
 
 ### Running
 
@@ -1393,6 +1412,21 @@ python labs/lab14_a2a_debate/smolagents_a2a_debate_barebone.py
 | 12 | `a2a-coordinator` | discover-agents, route-tasks, execute-tasks (specialist sub-spans), synthesize-answer |
 | 13 | `a2a-orchestrator-worker` | decompose, worker-{type} sub-spans, synthesize |
 | 14 | `a2a-debate` | propose-{perspective} sub-spans, judge-debate |
+
+### Observation Types
+
+Labs use specialized Langfuse observation types via the `as_type` parameter on `@observe` decorators. These types enable richer filtering and visualization in the Langfuse UI -- for example, retriever spans show document counts and generation spans show token usage.
+
+| as_type | Labs | Example decorator |
+|---------|------|-------------------|
+| `"agent"` | 05-14 | `@observe(name="rag-agent", as_type="agent")` |
+| `"tool"` | 05, 09 | `@observe(name="execute-tool", as_type="tool")` |
+| `"retriever"` | 08, 10, 11 | `@observe(name="retrieve", as_type="retriever")` |
+| `"evaluator"` | 04, 08, 10, 14 | `@observe(name="evaluate", as_type="evaluator")` |
+| `"chain"` | 01-04 | `@observe(name="pipeline-chain", as_type="chain")` |
+| `"generation"` | all | `@observe(as_type="generation")` via `traced_llm_call()` |
+
+![Observation Types](images/langfuse-observation-types.svg)
 
 ### Tips for Comparing Frameworks
 

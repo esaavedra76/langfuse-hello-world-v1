@@ -2,9 +2,12 @@
 Lab 14 - A2A Multi-Agent Debate (Pydantic AI) [BAREBONE]
 
 Multiple agents argue different perspectives on a topic, then a judge evaluates:
-  1. Propose: Each perspective agent presents their argument via tools
+  1. Propose: Each perspective agent presents their argument via remote A2A server
   2. Judge: A judge agent scores all arguments and picks a winner
   3. Synthesize: The judge's verdict becomes the final answer
+
+Perspective agents run on the remote A2A server (Docker container)
+which calls Ollama for LLM inference. The judge runs locally.
 
 Self-contained script -- no imports from shared project modules.
 Uses Pydantic AI Agent with Langfuse tracing.
@@ -38,6 +41,9 @@ import requests
 from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.ollama import OllamaProvider
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from labs._a2a_protocol import A2AClient
 
 # ── Test data ────────────────────────────────────────────────────────────
 
@@ -138,6 +144,10 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 model = OpenAIChatModel(MODEL, provider=OllamaProvider())
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
+# ── Remote A2A client ───────────────────────────────────────────────────
+
+a2a_client = A2AClient()
+
 # ── Debate state (module-level for tool access) ─────────────────────────
 
 _debate_arguments: list[dict] = []
@@ -161,19 +171,26 @@ agent = Agent(
 
 @agent.tool_plain
 def submit_argument(perspective: str, topic: str) -> str:
-    """Submit a debate argument from a specific perspective. Call this once for each perspective in the debate. The perspective agent will generate a well-reasoned argument for their position.
+    """Submit a debate argument from a specific perspective. Call this once for each perspective in the debate. The perspective agent will generate a well-reasoned argument via the remote A2A server.
 
     Args:
         perspective: The perspective to argue from (e.g., 'advocate', 'critic', 'pragmatist').
         topic: The debate topic to argue about.
     """
-    prompt = PROPOSER_PROMPT.replace("{perspective}", perspective)
+    a2a_client.clear_agents()
+    a2a_client.register_agent(
+        name=perspective,
+        description=f"Debate agent arguing from the {perspective} perspective",
+        capabilities=[perspective, "debate", "argumentation"],
+        system_prompt=PROPOSER_PROMPT.replace("{perspective}", perspective),
+    )
 
-    messages = [
-        {"role": "system", "content": prompt},
-        {"role": "user", "content": f"Topic: {topic}\n\nPresent your argument from the {perspective} perspective."},
-    ]
-    argument = traced_llm_call(messages)
+    result = a2a_client.send_task(perspective, topic, sender="coordinator")
+
+    if result.get("state") == "completed" and result.get("artifacts"):
+        argument = result["artifacts"][0]["content"]
+    else:
+        argument = f"(A2A agent for {perspective} failed: {result.get('error', 'unknown')})"
 
     _debate_arguments.append({
         "perspective": perspective,

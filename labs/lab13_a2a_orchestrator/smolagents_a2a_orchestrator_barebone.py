@@ -4,15 +4,16 @@ Lab 13 - A2A Orchestrator-Worker (smolagents) [BAREBONE]
 Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: @tool function breaks the task into independent sub-tasks
-  2. Execute: @tool function dispatches each sub-task to a worker
-  3. Workers search knowledge base and produce results
+  2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
+  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
   4. Agent synthesizes worker outputs into a final answer
 
 Self-contained script -- no imports from shared project modules.
 Uses smolagents ToolCallingAgent with raw Ollama HTTP calls and Langfuse tracing.
+Worker agents run on the remote A2A server (Docker container).
 """
 
-import os, sys, json, re, time, uuid
+import os, sys, json, re, time
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -46,7 +47,6 @@ else:
 _data_path = os.path.join(os.path.dirname(__file__), "..", "..", "synthetic_data", "user_inputs", "lab13_a2a_orchestrator.json")
 with open(_data_path, encoding="utf-8") as f:
     _lab13_data = json.load(f)
-KNOWLEDGE_BASE = _lab13_data["knowledge_base"]
 COMPLEX_TASKS = _lab13_data["complex_tasks"]
 
 FRAMEWORK = "smolagents"
@@ -107,16 +107,12 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-def search_kb(query, top_k=3):
-    query_terms = set(query.lower().split())
-    scores = []
-    for doc in KNOWLEDGE_BASE:
-        text = doc["content"].lower()
-        score = sum(min(text.count(t), 3) for t in query_terms if len(t) > 2)
-        if score > 0:
-            scores.append((score, doc))
-    scores.sort(key=lambda x: x[0], reverse=True)
-    return [doc for _, doc in scores[:top_k]]
+# -- Remote A2A client ─────────────────────────────────────────────────
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from labs._a2a_protocol import A2AClient
+
+a2a_client = A2AClient()
 
 
 _run_state = {"subtasks": [], "worker_results": [], "workers_spawned": 0}
@@ -147,12 +143,24 @@ def decompose_task(task_description: str) -> str:
     if not subtasks:
         subtasks = [{"subtask_id": 1, "description": task_description, "worker_type": "research"}]
     _run_state["subtasks"] = subtasks
+
+    # Register workers on the remote A2A server
+    a2a_client.clear_agents()
+    for st in subtasks:
+        wt = st.get("worker_type", "research")
+        a2a_client.register_agent(
+            name=f"{wt}-worker",
+            description=f"Worker agent specializing in {wt}",
+            capabilities=[wt],
+            system_prompt=WORKER_PROMPT.replace("{worker_type}", wt),
+        )
+
     return json.dumps(subtasks, indent=2)
 
 
 @tool
 def execute_subtask(subtask_description: str, worker_type: str) -> str:
-    """Execute a single sub-task by dispatching it to a worker agent with knowledge base access.
+    """Execute a single sub-task by dispatching it to a remote A2A worker agent.
 
     Args:
         subtask_description: The specific sub-task description to execute.
@@ -161,40 +169,27 @@ def execute_subtask(subtask_description: str, worker_type: str) -> str:
     Returns:
         The worker's output for this sub-task.
     """
-    prompt = WORKER_PROMPT.replace("{worker_type}", worker_type)
-    docs = search_kb(subtask_description)
-    context = ""
-    if docs:
-        context = "\n\nRelevant knowledge:\n" + "\n".join(
-            f"[{d['id']}] {d['title']}: {d['content']}" for d in docs
+    try:
+        task_result = a2a_client.send_task(
+            f"{worker_type}-worker", subtask_description, sender="orchestrator",
         )
-    messages = [
-        {"role": "system", "content": prompt},
-        {"role": "user", "content": f"Sub-task: {subtask_description}{context}"},
-    ]
-    result = traced_llm_call(messages)
-    _run_state["worker_results"].append({"state": "completed", "worker_type": worker_type, "output": result[:200]})
-    _run_state["workers_spawned"] += 1
-    return result
+        _run_state["worker_results"].append(task_result)
+        _run_state["workers_spawned"] += 1
+
+        if task_result.get("state") == "completed" and task_result.get("artifacts"):
+            return task_result["artifacts"][0]["content"]
+        return f"Worker failed: {task_result.get('error', 'unknown error')}"
+    except Exception as e:
+        _run_state["worker_results"].append({
+            "worker_type": worker_type,
+            "error": str(e),
+            "state": "failed",
+        })
+        _run_state["workers_spawned"] += 1
+        return f"Worker failed: {e}"
 
 
-@tool
-def search_knowledge(query: str) -> str:
-    """Search the knowledge base for relevant documents.
-
-    Args:
-        query: The search query to find relevant documents.
-
-    Returns:
-        Matching document chunks with IDs, titles, and content.
-    """
-    docs = search_kb(query)
-    if not docs:
-        return "No documents matched the query."
-    return "\n\n".join(f"[{d['id']}] {d['title']}: {d['content']}" for d in docs)
-
-
-agent = ToolCallingAgent(tools=[decompose_task, execute_subtask, search_knowledge], model=sm_model, max_steps=12)
+agent = ToolCallingAgent(tools=[decompose_task, execute_subtask], model=sm_model, max_steps=12)
 
 
 @observe(name="a2a-orchestrator-worker", as_type="agent")

@@ -6,13 +6,17 @@ Implements core A2A concepts:
   - Tasks: Units of work with lifecycle (submitted → working → completed/failed)
   - Artifacts: Results produced by agents
   - Agent Registry: Discovery of available agents by capability
+  - A2AClient: HTTP client for remote A2A agent server
 
-This is a local in-process implementation for the workshop.
-Production A2A uses HTTP endpoints; this simulates the protocol patterns.
+Local in-process classes (AgentRegistry, A2AAgent) are kept for backward
+compatibility with barebone scripts.  Main lab scripts use A2AClient to
+talk to the dockerized A2A server.
 """
 
+import os
 import uuid
 import time
+import requests as _requests
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable
@@ -165,3 +169,86 @@ def route_task(registry: AgentRegistry, task: Task) -> Task:
         task.completed_at = time.time()
         return task
     return agent.process_task(task)
+
+
+# ── A2A HTTP Client ─────────────────────────────────────────────────────
+
+class A2AClient:
+    """HTTP client for a remote A2A agent server.
+
+    Replaces the in-process AgentRegistry + route_task pattern with HTTP
+    calls to a dockerized A2A server that owns the LLM inference.
+
+    Usage::
+
+        client = A2AClient("http://localhost:8003")
+        client.clear_agents()
+        client.register_agent("researcher", "Searches knowledge bases", ["research"], prompt)
+        cards = client.list_agents()
+        result = client.send_task("researcher", "Explain asyncio", sender="coordinator")
+        # result is a dict matching Task.to_dict() format
+    """
+
+    def __init__(self, base_url: str | None = None, timeout: int = 300):
+        self.base_url = (base_url or os.getenv("A2A_SERVER_URL", "http://localhost:8003")).rstrip("/")
+        self.timeout = timeout
+
+    # -- Agent management ---------------------------------------------------
+
+    def register_agent(
+        self,
+        name: str,
+        description: str,
+        capabilities: list[str],
+        system_prompt: str,
+    ) -> dict:
+        """Register an agent with the remote server. Returns the agent card."""
+        resp = _requests.post(
+            f"{self.base_url}/agents",
+            json={
+                "name": name,
+                "description": description,
+                "capabilities": capabilities,
+                "system_prompt": system_prompt,
+            },
+            timeout=self.timeout,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def list_agents(self) -> list[dict]:
+        """List all registered agent cards (A2A discovery)."""
+        resp = _requests.get(f"{self.base_url}/agents", timeout=self.timeout)
+        resp.raise_for_status()
+        return resp.json()
+
+    def clear_agents(self):
+        """Remove all registered agents from the server."""
+        resp = _requests.delete(f"{self.base_url}/agents", timeout=self.timeout)
+        resp.raise_for_status()
+        return resp.json()
+
+    # -- Task execution -----------------------------------------------------
+
+    def send_task(
+        self,
+        agent_name: str,
+        input_text: str,
+        sender: str = "coordinator",
+    ) -> dict:
+        """Send a task to a named agent and wait for the result.
+
+        Returns a dict with keys: task_id, input, sender, receiver, state,
+        artifacts, error, elapsed_s — matching Task.to_dict() format.
+        """
+        resp = _requests.post(
+            f"{self.base_url}/tasks/send",
+            json={
+                "agent_name": agent_name,
+                "input_text": input_text,
+                "sender": sender,
+            },
+            timeout=self.timeout,
+        )
+        resp.raise_for_status()
+        return resp.json()

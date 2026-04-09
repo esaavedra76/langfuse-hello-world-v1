@@ -465,6 +465,8 @@ Multi-Agent Systems (MAS) involve **multiple independent LLM-powered agents** th
 - Supervisor routing decisions and accuracy
 - State mutations per agent
 - Total system latency breakdown by agent
+- Use `as_type="agent"` on coordinator/orchestrator entry points to distinguish agent traces from internal spans
+- The A2A server independently traces to Langfuse — filter by `a2a-server` tag to see server-side operations (retrieval + LLM generation per task)
 
 **Common failure modes:**
 - **Coordination deadlocks**: Agents waiting on each other

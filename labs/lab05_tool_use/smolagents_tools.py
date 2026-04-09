@@ -99,7 +99,7 @@ def _get_tools_used(agent_obj) -> list[str]:
     return names
 
 
-@observe(name="tool-use-agent")
+@observe(name="tool-use-agent", as_type="agent")
 def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,

@@ -274,7 +274,7 @@ def _extract_eval_scores(agent_obj) -> list[float]:
 # -- Evaluator-Optimizer Loop --------------------------------------------------
 
 
-@observe(name="eval-opt-loop")
+@observe(name="eval-opt-loop", as_type="chain")
 def refine_answer(question: str) -> dict:
     langfuse.update_current_span(input=question, metadata={
         "pattern": "evaluator-optimizer", "framework": FRAMEWORK,

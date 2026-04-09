@@ -198,7 +198,7 @@ def retrieve_node(state: RerankState) -> dict:
     return {"bm25_candidates": candidates, "bm25_rank_map": bm25_rank_map}
 
 
-@observe(name="llm-rerank", as_type="retriever")
+@observe(name="llm-rerank", as_type="evaluator")
 def rerank_node(state: RerankState) -> dict:
     query = state["query"]
     candidates = state["bm25_candidates"]
@@ -268,7 +268,7 @@ rerank_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="rag-rerank-agent")
+@observe(name="rag-rerank-agent", as_type="agent")
 def run_rag_rerank(query_data: dict) -> dict:
     query = query_data["query"]
     expected_ids = query_data.get("expected_doc_ids", [])
