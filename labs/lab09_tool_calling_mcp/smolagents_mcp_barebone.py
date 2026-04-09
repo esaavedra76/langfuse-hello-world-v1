@@ -1,15 +1,16 @@
 """
 Lab 09 - Tool Calling + MCP (smolagents) [BAREBONE]
 
-Advanced tool-calling agent with 8 tools spanning math, text analysis,
-knowledge lookup, date/time, unit conversion, data formatting, summarization,
-and string manipulation.
+IoT sensor monitoring agent that connects to a remote MCP server via
+streamable HTTP. Self-contained script — no imports from shared modules.
 
-Self-contained script -- no imports from shared project modules.
-Uses smolagents ToolCallingAgent with Langfuse tracing.
+Requires: docker compose up -d mcp-server mongodb
+MCP Server: http://localhost:8001/mcp
+
+Uses smolagents ToolCallingAgent with MCP-backed tool implementations.
 """
 
-import os, sys, time, json, math, datetime
+import os, sys, time, asyncio
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -17,24 +18,13 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
 
-# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
-
-def _load_prompt(name: str, default: str) -> str:
-    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
-    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
-        try:
-            prompt = langfuse.get_prompt(name)
-            return prompt.prompt
-        except Exception:
-            pass
-    return default
-
 _PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
 _PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
 MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+from fastmcp import Client
 
 # -- Provider-aware model setup -----------------------------------------------
 
@@ -50,39 +40,26 @@ def _get_smolagents_model():
     return OpenAIServerModel(model_id=MODEL)
 
 
-# -- Test data ----------------------------------------------------------------
+# -- Config -------------------------------------------------------------------
 
-KNOWLEDGE_BASE = {
-    "python": "Python is a high-level, interpreted programming language created by Guido van Rossum in 1991. It emphasizes code readability and supports multiple paradigms including OOP, functional, and procedural programming.",
-    "docker": "Docker is a platform for containerizing applications. Created by Solomon Hykes in 2013, it uses OS-level virtualization to package software with dependencies.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google, first released in 2014. It automates deployment, scaling, and management of containerized applications.",
-    "rest_api": "REST (Representational State Transfer) is an architectural style for APIs using HTTP methods (GET, POST, PUT, DELETE). Key principles: statelessness, resource-based URLs.",
-    "git": "Git is a distributed version control system created by Linus Torvalds in 2005. It tracks source code changes using commits, branches, and merges.",
-    "machine_learning": "Machine learning is a subset of AI enabling systems to learn from data. Types: supervised, unsupervised, reinforcement. Common algorithms: linear regression, decision trees, neural networks.",
-    "langfuse": "Langfuse is an open-source LLM observability platform. It provides tracing, scoring, prompt management, cost tracking, and dataset management.",
-    "rag": "RAG (Retrieval-Augmented Generation) combines information retrieval with text generation. Pipeline: index documents, retrieve relevant chunks, generate grounded answers.",
-}
+MCP_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
+FRAMEWORK = "smolagents"
 
 QUERIES = [
-    "What is 15% of 2500 and convert the result to euros assuming 1 USD = 0.92 EUR?",
-    "How many words and sentences are in the following text: 'Machine learning enables systems to learn from data. It uses algorithms to find patterns. Neural networks are inspired by the brain.'",
-    "What is Docker and when was Kubernetes first released? Also tell me today's date.",
-    "Calculate the compound interest on $10000 at 5% for 3 years, then format the result as a JSON object with fields principal, rate, years, and final_amount.",
-    "What are the main features of Python? Analyze the response for keyword density.",
+    "What sensors are installed in the greenhouse and what are their latest readings?",
+    "What was the average temperature in the server room over the last 7 days?",
+    "Compare the humidity levels between the greenhouse and warehouse for the past 48 hours.",
+    "Are there any anomalous temperature readings in the greenhouse? Show me any spikes or drops from the past week.",
+    "Give me a full summary of all sensor activity in the server room over the last 24 hours.",
 ]
 
 EXPECTED_TOOLS = {
-    QUERIES[0]: ["calculate", "convert_units"],
-    QUERIES[1]: ["analyze_text"],
-    QUERIES[2]: ["lookup_knowledge", "get_current_date"],
-    QUERIES[3]: ["calculate", "format_data"],
-    QUERIES[4]: ["lookup_knowledge", "analyze_text"],
+    QUERIES[0]: ["list_sensors", "get_latest_reading"],
+    QUERIES[1]: ["aggregate_measurements"],
+    QUERIES[2]: ["compare_sensors"],
+    QUERIES[3]: ["detect_anomalies"],
+    QUERIES[4]: ["get_sensor_summary"],
 }
-
-# -- Framework setup ----------------------------------------------------------
-
-FRAMEWORK = "smolagents"
-sm_model = _get_smolagents_model()
 
 # -- Scoring ------------------------------------------------------------------
 
@@ -93,187 +70,144 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Tools --------------------------------------------------------------------
+# ── MCP helper ───────────────────────────────────────────────────────────
 
-@tool
-def calculate(expression: str) -> str:
-    """Evaluate a mathematical expression. Supports +, -, *, /, **, sqrt, abs, round, pow, pi.
-
-    Args:
-        expression: A Python math expression to evaluate.
-
-    Returns:
-        The result of the calculation or an error message.
-    """
+def _call_mcp(tool_name: str, args: dict) -> str:
+    """Call an MCP tool via streamable HTTP and return the text result."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            texts = [c.text for c in result.content if hasattr(c, "text")]
+            return "\n".join(texts) if texts else "(empty result)"
     try:
-        allowed = {"__builtins__": {}, "sqrt": math.sqrt, "abs": abs, "round": round,
-                    "pow": pow, "pi": math.pi, "min": min, "max": max}
-        result = eval(expression, allowed)
-        return f"Result: {result}"
+        return asyncio.run(_do())
     except Exception as e:
-        return f"Error: {e}"
+        return f"Error calling MCP tool '{tool_name}': {e}"
 
+
+# ── MCP-backed tool wrappers ────────────────────────────────────────────
 
 @tool
-def lookup_knowledge(topic: str) -> str:
-    """Look up a topic in the knowledge base. Available: python, docker, kubernetes, rest_api, git, machine_learning, langfuse, rag.
+def list_sensors(location: str = "") -> str:
+    """List all available IoT sensors, optionally filtered by location.
 
     Args:
-        topic: The technology topic to look up.
+        location: Filter by location (greenhouse, warehouse, rooftop, server_room). Empty for all.
 
     Returns:
-        Information about the topic or available topics if not found.
+        JSON array of sensor metadata.
     """
-    topic = topic.lower().strip()
-    if topic in KNOWLEDGE_BASE:
-        return KNOWLEDGE_BASE[topic]
-    return f"Not found. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
+    return _call_mcp("list_sensors", {"location": location})
 
 
 @tool
-def analyze_text(text: str, metric: str) -> str:
-    """Analyze text. Metrics: words, chars, sentences, keywords.
+def get_sensor_info(sensor_id: str) -> str:
+    """Get detailed metadata for a specific sensor.
 
     Args:
-        text: The text to analyze.
-        metric: The metric to compute: words, chars, sentences, or keywords.
+        sensor_id: The sensor identifier (e.g. 'greenhouse-temp-01').
 
     Returns:
-        The requested text metric.
+        JSON object with sensor details.
     """
-    m = metric.lower().strip()
-    if m == "words":
-        return f"Word count: {len(text.split())}"
-    if m == "chars":
-        return f"Character count: {len(text)}"
-    if m == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    if m == "keywords":
-        words = text.lower().split()
-        kw = sorted(w for w in set(words) if len(w) > 4 and words.count(w) <= 2)
-        return f"Keywords: {', '.join(kw[:10])}"
-    return f"Unknown metric '{m}'. Use: words, chars, sentences, keywords"
+    return _call_mcp("get_sensor_info", {"sensor_id": sensor_id})
 
 
 @tool
-def convert_units(value: float, from_unit: str, to_unit: str) -> str:
-    """Convert between units. Supports: USD/EUR, km/miles, kg/lbs, celsius/fahrenheit.
+def get_latest_reading(sensor_id: str) -> str:
+    """Get the most recent measurement for a sensor.
 
     Args:
-        value: The numeric value to convert.
-        from_unit: Source unit (e.g., USD, km, kg, celsius).
-        to_unit: Target unit (e.g., EUR, miles, lbs, fahrenheit).
+        sensor_id: The sensor identifier.
 
     Returns:
-        The converted value as a string.
+        JSON object with the latest reading (timestamp, value, unit).
     """
-    key = f"{from_unit.lower().strip()}_to_{to_unit.lower().strip()}"
-    conversions = {
-        "usd_to_eur": lambda v: v * 0.92, "eur_to_usd": lambda v: v / 0.92,
-        "km_to_miles": lambda v: v * 0.621371, "miles_to_km": lambda v: v / 0.621371,
-        "kg_to_lbs": lambda v: v * 2.20462, "lbs_to_kg": lambda v: v / 2.20462,
-        "celsius_to_fahrenheit": lambda v: v * 9 / 5 + 32, "fahrenheit_to_celsius": lambda v: (v - 32) * 5 / 9,
-    }
-    if key in conversions:
-        result = conversions[key](value)
-        return f"{value} {from_unit} = {round(result, 4)} {to_unit}"
-    return f"Unsupported: {from_unit} -> {to_unit}. Supported: USD/EUR, km/miles, kg/lbs, celsius/fahrenheit"
+    return _call_mcp("get_latest_reading", {"sensor_id": sensor_id})
 
 
 @tool
-def get_current_date() -> str:
-    """Get the current date and time. No arguments needed.
-
-    Returns:
-        The current date, time, and day of the week.
-    """
-    now = datetime.datetime.now()
-    return f"Current date/time: {now.strftime('%Y-%m-%d %H:%M:%S')} ({now.strftime('%A')})"
-
-
-@tool
-def format_data(data: str, output_format: str) -> str:
-    """Format data as JSON, CSV, or markdown table. Input data as key=value pairs separated by semicolons.
+def query_measurements(sensor_id: str, hours_back: int = 24, limit: int = 50) -> str:
+    """Query historical measurements for a sensor within a time window.
 
     Args:
-        data: Key=value pairs separated by semicolons (e.g., 'name=Alice;age=30;city=NYC').
-        output_format: Output format: json, csv, or markdown.
+        sensor_id: The sensor identifier.
+        hours_back: How many hours back to query (default 24, max 720).
+        limit: Maximum number of results to return (default 50, max 200).
 
     Returns:
-        The formatted data string.
+        JSON array of measurements sorted by time descending.
     """
-    fmt = output_format.lower().strip()
-    try:
-        pairs = {}
-        for pair in data.split(";"):
-            pair = pair.strip()
-            if "=" in pair:
-                k, v = pair.split("=", 1)
-                pairs[k.strip()] = v.strip()
-        if not pairs:
-            return "Error: No valid key=value pairs found."
-        if fmt == "json":
-            return json.dumps(pairs, indent=2)
-        elif fmt == "csv":
-            return ",".join(pairs.keys()) + "\n" + ",".join(pairs.values())
-        elif fmt in ("markdown", "md", "table"):
-            header = "| " + " | ".join(pairs.keys()) + " |"
-            sep = "| " + " | ".join("---" for _ in pairs) + " |"
-            row = "| " + " | ".join(pairs.values()) + " |"
-            return f"{header}\n{sep}\n{row}"
-        return f"Unknown format '{fmt}'. Use: json, csv, markdown"
-    except Exception as e:
-        return f"Error: {e}"
+    return _call_mcp("query_measurements", {"sensor_id": sensor_id, "hours_back": hours_back, "limit": limit})
 
 
 @tool
-def generate_summary(text: str, max_sentences: int) -> str:
-    """Generate a summary by extracting the first N sentences from the text.
+def aggregate_measurements(sensor_id: str, hours_back: int = 24) -> str:
+    """Get aggregated statistics (min, max, avg, count) for a sensor over a time window.
 
     Args:
-        text: The text to summarize.
-        max_sentences: Maximum number of sentences to include.
+        sensor_id: The sensor identifier.
+        hours_back: How many hours back to aggregate (default 24, max 720).
 
     Returns:
-        The extracted summary.
+        JSON object with min, max, avg, count, and the sensor's unit.
     """
-    sentences, current = [], ""
-    for char in text:
-        current += char
-        if char in ".!?":
-            sentences.append(current.strip())
-            current = ""
-    if current.strip():
-        sentences.append(current.strip())
-    n = max(1, min(max_sentences, len(sentences)))
-    return " ".join(sentences[:n])
+    return _call_mcp("aggregate_measurements", {"sensor_id": sensor_id, "hours_back": hours_back})
 
 
 @tool
-def reverse_text(text: str) -> str:
-    """Reverse the given text string. Useful for puzzles and text manipulation tasks.
+def compare_sensors(sensor_ids: str, hours_back: int = 24) -> str:
+    """Compare aggregated statistics across multiple sensors.
 
     Args:
-        text: The text to reverse.
+        sensor_ids: Comma-separated sensor IDs (e.g. 'greenhouse-temp-01,warehouse-temp-01').
+        hours_back: How many hours back to compare (default 24, max 720).
 
     Returns:
-        The reversed text.
+        JSON array with aggregated stats for each sensor.
     """
-    return f"Reversed: {text[::-1]}"
+    return _call_mcp("compare_sensors", {"sensor_ids": sensor_ids, "hours_back": hours_back})
+
+
+@tool
+def detect_anomalies(sensor_id: str, hours_back: int = 168) -> str:
+    """Find anomalous readings for a sensor (flagged measurements outside normal range).
+
+    Args:
+        sensor_id: The sensor identifier.
+        hours_back: How many hours back to search (default 168 = 7 days, max 720).
+
+    Returns:
+        JSON array of anomalous readings with timestamps and values.
+    """
+    return _call_mcp("detect_anomalies", {"sensor_id": sensor_id, "hours_back": hours_back})
+
+
+@tool
+def get_sensor_summary(location: str = "") -> str:
+    """Get a summary of all sensor activity: latest reading + 24h stats per sensor.
+
+    Args:
+        location: Filter by location (empty for all).
+
+    Returns:
+        JSON array with each sensor's latest value and 24h aggregated stats.
+    """
+    return _call_mcp("get_sensor_summary", {"location": location})
 
 
 # -- Agent --------------------------------------------------------------------
 
+sm_model = _get_smolagents_model()
 agent = ToolCallingAgent(
-    tools=[calculate, lookup_knowledge, analyze_text, convert_units,
-           get_current_date, format_data, generate_summary, reverse_text],
+    tools=[list_sensors, get_sensor_info, get_latest_reading, query_measurements,
+           aggregate_measurements, compare_sensors, detect_anomalies, get_sensor_summary],
     model=sm_model,
     max_steps=8,
 )
 
 
 def _get_tools_used(agent_obj) -> list[str]:
-    """Inspect the agent's step log to find which tools were called."""
     names = []
     for step in agent_obj.memory.steps:
         if hasattr(step, "tool_calls") and step.tool_calls:
@@ -288,7 +222,7 @@ def _get_tools_used(agent_obj) -> list[str]:
 def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,
-        metadata={"pattern": "tool-calling-mcp", "framework": FRAMEWORK},
+        metadata={"pattern": "tool-calling-mcp", "framework": FRAMEWORK, "mcp_url": MCP_URL},
     )
 
     t0 = time.perf_counter()
@@ -329,6 +263,7 @@ if __name__ == "__main__":
     print("=" * 70)
     print("  Lab 09: Tool Calling + MCP (Barebone)")
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}  |  Provider: {_PROVIDER}")
+    print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
     for i, query in enumerate(QUERIES, 1):

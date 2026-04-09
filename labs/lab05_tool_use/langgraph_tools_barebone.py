@@ -1,15 +1,19 @@
 """
 Lab 05 - Tool-Use Agent (LangGraph) [BAREBONE]
 
-Research assistant with three tools (calculator, knowledge_lookup, text_analyzer).
-A manual tool-calling loop lets the LLM decide which tool to invoke, executes it,
-feeds the result back, and repeats until the LLM produces a final answer.
+Research assistant that connects to an MCP server exposing three tools:
+calculator, knowledge_lookup, and text_analyzer. A manual tool-calling loop
+lets the LLM decide which tool to invoke, executes it via MCP, feeds the
+result back, and repeats until the LLM produces a final answer.
 
 Self-contained script -- no imports from shared project modules.
-Uses LangGraph StateGraph with raw Ollama HTTP calls and Langfuse tracing.
+Uses LangGraph StateGraph with raw LLM calls and Langfuse tracing.
+
+Requires: docker compose up -d mcp-tools-server
+MCP Server: http://localhost:8002/mcp
 """
 
-import os, sys, re, time
+import os, sys, re, time, asyncio
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -37,16 +41,11 @@ OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 import requests
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
+from fastmcp import Client
 
-# -- Test data ----------------------------------------------------------------
+# -- Config -------------------------------------------------------------------
 
-KNOWLEDGE_BASE = {
-    "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
-    "rust": "Rust is a systems programming language focused on safety and performance. It was first released in 2015 by Mozilla.",
-    "docker": "Docker is a platform for containerized applications. It uses OS-level virtualization to deliver software in containers.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google.",
-    "langfuse": "Langfuse is an open-source LLM observability platform supporting traces, scores, prompts, and experiments.",
-}
+MCP_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
 
 QUERIES = [
     "What is Python and how many characters are in its description?",
@@ -54,34 +53,69 @@ QUERIES = [
     "How many words are in the Rust description? Also, what's 42 * 17?",
 ]
 
-# -- Inline system prompt (with tool-calling instructions) --------------------
-
 FRAMEWORK = "langgraph"
 MAX_TOOL_ROUNDS = 8
 
-SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", """You are a research assistant. You MUST use the tools below — NEVER answer from memory.
+# ── MCP helper ───────────────────────────────────────────────────────────
 
-STRICT RULES:
-- For ANY math: you MUST call calculator. Do NOT compute in your head.
-- For ANY tech topic info: you MUST call knowledge_lookup. Do NOT use your training data.
-- For counting words/chars/sentences: you MUST call text_analyzer. Do NOT count yourself.
-- You may call multiple tools one at a time. After each tool result, decide if you need another.
+def _call_mcp(tool_name: str, args: dict) -> str:
+    """Call an MCP tool via streamable HTTP and return the text result."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            texts = [c.text for c in result.content if hasattr(c, "text")]
+            return "\n".join(texts) if texts else "(empty result)"
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        return f"Error calling MCP tool '{tool_name}': {e}"
 
-Available tools:
-- calculator(expression): Evaluate a Python math expression like '15/100 * 2500'.
-- knowledge_lookup(topic): Look up a tech topic (python/rust/docker/kubernetes/langfuse).
-- text_analyzer(text, metric): Analyze text. metric: words, chars, sentences.
 
-To use a tool, reply with ONLY this line, nothing else: TOOL: tool_name(arg1, arg2)
-When you have all the information, reply: ANSWER: your complete final answer
+def _discover_tools() -> list:
+    """Discover available tools from the MCP server at startup."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            return await client.list_tools()
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        print(f"  [WARNING] Could not connect to MCP server at {MCP_URL}: {e}")
+        print(f"  [WARNING] Start it with: docker compose up -d mcp-tools-server")
+        return []
 
-IMPORTANT: Your very first response MUST be a TOOL: call, not an answer.""")
+
+# Discover tools and build the system prompt dynamically
+MCP_TOOLS = _discover_tools()
+
+_TOOL_PARAMS: dict[str, list[str]] = {}
+for _t in MCP_TOOLS:
+    props = (_t.inputSchema or {}).get("properties", {})
+    _TOOL_PARAMS[_t.name] = list(props.keys())
+
+_BASE_PROMPT = _load_prompt("lab05_research_assistant_tools", (
+    "You are a research assistant. You MUST use the tools below — NEVER answer from memory.\n\n"
+    "STRICT RULES:\n"
+    "- For ANY math: you MUST call calculator. Do NOT compute in your head.\n"
+    "- For ANY tech topic info: you MUST call knowledge_lookup. Do NOT use your training data.\n"
+    "- For counting words/chars/sentences: you MUST call text_analyzer. Do NOT count yourself.\n"
+    "- You may call multiple tools one at a time. After each tool result, decide if you need another."
+))
+
+_tool_lines = []
+for _t in MCP_TOOLS:
+    params = _TOOL_PARAMS.get(_t.name, [])
+    sig = ", ".join(params) if params else ""
+    _tool_lines.append(f"  TOOL: {_t.name}({sig})")
+
+SYSTEM_PROMPT = _BASE_PROMPT + "\n\nTo use a tool reply EXACTLY with one of:\n"
+SYSTEM_PROMPT += "\n".join(_tool_lines)
+SYSTEM_PROMPT += "\n\nWhen you have the final answer reply: ANSWER: your complete answer"
+SYSTEM_PROMPT += "\n\nIMPORTANT: Your very first response MUST be a TOOL: call, not an answer."
 
 # -- LLM helpers --------------------------------------------------------------
 
-
 def call_llm(messages, max_tokens=2048, temperature=0.7):
-    """Call the LLM — auto-detects provider from LLM_PROVIDER."""
+    """Call the LLM -- auto-detects provider from LLM_PROVIDER."""
     if _PROVIDER == "gcp":
         api_key = os.environ["GEMINI_API_KEY"]
         contents, sys_parts = [], []
@@ -93,8 +127,6 @@ def call_llm(messages, max_tokens=2048, temperature=0.7):
             c = msg.get("content", "")
             if isinstance(c, str):
                 parts.append({"text": c})
-            for img in msg.get("images", []):
-                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img}})
             if parts:
                 contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
         body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
@@ -137,56 +169,64 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Tool implementations ----------------------------------------------------
+# -- Tool parsing & dispatch --------------------------------------------------
 
-def calculator(expression: str) -> str:
-    try:
-        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
-        result = eval(expression, {"__builtins__": {}}, allowed)
-        return f"Result: {result}"
-    except Exception as e:
-        return f"Error: {e}"
+def _parse_args(raw: str, tool_name: str) -> dict:
+    """Parse tool arguments. Supports key=value and positional formats."""
+    if not raw or not raw.strip():
+        return {}
 
+    param_names = _TOOL_PARAMS.get(tool_name, [])
 
-def knowledge_lookup(topic: str) -> str:
-    topic = topic.lower().strip()
-    return KNOWLEDGE_BASE.get(topic, f"Not found. Available: {', '.join(KNOWLEDGE_BASE)}")
+    if "=" in raw and param_names:
+        pattern = r",\s*(?=" + "|".join(re.escape(p) + r"\s*=" for p in param_names) + ")"
+        parts = re.split(pattern, raw)
+        args = {}
+        for part in parts:
+            if "=" in part:
+                k, v = part.split("=", 1)
+                args[k.strip()] = v.strip().strip("'\"")
+        if args:
+            return args
 
-
-def text_analyzer(text: str, metric: str) -> str:
-    m = metric.lower()
-    if m == "words":
-        return f"Word count: {len(text.split())}"
-    if m == "chars":
-        return f"Character count: {len(text)}"
-    if m == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    return f"Unknown metric '{m}'. Use: words, chars, sentences"
-
-
-TOOLS = {
-    "calculator": calculator,
-    "knowledge_lookup": knowledge_lookup,
-    "text_analyzer": text_analyzer,
-}
+    parts = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw)]
+    args = {}
+    if len(parts) > len(param_names) and param_names:
+        excess = len(parts) - len(param_names)
+        args[param_names[0]] = ",".join(parts[: excess + 1])
+        for i, val in enumerate(parts[excess + 1 :], 1):
+            if i < len(param_names):
+                args[param_names[i]] = val
+    else:
+        for i, val in enumerate(parts):
+            if i < len(param_names):
+                args[param_names[i]] = val
+            else:
+                args[f"arg{i}"] = val
+    return args
 
 
 @observe(name="execute-tool")
 def execute_tool(tool_line: str) -> str:
-    """Parse a TOOL: line and dispatch to the right function."""
-    match = re.match(r"(\w+)\((.+)\)", tool_line.strip())
+    """Parse a TOOL: line and dispatch to the MCP server."""
+    match_no_args = re.match(r"(\w+)\(\s*\)", tool_line.strip())
+    match = re.match(r"(\w+)\((.+)\)", tool_line.strip(), re.DOTALL)
+
+    if match_no_args and not match:
+        name = match_no_args.group(1)
+        langfuse.update_current_span(input={"tool": name, "args": {}})
+        result = _call_mcp(name, {})
+        langfuse.update_current_span(output=result)
+        return result
+
     if not match:
         return f"Could not parse tool call: {tool_line}"
-    name, raw_args = match.group(1), match.group(2)
-    if name not in TOOLS:
-        return f"Unknown tool '{name}'. Available: {', '.join(TOOLS)}"
-    # Split args respecting quoted strings
-    args = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw_args)]
-    langfuse.update_current_span(
-        input={"tool": name, "args": args},
-        metadata={"tool_name": name},
-    )
-    result = TOOLS[name](*args)
+
+    name = match.group(1)
+    raw_args = match.group(2)
+    args = _parse_args(raw_args, name)
+    langfuse.update_current_span(input={"tool": name, "args": args})
+    result = _call_mcp(name, args)
     langfuse.update_current_span(output=result)
     return result
 
@@ -206,12 +246,10 @@ def tool_loop_node(state: ToolState) -> dict:
     tool_calls = list(state.get("tool_calls") or [])
     content = traced_llm_call(messages)
 
-    # Check TOOL: first — if the model emits both TOOL: and ANSWER: in one
+    # Check TOOL: first -- if the model emits both TOOL: and ANSWER: in one
     # response, execute the tool (the premature answer didn't use the result).
     if "TOOL:" in content:
-        # Extract the first TOOL: line only
         tool_line = content.split("TOOL:", 1)[-1].split("\n")[0].strip()
-        # Log the LLM's decision so it's visible in the trace
         langfuse.update_current_span(
             metadata={"decision": "tool_call", "tool_line": tool_line,
                       "round": len(tool_calls) + 1},
@@ -268,7 +306,7 @@ tool_agent = graph.compile()
 def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,
-        metadata={"pattern": "tool-use", "framework": FRAMEWORK},
+        metadata={"pattern": "tool-use", "framework": FRAMEWORK, "mcp_url": MCP_URL},
     )
 
     t0 = time.perf_counter()
@@ -298,7 +336,7 @@ def answer_query(query: str) -> str:
         comment="Agent used tools" if tools_used else "No tools used",
     )
     score_trace("tool-count", float(len(tools_used)),
-                comment=f"Sequence: {' → '.join(tool_names)}" if tool_names else "No tools")
+                comment=f"Sequence: {' -> '.join(tool_names)}" if tool_names else "No tools")
 
     langfuse.update_current_span(
         output=answer,
@@ -316,7 +354,8 @@ def answer_query(query: str) -> str:
 if __name__ == "__main__":
     print("=" * 70)
     print("  Lab 05: Tool-Use Agent (Barebone)")
-    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
+    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}  |  Provider: {_PROVIDER}")
+    print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
     for i, query in enumerate(QUERIES, 1):

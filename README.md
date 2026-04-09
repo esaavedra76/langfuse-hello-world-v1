@@ -70,7 +70,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 ```bash
 cd langfuse-hello-world
 
-# Start all services (Langfuse + Ollama + infra)
+# Start all services (Langfuse + Ollama + MongoDB + MCP Server + infra)
 docker compose up -d
 
 # Watch logs until langfuse-web says "Ready" (~2-3 minutes)
@@ -547,6 +547,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | Traces not showing in Tracing page | Disable the **"fast (preview)"** toggle — it queries `events_core` which is NOT in the live ingestion pipeline. Re-run `bash scripts/fix_clickhouse_events_tables.sh --backfill` to sync. See [known issue #6](docs/known-issues-and-fixes.md#6-langfuse-v3-ui-navigation-reference) |
 | Dashboard empty / "Internal error" | Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` — see [known issue #7](docs/known-issues-and-fixes.md#7-clickhouse-events_core-table-missing--empty-dashboard-langfuse-11924) |
 | Worker logs "Invalid tokenizer config" | Custom model needs chat fields in tokenizerConfig. See [known issue #8](docs/known-issues-and-fixes.md#8-invalid-tokenizer-config-for-custom-chat-models) |
+| Lab 05/09 "Could not connect to MCP server" | Start the MCP infrastructure: `docker compose up -d mcp-tools-server mcp-server mongodb` |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
 
 ---
@@ -690,7 +691,9 @@ Once the basics work, try adding:
 | Directory | Purpose |
 |-----------|---------|
 | `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
-| `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR + 1 MCP server) |
+| `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR) |
+| `mcp_server/` | Dockerized MCP server (FastMCP + MongoDB) exposing IoT sensor tools over HTTP at port 8001 |
+| `mcp_tools_server/` | Dockerized MCP server (FastMCP) exposing research tools (calculator, lookup, analyzer) at port 8002 |
 | `prompts/` | 80 agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
@@ -780,11 +783,11 @@ See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and w
 | 02 | Router | Support ticket routing (technical / billing / general) | Routing accuracy scoring, conditional dispatch | Yes |
 | 03 | Parallelization | Product review multi-analysis (3 parallel analyzers) | Sibling spans, latency comparison | Yes |
 | 04 | Evaluator-Optimizer | Technical Q&A iterative refinement | Quality progression across iterations | Yes |
-| 05 | Tool Use | Research assistant (calculator, lookup, analyzer) | Tool selection tracking, tool execution spans | — |
+| 05 | Tool Use | Research assistant via Dockerized MCP server (calculator, lookup, analyzer) | Tool selection tracking, MCP over HTTP | — |
 | 06 | ReAct Agent | Fact verification (think → act → observe) | Iteration count, reasoning chain depth | — |
 | 07 | Planning Agent | Technology research planner (plan → execute) | Plan completion ratio, per-step spans | — |
 | 08 | RAG Agent | Knowledge base Q&A with corrective retrieval | Retrieval relevance, answer groundedness, citations | — |
-| 09 | Tool Calling + MCP | Multi-domain tool orchestration (8 tools, MCP server) | Tool selection accuracy, tool chaining, MCP protocol | — |
+| 09 | Tool Calling + MCP | IoT sensor monitoring via Dockerized MCP server + MongoDB | Tool selection accuracy, tool chaining, real MCP over HTTP | — |
 | 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | Retrieval precision, rerank score distribution, RRF fusion | — |
 | 11 | GraphRAG | Knowledge graph-based retrieval + graph traversal | Entity extraction, graph connectivity, answer groundedness | — |
 | 12 | A2A Communication | Agent-to-Agent specialist routing via Agent Cards | Agent discovery, task routing, specialist coordination | — |

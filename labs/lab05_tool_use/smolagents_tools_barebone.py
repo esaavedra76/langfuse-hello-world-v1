@@ -1,15 +1,18 @@
 """
 Lab 05 - Tool-Use Agent (smolagents) [BAREBONE]
 
-Research assistant with three tools: calculator, knowledge_lookup, and
-text_analyzer.  Uses smolagents' ToolCallingAgent which natively decides
-which tools to call and chains results.
+Research assistant that connects to an MCP server exposing three tools:
+calculator, knowledge_lookup, and text_analyzer. Uses smolagents'
+ToolCallingAgent which natively decides which tools to call and chains results.
 
 Self-contained script -- no imports from shared project modules.
-Uses smolagents with Langfuse tracing.
+Uses smolagents with MCP-backed tool implementations and Langfuse tracing.
+
+Requires: docker compose up -d mcp-tools-server
+MCP Server: http://localhost:8002/mcp
 """
 
-import os, sys, time
+import os, sys, time, asyncio
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
@@ -17,46 +20,38 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
 
-# ── Prompt loading (supports PROMPT_SOURCE=langfuse) ─────────────────────
-
-def _load_prompt(name: str, default: str) -> str:
-    """Load prompt from Langfuse if PROMPT_SOURCE=langfuse, else use default."""
-    if os.getenv("PROMPT_SOURCE", "file").lower() == "langfuse":
-        try:
-            prompt = langfuse.get_prompt(name)
-            return prompt.prompt
-        except Exception:
-            pass
-    return default
-
 _PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
 _PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
 MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+from fastmcp import Client
 
-# -- Test data ----------------------------------------------------------------
+# -- Provider-aware model setup -----------------------------------------------
 
-KNOWLEDGE_BASE = {
-    "python": "Python was created by Guido van Rossum in 1991. It emphasizes code readability with significant whitespace.",
-    "rust": "Rust is a systems programming language focused on safety and performance. It was first released in 2015 by Mozilla.",
-    "docker": "Docker is a platform for containerized applications. It uses OS-level virtualization to deliver software in containers.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google.",
-    "langfuse": "Langfuse is an open-source LLM observability platform supporting traces, scores, prompts, and experiments.",
-}
+def _get_smolagents_model():
+    if _PROVIDER == "ollama":
+        return OpenAIServerModel(model_id=MODEL, api_base=f"{OLLAMA_BASE}/v1", api_key="ollama")
+    elif _PROVIDER == "gcp":
+        return OpenAIServerModel(
+            model_id=MODEL,
+            api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
+            api_key=os.environ["GEMINI_API_KEY"],
+        )
+    return OpenAIServerModel(model_id=MODEL)
+
+
+# -- Config -------------------------------------------------------------------
+
+MCP_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
+FRAMEWORK = "smolagents"
 
 QUERIES = [
     "What is Python and how many characters are in its description?",
     "Calculate 15% of 2500 and tell me about Docker.",
     "How many words are in the Rust description? Also, what's 42 * 17?",
 ]
-
-# -- Framework setup ----------------------------------------------------------
-
-FRAMEWORK = "smolagents"
-
-sm_model = OpenAIServerModel(model_id=MODEL, api_base=f"{OLLAMA_BASE}/v1", api_key="ollama")
 
 # -- Scoring ------------------------------------------------------------------
 
@@ -67,7 +62,22 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     langfuse.create_score(**kwargs)
 
 
-# -- Tools --------------------------------------------------------------------
+# ── MCP helper ───────────────────────────────────────────────────────────
+
+def _call_mcp(tool_name: str, args: dict) -> str:
+    """Call an MCP tool via streamable HTTP and return the text result."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            texts = [c.text for c in result.content if hasattr(c, "text")]
+            return "\n".join(texts) if texts else "(empty result)"
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        return f"Error calling MCP tool '{tool_name}': {e}"
+
+
+# ── MCP-backed tool wrappers ────────────────────────────────────────────
 
 @tool
 def calculator(expression: str) -> str:
@@ -79,12 +89,7 @@ def calculator(expression: str) -> str:
     Returns:
         The result of the calculation or an error message.
     """
-    try:
-        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
-        result = eval(expression, {"__builtins__": {}}, allowed)
-        return f"Result: {result}"
-    except Exception as e:
-        return f"Error: {e}"
+    return _call_mcp("calculator", {"expression": expression})
 
 
 @tool
@@ -97,10 +102,7 @@ def knowledge_lookup(topic: str) -> str:
     Returns:
         Information about the topic or available topics if not found.
     """
-    topic = topic.lower().strip()
-    if topic in KNOWLEDGE_BASE:
-        return KNOWLEDGE_BASE[topic]
-    return f"No information found for '{topic}'. Available: {', '.join(KNOWLEDGE_BASE.keys())}"
+    return _call_mcp("knowledge_lookup", {"topic": topic})
 
 
 @tool
@@ -114,26 +116,18 @@ def text_analyzer(text: str, metric: str) -> str:
     Returns:
         The requested text metric.
     """
-    m = metric.lower()
-    if m == "words":
-        return f"Word count: {len(text.split())}"
-    if m == "chars":
-        return f"Character count: {len(text)}"
-    if m == "sentences":
-        return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    return f"Unknown metric '{m}'. Use: words, chars, sentences"
+    return _call_mcp("text_analyzer", {"text": text, "metric": metric})
 
 
 # -- Agent --------------------------------------------------------------------
 
+sm_model = _get_smolagents_model()
 agent = ToolCallingAgent(
     tools=[calculator, knowledge_lookup, text_analyzer],
     model=sm_model,
     max_steps=6,
 )
 
-
-# -- Tool-call extractor ------------------------------------------------------
 
 def _get_tools_used(agent_obj) -> list[str]:
     """Inspect the agent's step log to find which tools were called."""
@@ -151,7 +145,7 @@ def _get_tools_used(agent_obj) -> list[str]:
 def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,
-        metadata={"pattern": "tool-use", "framework": FRAMEWORK},
+        metadata={"pattern": "tool-use", "framework": FRAMEWORK, "mcp_url": MCP_URL},
     )
 
     t0 = time.perf_counter()
@@ -183,7 +177,8 @@ def answer_query(query: str) -> str:
 if __name__ == "__main__":
     print("=" * 70)
     print("  Lab 05: Tool-Use Agent (Barebone)")
-    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
+    print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}  |  Provider: {_PROVIDER}")
+    print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
     for i, query in enumerate(QUERIES, 1):

@@ -1,14 +1,16 @@
 """
 Lab 09 - Tool Calling + MCP (LangGraph)
 
-Advanced tool-calling agent with 8 tools spanning math, text analysis,
-knowledge lookup, date/time, unit conversion, data formatting, summarization,
-and string manipulation.
+IoT sensor monitoring agent that connects to a remote MCP server (FastMCP +
+MongoDB) via streamable HTTP. Uses LangGraph StateGraph with a manual
+tool-calling loop. Tool calls are parsed from LLM text output and dispatched
+to the MCP server.
 
-Uses LangGraph StateGraph with a manual tool-calling loop and Langfuse tracing.
+Requires: docker compose up -d mcp-server mongodb
+MCP Server: http://localhost:8001/mcp
 """
 
-import sys, os, re, time, json, math, datetime
+import sys, os, re, time, asyncio
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -19,30 +21,65 @@ from labs._lab_common import (
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from prompt_loader import load_prompt, load_user_inputs
+from fastmcp import Client
 
 _lab09_data = load_user_inputs("lab09_tool_calling_mcp.json")
-KNOWLEDGE_BASE = _lab09_data["knowledge_base"]
 QUERIES = [q["query"] for q in _lab09_data["queries"]]
 EXPECTED_TOOLS = {q["query"]: q["expected_tools"] for q in _lab09_data["queries"]}
+MCP_URL = os.getenv("MCP_SERVER_URL") or _lab09_data.get("mcp_server_url", "http://localhost:8001/mcp")
 
 FRAMEWORK = "langgraph"
 MAX_TOOL_ROUNDS = 10
 
-# Build system prompt with tool-calling instructions appended
+
+# ── MCP helper ───────────────────────────────────────────────────────────
+
+def _call_mcp(tool_name: str, args: dict) -> str:
+    """Call an MCP tool via streamable HTTP and return the text result."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            texts = [c.text for c in result.content if hasattr(c, "text")]
+            return "\n".join(texts) if texts else "(empty result)"
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        return f"Error calling MCP tool '{tool_name}': {e}"
+
+
+def _discover_tools() -> list:
+    """Discover available tools from the MCP server at startup."""
+    async def _do():
+        async with Client(MCP_URL) as client:
+            return await client.list_tools()
+    try:
+        return asyncio.run(_do())
+    except Exception as e:
+        print(f"  [WARNING] Could not connect to MCP server at {MCP_URL}: {e}")
+        print(f"  [WARNING] Start it with: docker compose up -d mcp-server mongodb")
+        return []
+
+
+# Discover tools and build the system prompt dynamically
+MCP_TOOLS = _discover_tools()
+
+# Build tool schema lookup for positional arg mapping
+_TOOL_PARAMS: dict[str, list[str]] = {}
+for _t in MCP_TOOLS:
+    props = (_t.inputSchema or {}).get("properties", {})
+    _TOOL_PARAMS[_t.name] = list(props.keys())
+
+# Build system prompt with tool-calling instructions
 _BASE_PROMPT = load_prompt("lab09_mcp_agent.txt")
-SYSTEM_PROMPT = _BASE_PROMPT + """
+_tool_lines = []
+for _t in MCP_TOOLS:
+    params = _TOOL_PARAMS.get(_t.name, [])
+    sig = ", ".join(params) if params else ""
+    _tool_lines.append(f"  TOOL: {_t.name}({sig})")
 
-To use a tool reply EXACTLY with one of:
-  TOOL: calculate(expression)
-  TOOL: lookup_knowledge(topic)
-  TOOL: analyze_text(text, metric)
-  TOOL: convert_units(value, from_unit, to_unit)
-  TOOL: get_current_date()
-  TOOL: format_data(data, output_format)
-  TOOL: generate_summary(text, max_sentences)
-  TOOL: reverse_text(text)
-
-When you have the final answer reply: ANSWER: your complete answer"""
+SYSTEM_PROMPT = _BASE_PROMPT + "\n\nTo use a tool reply EXACTLY with one of:\n"
+SYSTEM_PROMPT += "\n".join(_tool_lines)
+SYSTEM_PROMPT += "\n\nWhen you have the final answer reply: ANSWER: your complete answer"
 
 
 class ToolState(TypedDict):
@@ -52,153 +89,74 @@ class ToolState(TypedDict):
     final_answer: str
 
 
-# ── Tool implementations ─────────────────────────────────────────────────
+# ── Tool parsing & dispatch ──────────────────────────────────────────────
 
-def calculate(expression: str) -> str:
-    try:
-        allowed = {
-            "__builtins__": {},
-            "sqrt": math.sqrt, "abs": abs, "round": round,
-            "pow": pow, "pi": math.pi, "min": min, "max": max,
-        }
-        result = eval(expression, allowed)
-        return f"Result: {result}"
-    except Exception as e:
-        return f"Error: {e}"
+def _parse_args(raw: str, tool_name: str) -> dict:
+    """Parse tool arguments from text. Supports key=value and positional formats."""
+    if not raw or not raw.strip():
+        return {}
 
+    param_names = _TOOL_PARAMS.get(tool_name, [])
 
-def lookup_knowledge(topic: str) -> str:
-    topic = topic.lower().strip()
-    return KNOWLEDGE_BASE.get(topic, f"Not found. Available: {', '.join(KNOWLEDGE_BASE)}")
+    # Try key=value format: split on known-param boundaries so commas inside
+    # values (e.g. sensor_ids=a,b, hours_back=24) don't break the split.
+    if "=" in raw and param_names:
+        pattern = r",\s*(?=" + "|".join(re.escape(p) + r"\s*=" for p in param_names) + ")"
+        parts = re.split(pattern, raw)
+        args = {}
+        for part in parts:
+            if "=" in part:
+                k, v = part.split("=", 1)
+                args[k.strip()] = v.strip().strip("'\"")
+        if args:
+            return args
 
-
-def analyze_text(text: str, metric: str) -> str:
-    m = metric.lower().strip()
-    if m == "words":   return f"Word count: {len(text.split())}"
-    if m == "chars":   return f"Character count: {len(text)}"
-    if m == "sentences": return f"Sentence count: {text.count('.') + text.count('!') + text.count('?')}"
-    if m == "keywords":
-        words = text.lower().split()
-        kw = sorted(w for w in set(words) if len(w) > 4 and words.count(w) <= 2)
-        return f"Keywords: {', '.join(kw[:10])}"
-    return f"Unknown metric '{m}'. Use: words, chars, sentences, keywords"
-
-
-def convert_units(value_str: str, from_unit: str, to_unit: str) -> str:
-    try:
-        value = float(value_str)
-    except ValueError:
-        return f"Error: '{value_str}' is not a valid number."
-    key = f"{from_unit.lower().strip()}_to_{to_unit.lower().strip()}"
-    conversions = {
-        "usd_to_eur": lambda v: v * 0.92,
-        "eur_to_usd": lambda v: v / 0.92,
-        "km_to_miles": lambda v: v * 0.621371,
-        "miles_to_km": lambda v: v / 0.621371,
-        "kg_to_lbs": lambda v: v * 2.20462,
-        "lbs_to_kg": lambda v: v / 2.20462,
-        "celsius_to_fahrenheit": lambda v: v * 9 / 5 + 32,
-        "fahrenheit_to_celsius": lambda v: (v - 32) * 5 / 9,
-    }
-    if key in conversions:
-        result = conversions[key](value)
-        return f"{value} {from_unit} = {round(result, 4)} {to_unit}"
-    return f"Unsupported: {from_unit} -> {to_unit}. Supported: USD/EUR, km/miles, kg/lbs, celsius/fahrenheit"
-
-
-def get_current_date() -> str:
-    now = datetime.datetime.now()
-    return f"Current date/time: {now.strftime('%Y-%m-%d %H:%M:%S')} ({now.strftime('%A')})"
-
-
-def format_data(data: str, output_format: str) -> str:
-    fmt = output_format.lower().strip()
-    try:
-        pairs = {}
-        for pair in data.split(";"):
-            pair = pair.strip()
-            if "=" in pair:
-                k, v = pair.split("=", 1)
-                pairs[k.strip()] = v.strip()
-        if not pairs:
-            return "Error: No valid key=value pairs found."
-        if fmt == "json":
-            return json.dumps(pairs, indent=2)
-        elif fmt == "csv":
-            return ",".join(pairs.keys()) + "\n" + ",".join(pairs.values())
-        elif fmt in ("markdown", "md", "table"):
-            header = "| " + " | ".join(pairs.keys()) + " |"
-            sep = "| " + " | ".join("---" for _ in pairs) + " |"
-            row = "| " + " | ".join(pairs.values()) + " |"
-            return f"{header}\n{sep}\n{row}"
-        return f"Unknown format '{fmt}'. Use: json, csv, markdown"
-    except Exception as e:
-        return f"Error: {e}"
-
-
-def generate_summary(text: str, max_sentences_str: str) -> str:
-    try:
-        max_sentences = int(max_sentences_str)
-    except ValueError:
-        max_sentences = 2
-    sentences, current = [], ""
-    for char in text:
-        current += char
-        if char in ".!?":
-            sentences.append(current.strip())
-            current = ""
-    if current.strip():
-        sentences.append(current.strip())
-    n = max(1, min(max_sentences, len(sentences)))
-    return " ".join(sentences[:n])
-
-
-def reverse_text(text: str) -> str:
-    return f"Reversed: {text[::-1]}"
-
-
-TOOLS = {
-    "calculate": calculate,
-    "lookup_knowledge": lookup_knowledge,
-    "analyze_text": analyze_text,
-    "convert_units": convert_units,
-    "get_current_date": get_current_date,
-    "format_data": format_data,
-    "generate_summary": generate_summary,
-    "reverse_text": reverse_text,
-}
+    # Fallback: positional args — map to parameter names by order
+    parts = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw)]
+    args = {}
+    if len(parts) > len(param_names) and param_names:
+        # More args than params — first param likely contains commas (e.g. sensor_ids)
+        excess = len(parts) - len(param_names)
+        args[param_names[0]] = ",".join(parts[: excess + 1])
+        for i, val in enumerate(parts[excess + 1 :], 1):
+            if i < len(param_names):
+                args[param_names[i]] = val
+    else:
+        for i, val in enumerate(parts):
+            if i < len(param_names):
+                args[param_names[i]] = val
+            else:
+                args[f"arg{i}"] = val
+    return args
 
 
 @observe(name="execute-tool")
 def execute_tool(tool_line: str) -> str:
-    """Parse a TOOL: line and dispatch to the right function."""
-    # Handle zero-arg tools like get_current_date()
+    """Parse a TOOL: line and dispatch to the MCP server."""
+    # No-args case
     match_no_args = re.match(r"(\w+)\(\s*\)", tool_line.strip())
     match = re.match(r"(\w+)\((.+)\)", tool_line.strip(), re.DOTALL)
 
     if match_no_args and not match:
         name = match_no_args.group(1)
-        if name not in TOOLS:
-            return f"Unknown tool '{name}'. Available: {', '.join(TOOLS)}"
-        langfuse.update_current_span(input={"tool": name, "args": []})
-        result = TOOLS[name]()
+        langfuse.update_current_span(input={"tool": name, "args": {}})
+        result = _call_mcp(name, {})
         langfuse.update_current_span(output=result)
         return result
 
     if not match:
         return f"Could not parse tool call: {tool_line}"
-    name, raw_args = match.group(1), match.group(2)
-    if name not in TOOLS:
-        return f"Unknown tool '{name}'. Available: {', '.join(TOOLS)}"
-    # Split args respecting quoted strings
-    args = [a.strip().strip("'\"") for a in re.split(r''',\s*(?=(?:[^"']*["'][^"']*["'])*[^"']*$)''', raw_args)]
+
+    name = match.group(1)
+    raw_args = match.group(2)
+    args = _parse_args(raw_args, name)
     langfuse.update_current_span(input={"tool": name, "args": args})
-    result = TOOLS[name](*args)
+    result = _call_mcp(name, args)
     langfuse.update_current_span(output=result)
     return result
 
 
-# ── Graph node ────────────────────────────────────────────────────────────
+# ── Graph nodes ──────────────────────────────────────────────────────────
 
 @observe(name="tool-loop")
 def tool_loop_node(state: ToolState) -> dict:
@@ -210,7 +168,7 @@ def tool_loop_node(state: ToolState) -> dict:
         return {"final_answer": content.split("ANSWER:", 1)[-1].strip(),
                 "messages": messages + [{"role": "assistant", "content": content}]}
     if "TOOL:" in content:
-        tool_line = content.split("TOOL:", 1)[-1].strip()
+        tool_line = content.split("TOOL:", 1)[-1].split("\n")[0].strip()
         result = execute_tool(tool_line)
         tool_calls.append(tool_line)
         messages += [{"role": "assistant", "content": content},

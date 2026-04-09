@@ -1,40 +1,31 @@
 {
-  "tools_description": "8 tools spanning math, text analysis, knowledge, date/time, unit conversion, and data formatting",
+  "tools_description": "8 MCP tools for querying IoT sensor data from MongoDB: list_sensors, get_sensor_info, get_latest_reading, query_measurements, aggregate_measurements, compare_sensors, detect_anomalies, get_sensor_summary",
   "queries": [
     {
-      "query": "What is 15% of 2500 and convert the result to euros assuming 1 USD = 0.92 EUR?",
-      "expected_tools": ["calculate", "convert_units"],
+      "query": "What sensors are installed in the greenhouse and what are their latest readings?",
+      "expected_tools": ["list_sensors", "get_latest_reading"],
       "difficulty": "multi-tool-chain"
     },
     {
-      "query": "How many words and sentences are in the following text: 'Machine learning enables systems to learn from data. It uses algorithms to find patterns. Neural networks are inspired by the brain.'",
-      "expected_tools": ["analyze_text"],
+      "query": "What was the average temperature in the server room over the last 7 days?",
+      "expected_tools": ["aggregate_measurements"],
       "difficulty": "single-tool"
     },
     {
-      "query": "What is Docker and when was Kubernetes first released? Also tell me today's date.",
-      "expected_tools": ["lookup_knowledge", "get_current_date"],
-      "difficulty": "multi-tool-parallel"
+      "query": "Compare the humidity levels between the greenhouse and warehouse for the past 48 hours.",
+      "expected_tools": ["compare_sensors"],
+      "difficulty": "single-tool"
     },
     {
-      "query": "Calculate the compound interest on $10000 at 5% for 3 years, then format the result as a JSON object with fields principal, rate, years, and final_amount.",
-      "expected_tools": ["calculate", "format_data"],
-      "difficulty": "multi-tool-chain"
+      "query": "Are there any anomalous temperature readings in the greenhouse? Show me any spikes or drops from the past week.",
+      "expected_tools": ["detect_anomalies"],
+      "difficulty": "single-tool"
     },
     {
-      "query": "What are the main features of Python? Analyze the response for keyword density.",
-      "expected_tools": ["lookup_knowledge", "analyze_text"],
-      "difficulty": "multi-tool-chain"
+      "query": "Give me a full summary of all sensor activity in the server room over the last 24 hours.",
+      "expected_tools": ["get_sensor_summary"],
+      "difficulty": "single-tool"
     }
   ],
-  "knowledge_base": {
-    "python": "Python is a high-level, interpreted programming language created by Guido van Rossum in 1991. It emphasizes code readability and supports multiple paradigms including OOP, functional, and procedural programming. Key features include dynamic typing, garbage collection, and a comprehensive standard library.",
-    "docker": "Docker is a platform for containerizing applications. Created by Solomon Hykes in 2013, it uses OS-level virtualization to package software with dependencies. Key concepts: images, containers, Dockerfile, Docker Compose, and registries like Docker Hub.",
-    "kubernetes": "Kubernetes (K8s) is an open-source container orchestration platform originally developed by Google, first released in 2014. It automates deployment, scaling, and management of containerized applications using pods, services, and deployments.",
-    "rest_api": "REST (Representational State Transfer) is an architectural style for APIs using HTTP methods (GET, POST, PUT, DELETE). Key principles: statelessness, resource-based URLs, standard status codes. Common auth: API keys, OAuth 2.0, JWT.",
-    "git": "Git is a distributed version control system created by Linus Torvalds in 2005. It tracks source code changes using commits, branches, and merges. Popular platforms: GitHub, GitLab, Bitbucket.",
-    "machine_learning": "Machine learning is a subset of AI enabling systems to learn from data. Types: supervised (labeled data), unsupervised (unlabeled), reinforcement (reward-based). Common algorithms: linear regression, decision trees, neural networks.",
-    "langfuse": "Langfuse is an open-source LLM observability platform. It provides tracing, scoring, prompt management, cost tracking, and dataset management. It's OTEL-native and integrates with frameworks like Pydantic AI, LangGraph, and smolagents.",
-    "rag": "RAG (Retrieval-Augmented Generation) combines information retrieval with text generation. Pipeline: index documents, retrieve relevant chunks, generate grounded answers. Variants include Corrective RAG, Graph RAG, and Hybrid RAG."
-  }
+  "mcp_server_url": "http://localhost:8001/mcp"
 }

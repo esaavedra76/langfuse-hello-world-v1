@@ -1,13 +1,65 @@
 # =============================================================================
 # Langfuse v3 Hello World — Full Stack + Ollama
 # =============================================================================
-# Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama
+# Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
+#           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools)
 # Run:  docker compose up -d
 # UI:   http://localhost:3000  (auto-created user: saavedraerwin@gmail.com / Asdf1234)
-# Ollama: http://localhost:11434
+# Ollama:     http://localhost:11434
+# MCP Server (IoT):   http://localhost:8001/mcp  (streamable HTTP)
+# MCP Tools Server:   http://localhost:8002/mcp  (streamable HTTP)
 # =============================================================================
 
 services:
+
+  # ---------------------------------------------------------------------------
+  # MongoDB — IoT sensor data store for MCP server
+  # ---------------------------------------------------------------------------
+  mongodb:
+    image: docker.io/mongo:8
+    container_name: mongodb
+    restart: always
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # MCP Server — IoT sensor tools over HTTP (FastMCP + MongoDB)
+  # ---------------------------------------------------------------------------
+  mcp-server:
+    build: ./mcp_server
+    container_name: mcp-server
+    restart: always
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB: iot_sensors
+      MCP_PORT: "8001"
+      PYTHONUNBUFFERED: "1"
+
+  # ---------------------------------------------------------------------------
+  # MCP Tools Server — Research tools over HTTP (FastMCP)
+  # ---------------------------------------------------------------------------
+  mcp-tools-server:
+    build: ./mcp_tools_server
+    container_name: mcp-tools-server
+    restart: always
+    ports:
+      - "8002:8002"
+    environment:
+      MCP_PORT: "8002"
+      PYTHONUNBUFFERED: "1"
 
   # ---------------------------------------------------------------------------
   # Ollama — Local LLM server
@@ -221,3 +273,4 @@ volumes:
   langfuse_minio_data:
   langfuse_redis_data:
   ollama_data:
+  mongodb_data:
