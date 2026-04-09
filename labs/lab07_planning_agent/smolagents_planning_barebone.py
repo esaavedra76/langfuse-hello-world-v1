@@ -208,7 +208,7 @@ def _get_tools_used(agent_obj) -> list[str]:
 # -- Agent entry point --------------------------------------------------------
 
 
-@observe(name="planning-agent")
+@observe(name="planning-agent", as_type="agent")
 def execute_goal(goal: str) -> dict:
     langfuse.update_current_span(
         input=goal,

@@ -199,7 +199,7 @@ def extract_query_entities_node(state: GraphRAGState) -> dict:
     return {"query_entities": entities}
 
 
-@observe(name="graph-traverse")
+@observe(name="graph-traverse", as_type="retriever")
 def graph_traverse_node(state: GraphRAGState) -> dict:
     entities = state["query_entities"]
     all_doc_ids = set()
@@ -276,7 +276,7 @@ graphrag_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="graphrag-agent")
+@observe(name="graphrag-agent", as_type="agent")
 def run_graphrag(query_data: dict) -> dict:
     query = query_data["query"]
     expected_ids = query_data.get("expected_doc_ids", [])

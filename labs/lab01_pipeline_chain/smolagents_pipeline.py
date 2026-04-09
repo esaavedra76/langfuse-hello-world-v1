@@ -67,7 +67,7 @@ agent = ToolCallingAgent(
 )
 
 
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(feedback: str) -> str:
     langfuse.update_current_span(
         input=feedback,

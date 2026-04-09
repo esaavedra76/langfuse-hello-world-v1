@@ -106,7 +106,7 @@ graph.add_conditional_edges("act", should_continue, {"think": "think", END: END}
 react_agent = graph.compile()
 
 
-@observe(name="react-agent")
+@observe(name="react-agent", as_type="agent")
 def check_claim(claim: str, expected: bool) -> dict:
     langfuse.update_current_span(
         input=claim,

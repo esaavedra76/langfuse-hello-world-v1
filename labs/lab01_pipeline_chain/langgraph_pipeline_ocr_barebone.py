@@ -183,7 +183,7 @@ pipeline = graph.compile()
 
 # ── Pipeline ───────────────────────────────────────────────────────────────
 
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(sample: dict) -> dict:
     image_name = sample["image"]
     langfuse.update_current_span(

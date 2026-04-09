@@ -210,7 +210,7 @@ def _count_tool_calls(result) -> dict:
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="graphrag-agent")
+@observe(name="graphrag-agent", as_type="agent")
 def run_graphrag(query_data: dict) -> dict:
     global _last_traversal_info
     _last_traversal_info = {}

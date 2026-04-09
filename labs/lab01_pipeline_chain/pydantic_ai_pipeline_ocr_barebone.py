@@ -88,7 +88,7 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 
 # ── Pipeline ───────────────────────────────────────────────────────────────
 
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(sample: dict) -> dict:
     image_name = sample["image"]
     img_bytes = (IMAGES_DIR / image_name).read_bytes()

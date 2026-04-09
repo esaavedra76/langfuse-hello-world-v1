@@ -76,7 +76,7 @@ def _extract_steps(agent_obj) -> tuple[list[str], int]:
     return tools, len(agent_obj.memory.steps)
 
 
-@observe(name="react-agent")
+@observe(name="react-agent", as_type="agent")
 def check_claim(claim: str, expected: bool) -> dict:
     langfuse.update_current_span(
         input=claim,

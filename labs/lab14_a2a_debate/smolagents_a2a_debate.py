@@ -131,7 +131,7 @@ def _get_tools_used(agent_obj) -> dict:
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="a2a-debate")
+@observe(name="a2a-debate", as_type="agent")
 def run_debate(topic_data: dict) -> dict:
     global _debate_arguments
     _debate_arguments = []

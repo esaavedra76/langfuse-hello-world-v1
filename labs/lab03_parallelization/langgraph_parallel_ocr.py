@@ -129,7 +129,7 @@ graph.add_edge("aggregate", END)
 analyzer = graph.compile()
 
 
-@observe(name="parallel-analysis")
+@observe(name="parallel-analysis", as_type="chain")
 def analyze_document(sample: dict) -> dict:
     image_name = sample["image"]
     img_path = get_synthetic_image_path(image_name)

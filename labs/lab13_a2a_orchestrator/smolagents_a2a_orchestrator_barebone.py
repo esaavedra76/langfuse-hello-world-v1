@@ -197,7 +197,7 @@ def search_knowledge(query: str) -> str:
 agent = ToolCallingAgent(tools=[decompose_task, execute_subtask, search_knowledge], model=sm_model, max_steps=12)
 
 
-@observe(name="a2a-orchestrator-worker")
+@observe(name="a2a-orchestrator-worker", as_type="agent")
 def run_orchestrator(task_data: dict) -> dict:
     task = task_data["task"]
     expected_subtasks = task_data.get("expected_subtasks", [])

@@ -139,7 +139,7 @@ graph.add_edge("summarize", END)
 planner = graph.compile()
 
 
-@observe(name="planning-agent")
+@observe(name="planning-agent", as_type="agent")
 def execute_goal(goal: str) -> dict:
     langfuse.update_current_span(input=goal, metadata={"pattern": "planning", "framework": FRAMEWORK})
     result = planner.invoke({

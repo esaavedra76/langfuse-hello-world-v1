@@ -179,7 +179,7 @@ a2a_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="a2a-coordinator")
+@observe(name="a2a-coordinator", as_type="agent")
 def run_a2a(query_data: dict) -> dict:
     query = query_data["query"]
     expected_agents = query_data.get("expected_agents", [])

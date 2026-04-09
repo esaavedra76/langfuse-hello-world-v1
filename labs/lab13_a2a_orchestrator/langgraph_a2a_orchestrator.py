@@ -167,7 +167,7 @@ orchestrator_agent = graph.compile()
 
 # -- Agent entry point ──────────────────────────────────────────────────
 
-@observe(name="a2a-orchestrator-worker")
+@observe(name="a2a-orchestrator-worker", as_type="agent")
 def run_orchestrator(task_data: dict) -> dict:
     task = task_data["task"]
     expected_subtasks = task_data.get("expected_subtasks", [])

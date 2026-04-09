@@ -39,7 +39,7 @@ classify_agent = Agent(model, system_prompt=CLASSIFY_PROMPT)
 generate_agent = Agent(model, system_prompt=GENERATE_PROMPT)
 
 
-@observe(name="pipeline-chain")
+@observe(name="pipeline-chain", as_type="chain")
 def run_pipeline(sample: dict) -> dict:
     image_name = sample["image"]
     img_path = get_synthetic_image_path(image_name)

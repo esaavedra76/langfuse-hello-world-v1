@@ -213,7 +213,7 @@ def _detect_route(agent_obj) -> str:
 # ---------------------------------------------------------------------------
 # Core logic
 # ---------------------------------------------------------------------------
-@observe(name="router")
+@observe(name="router", as_type="chain")
 def route_and_handle(query: str, expected: str) -> dict:
     langfuse.update_current_span(
         input=query,

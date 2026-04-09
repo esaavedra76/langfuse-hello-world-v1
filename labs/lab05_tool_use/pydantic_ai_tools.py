@@ -47,7 +47,7 @@ def _count_tool_calls(result) -> list[str]:
     return names
 
 
-@observe(name="tool-use-agent")
+@observe(name="tool-use-agent", as_type="agent")
 async def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,

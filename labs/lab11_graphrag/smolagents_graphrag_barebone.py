@@ -239,7 +239,7 @@ def list_graph_communities() -> str:
 agent = ToolCallingAgent(tools=[query_knowledge_graph, list_graph_communities], model=sm_model, max_steps=10)
 
 
-@observe(name="graphrag-agent")
+@observe(name="graphrag-agent", as_type="agent")
 def run_graphrag(query_data: dict) -> dict:
     global _last_traversal_info
     _last_traversal_info = {}

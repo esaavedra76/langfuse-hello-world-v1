@@ -127,7 +127,7 @@ def _count_tool_calls(result) -> list[str]:
 
 # -- Agent entry point --------------------------------------------------------
 
-@observe(name="tool-calling-mcp")
+@observe(name="tool-calling-mcp", as_type="agent")
 async def answer_query(query: str) -> str:
     langfuse.update_current_span(
         input=query,

@@ -167,7 +167,7 @@ def search_and_rerank(query: str) -> str:
 agent = ToolCallingAgent(tools=[search_and_rerank], model=sm_model, max_steps=8)
 
 
-@observe(name="rag-rerank-agent")
+@observe(name="rag-rerank-agent", as_type="agent")
 def run_rag_rerank(query_data: dict) -> dict:
     global _last_rerank_info
     _last_rerank_info = {}

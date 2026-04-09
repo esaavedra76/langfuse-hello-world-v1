@@ -130,7 +130,7 @@ def _parse_args(raw: str, tool_name: str) -> dict:
     return args
 
 
-@observe(name="execute-tool")
+@observe(name="execute-tool", as_type="tool")
 def execute_tool(tool_line: str) -> str:
     """Parse a TOOL: line and dispatch to the MCP server."""
     # No-args case
@@ -202,7 +202,7 @@ tool_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="tool-calling-mcp")
+@observe(name="tool-calling-mcp", as_type="agent")
 def answer_query(query: str) -> str:
     langfuse.update_current_span(input=query, metadata={"pattern": "tool-calling-mcp", "framework": FRAMEWORK})
     t0 = time.perf_counter()

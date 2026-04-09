@@ -178,7 +178,7 @@ class RAGState(TypedDict):
 
 # ── Graph nodes ──────────────────────────────────────────────────────────
 
-@observe(name="retrieve")
+@observe(name="retrieve", as_type="retriever")
 def retrieve_node(state: RAGState) -> dict:
     query = state["query"]
     docs = bm25_search(query, DOCUMENTS)
@@ -193,7 +193,7 @@ def retrieve_node(state: RAGState) -> dict:
     return {"documents": docs, "context": context}
 
 
-@observe(name="evaluate-relevance")
+@observe(name="evaluate-relevance", as_type="evaluator")
 def evaluate_relevance_node(state: RAGState) -> dict:
     query = state["original_query"]
     context = state["context"]
@@ -308,7 +308,7 @@ rag_agent = graph.compile()
 
 # ── Agent entry point ────────────────────────────────────────────────────
 
-@observe(name="rag-agent")
+@observe(name="rag-agent", as_type="agent")
 def run_rag(query_data: dict) -> dict:
     query = query_data["query"]
     expected_terms = query_data.get("expected_answer_contains", [])
