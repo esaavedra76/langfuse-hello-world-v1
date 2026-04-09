@@ -8,7 +8,7 @@ The **Model Context Protocol (MCP)** is an open standard created by Anthropic fo
 
 - **Tool providers** to expose capabilities without knowing which model will use them
 - **Model clients** to discover and call tools dynamically at runtime
-- **Standardized communication** via JSON-RPC over stdio or SSE transport
+- **Standardized communication** via JSON-RPC over streamable HTTP, SSE, or stdio transport
 
 ### MCP Architecture
 
@@ -21,96 +21,150 @@ The **Model Context Protocol (MCP)** is an open standard created by Anthropic fo
 | **MCP Server** | Process that exposes tools via the MCP protocol. Defined using `fastmcp` or the `mcp` SDK. |
 | **MCP Client** | Process that connects to an MCP server, discovers tools, and invokes them on behalf of an LLM agent. |
 | **Tool Schema** | JSON schema describing a tool's name, description, and parameters. Auto-generated from function signatures and docstrings. |
-| **Transport** | Communication layer: `stdio` (subprocess, most common for local) or `SSE` (HTTP, for remote servers). |
-| **Resources** | MCP can also expose data resources (files, database content) — not just tools. |
+| **Transport** | Communication layer: `streamable-http` (HTTP, production), `sse` (Server-Sent Events), or `stdio` (subprocess, local dev). |
+| **Resources** | MCP can also expose data resources (files, database content) -- not just tools. |
 | **Prompts** | MCP servers can expose prompt templates that clients can use. |
 
 ## MCP in This Project
 
-Lab 09 demonstrates MCP tool calling across three frameworks:
+Lab 09 uses a **real MCP server running in Docker**, backed by **MongoDB** with synthetic IoT sensor data. The lab scripts connect to the MCP server over HTTP -- no mocked tools, no in-process stubs.
 
-| Framework | MCP Integration | How It Works |
-|-----------|----------------|--------------|
-| **Pydantic AI** | Native (built-in) | `MCPServerStdio` in agent config; tools auto-discovered |
-| **LangGraph** | Manual (via `mcp` SDK) | Async client session; tool schemas formatted for LLM |
-| **smolagents** | Adapter pattern | MCP tools wrapped as `@tool` functions at startup |
+### Infrastructure
 
-### The MCP Server (`mcp_server.py`)
+```
+Lab script (host) --HTTP--> mcp-server:8001 (Docker) --pymongo--> mongodb:27017 (Docker)
+                            FastMCP streamable-http               12 sensors, ~35k measurements
+```
 
-The lab includes a standalone MCP server exposing 8 tools:
+| Service | Port | Description |
+|---------|------|-------------|
+| `mcp-server` | `8001` | FastMCP server exposing 8 IoT sensor tools over streamable HTTP |
+| `mongodb` | `27017` | MongoDB 8 with synthetic IoT sensor measurements |
+
+Start the infrastructure:
+
+```bash
+docker compose up -d mcp-server mongodb
+```
+
+The MCP server auto-seeds MongoDB with 30 days of synthetic data (12 sensors, 15-min intervals, ~35k measurements) on first startup.
+
+**API Documentation:**
+- OpenAPI spec: http://localhost:8001/openapi.json
+- Swagger UI: http://localhost:8001/docs
+
+### The MCP Server
+
+The server lives in `mcp_server/server.py` and runs as a Docker container built from `mcp_server/Dockerfile`. It exposes 8 tools for querying IoT sensor data:
+
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `list_sensors` | List sensors by location | `location` (optional) |
+| `get_sensor_info` | Get metadata for a sensor | `sensor_id` |
+| `get_latest_reading` | Most recent measurement | `sensor_id` |
+| `query_measurements` | Historical readings over a time window | `sensor_id`, `hours_back`, `limit` |
+| `aggregate_measurements` | Min/max/avg stats over a time window | `sensor_id`, `hours_back` |
+| `compare_sensors` | Compare stats across multiple sensors | `sensor_ids` (comma-separated), `hours_back` |
+| `detect_anomalies` | Find flagged anomalous readings | `sensor_id`, `hours_back` |
+| `get_sensor_summary` | Location-wide activity summary with 24h stats | `location` (optional) |
+
+Sensors span 4 locations: **greenhouse** (temperature, humidity, soil moisture, light), **warehouse** (temperature, humidity, CO2), **rooftop** (wind speed, pressure), **server room** (temperature x2, humidity).
 
 ```python
 from fastmcp import FastMCP
+from pymongo import MongoClient
 
-mcp = FastMCP("lab09-tools")
-
-@mcp.tool()
-def calculate(expression: str) -> str:
-    """Evaluate a mathematical expression."""
-    return str(eval(expression, {"__builtins__": {}}, safe_math))
+mcp = FastMCP("iot-sensor-server")
 
 @mcp.tool()
-def lookup_knowledge(topic: str) -> str:
-    """Look up a topic in the knowledge base."""
-    return KNOWLEDGE_BASE.get(topic, f"Not found. Available: {list(KNOWLEDGE_BASE)}")
+def list_sensors(location: str = "") -> str:
+    """List all available IoT sensors, optionally filtered by location."""
+    query = {"location": location} if location else {}
+    return json.dumps(list(sensors_col.find(query, {"_id": 0})), indent=2)
 
-# ... 6 more tools: analyze_text, convert_units, get_current_date,
-#     format_data, search_documents, validate_json
+@mcp.tool()
+def aggregate_measurements(sensor_id: str, hours_back: int = 24) -> str:
+    """Get aggregated statistics (min, max, avg, count) for a sensor."""
+    # MongoDB aggregation pipeline against real data
+    ...
+
+# ... 6 more tools querying MongoDB
 
 if __name__ == "__main__":
-    mcp.run()  # Starts MCP server on stdio
+    seed_database()  # Seeds MongoDB if empty
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=8001)
 ```
+
+### Framework Integration
+
+Each framework connects to the MCP server differently:
+
+| Framework | MCP Integration | How It Works |
+|-----------|----------------|--------------|
+| **Pydantic AI** | Native (`MCPServerStreamableHTTP`) | Tools auto-discovered; agent calls them via MCP protocol |
+| **LangGraph** | `fastmcp.Client` + text parsing | Tools discovered at startup; TOOL: calls dispatched to MCP |
+| **smolagents** | `@tool` wrappers over `fastmcp.Client` | Thin wrappers route each call to MCP over HTTP |
 
 ### Using MCP with Pydantic AI
 
-Pydantic AI has native MCP support via `pydantic-ai[mcp]`:
+Pydantic AI has native MCP support. The agent discovers tools automatically:
 
 ```python
 from pydantic_ai import Agent
-from pydantic_ai.mcp import MCPServerStdio
+from pydantic_ai.mcp import MCPServerStreamableHTTP
 
-# Connect to MCP server as a subprocess
-server = MCPServerStdio("python", ["labs/lab09_tool_calling_mcp/mcp_server.py"])
-
-agent = Agent(model, mcp_servers=[server])
+server = MCPServerStreamableHTTP(url="http://localhost:8001/mcp")
+agent = Agent(model, system_prompt=SYSTEM_PROMPT, toolsets=[server])
 
 async with agent.run_mcp_servers():
-    result = await agent.run("Calculate 15% of 2500")
+    result = await agent.run("What sensors are in the greenhouse?")
 ```
-
-The agent automatically discovers all tools exposed by the MCP server and can call them during its reasoning loop.
 
 ### Using MCP with LangGraph (Manual)
 
-LangGraph doesn't have native MCP support. Use the `mcp` SDK directly:
+LangGraph uses `fastmcp.Client` to discover and call tools. The system prompt is built dynamically from MCP tool listings:
 
 ```python
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+from fastmcp import Client
 
-async def get_mcp_tools():
-    server = StdioServerParameters(command="python", args=["mcp_server.py"])
-    async with stdio_client(server) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            return tools
+MCP_URL = "http://localhost:8001/mcp"
+
+def _call_mcp(tool_name: str, args: dict) -> str:
+    async def _do():
+        async with Client(MCP_URL) as client:
+            result = await client.call_tool(tool_name, args)
+            return "\n".join(c.text for c in result.content if hasattr(c, "text"))
+    return asyncio.run(_do())
+
+# Discover tools at startup and build system prompt
+MCP_TOOLS = _discover_tools()
+SYSTEM_PROMPT = base_prompt + "\n".join(f"  TOOL: {t.name}(...)" for t in MCP_TOOLS)
 ```
 
-Then format the tool schemas for your LLM and dispatch calls manually.
+Tool calls are parsed from LLM text output (`TOOL: list_sensors(location=greenhouse)`) and dispatched to the MCP server.
 
-### Using MCP with smolagents (Adapter)
+### Using MCP with smolagents (Wrapper)
 
-smolagents doesn't have native MCP support. Use an adapter pattern:
+smolagents uses thin `@tool` wrappers that route calls to the MCP server:
 
 ```python
-# At startup: discover MCP tools and create @tool wrappers
-for mcp_tool in mcp_tools:
-    @tool
-    def wrapper(**kwargs):
-        """..."""  # Generated from MCP tool schema
-        return mcp_client.call_tool(mcp_tool.name, kwargs)
+from smolagents import tool
+from fastmcp import Client
+
+@tool
+def list_sensors(location: str = "") -> str:
+    """List all available IoT sensors, optionally filtered by location.
+
+    Args:
+        location: Filter by location. Empty for all.
+
+    Returns:
+        JSON array of sensor metadata.
+    """
+    return _call_mcp("list_sensors", {"location": location})
 ```
+
+Each tool definition mirrors the MCP server's tool schema. The `@tool` decorator makes it compatible with smolagents' `ToolCallingAgent`.
 
 ## Advanced Tool Calling Patterns
 
@@ -119,30 +173,38 @@ for mcp_tool in mcp_tools:
 One tool's output feeds into another tool's input:
 
 ```
-Query: "Calculate 15% of 2500, convert to EUR"
-→ calculate("2500 * 0.15") → "375"
-→ convert_units(375, "USD", "EUR") → "345 EUR"
+Query: "What sensors are in the greenhouse and what are their latest readings?"
+-> list_sensors(location=greenhouse) -> [sensor_ids...]
+-> get_latest_reading(sensor_id=greenhouse-temp-01) -> latest value
+-> get_latest_reading(sensor_id=greenhouse-humidity-01) -> latest value
 ```
 
-**Langfuse observation**: Two tool call spans in sequence; the agent's reasoning between them shows the chain logic.
+**Langfuse observation**: Multiple tool call spans in sequence; the agent's reasoning between them shows the chain logic.
 
 ### 2. Parallel Tool Calls
 
 Multiple independent tools called simultaneously:
 
 ```
-Query: "What is Docker and what's today's date?"
-→ lookup_knowledge("docker") ‖ get_current_date()
+Query: "Compare humidity in the greenhouse vs warehouse"
+-> compare_sensors(sensor_ids=greenhouse-humidity-01,warehouse-humidity-01)
+```
+
+Or, if the agent chains instead:
+
+```
+-> aggregate_measurements(greenhouse-humidity-01) || aggregate_measurements(warehouse-humidity-01)
 ```
 
 **Langfuse observation**: Two tool spans with overlapping timing (in async frameworks).
 
 ### 3. Tool Selection from Large Registry
 
-With 8+ tools, the agent must select the right subset:
+With 8 tools, the agent must select the right subset:
 
 ```
-Query: "Analyze the text for keywords" → analyze_text() (NOT calculate, NOT convert_units)
+Query: "Average temperature in the server room over 7 days"
+-> aggregate_measurements(serverroom-temp-01, hours_back=168) (NOT list_sensors, NOT detect_anomalies)
 ```
 
 **Langfuse observation**: `tool-selection-accuracy` score tracks whether the correct tools were chosen.
@@ -152,9 +214,8 @@ Query: "Analyze the text for keywords" → analyze_text() (NOT calculate, NOT co
 When a tool call fails, the agent should retry or use an alternative:
 
 ```
-calculate("sqrt(-1)") → "Error: math domain error"
-→ Agent reasons: "sqrt of negative number; let me reformulate..."
-→ calculate("abs(-1) ** 0.5") → "1.0"
+get_latest_reading(sensor_id=greenhouse-temp) -> "Sensor not found. Available: greenhouse-temp-01, ..."
+-> Agent corrects: get_latest_reading(sensor_id=greenhouse-temp-01) -> value
 ```
 
 **Langfuse observation**: Failed tool call visible in trace; retry pattern shows adaptation.
@@ -168,23 +229,22 @@ calculate("sqrt(-1)") → "Error: math domain error"
 | `tool-count` | NUMERIC | Total number of tool calls per query |
 | `tool-selection-accuracy` | NUMERIC (0-1) | Were the right tools selected? |
 | `answer-quality` | NUMERIC (0-1) | Quality of the final synthesized answer |
-| `mcp-discovery` | BOOLEAN | Did the agent successfully discover MCP tools? |
 
 ### What to Look For in Langfuse
 
 1. **Tool Call Spans**: Each tool invocation appears as a child span with input arguments and return value
 2. **Reasoning Between Calls**: LLM generation spans between tool calls show the agent's decision-making
-3. **Tool Selection Patterns**: Which tools get called for which query types — reveals tool description quality
+3. **Tool Selection Patterns**: Which tools get called for which query types -- reveals tool description quality
 4. **Error Handling**: Failed tool calls and the agent's recovery strategy
-5. **Cost per Query**: Queries requiring many tool calls cost more tokens — monitor the distribution
+5. **Cost per Query**: Queries requiring many tool calls cost more tokens -- monitor the distribution
 
 ### Langfuse UI Walkthrough
 
-1. **Filter by lab-09 tag**: Sidebar → Tracing → Tags → select `lab-09`
-2. **Inspect tool calls**: Click trace → expand child spans → look for tool-named spans
-3. **Check tool arguments**: Click a tool span → Input tab shows the arguments passed
-4. **Compare frameworks**: Add second tag filter (e.g., `pydantic-ai` vs `langgraph`) → compare tool selection
-5. **Score distribution**: Dashboard → filter by `lab-09` → `tool-selection-accuracy` chart
+1. **Filter by lab-09 tag**: Sidebar -> Tracing -> Tags -> select `lab-09`
+2. **Inspect tool calls**: Click trace -> expand child spans -> look for tool-named spans
+3. **Check tool arguments**: Click a tool span -> Input tab shows the arguments passed
+4. **Compare frameworks**: Add second tag filter (e.g., `pydantic-ai` vs `langgraph`) -> compare tool selection
+5. **Score distribution**: Dashboard -> filter by `lab-09` -> `tool-selection-accuracy` chart
 
 ## MCP Best Practices
 
@@ -195,39 +255,25 @@ calculate("sqrt(-1)") → "Error: math domain error"
 3. **Validate inputs**: Check argument types and ranges before executing
 4. **Return strings**: All tool results should be human-readable strings
 5. **Handle errors gracefully**: Return error messages as strings, don't raise exceptions
+6. **Back with real data**: Connect to databases, APIs, or file systems -- avoid mocks in production
 
 ### Client Integration
 
 1. **Tool discovery at startup**: List tools once, cache schemas for the session
 2. **Schema formatting**: Convert MCP tool schemas to the format your LLM expects
-3. **Timeout handling**: MCP calls can hang — set reasonable timeouts
+3. **Timeout handling**: MCP calls can hang -- set reasonable timeouts
 4. **Cleanup**: Always close MCP client sessions properly (use `async with`)
 
 ### Security
 
 1. **Least privilege**: MCP servers should only expose tools the agent needs
 2. **Input validation**: Never pass unsanitized tool arguments to system commands
-3. **Sandbox execution**: Use `eval()` only with restricted `__builtins__`
-4. **Audit trail**: Langfuse traces provide a complete audit log of all tool calls
-
-## RAG as a Tool Calling Pattern
-
-RAG can be modeled as a tool-calling pattern where the retrieval step is a tool:
-
-```python
-@agent.tool_plain
-def search_documents(query: str) -> str:
-    """Search the knowledge base for relevant documents."""
-    results = bm25_search(query, documents, top_k=3)
-    return "\n\n".join(f"[{r['id']}] {r['content']}" for r in results)
-```
-
-This makes RAG composable with other tools — the agent can search for information AND calculate, convert units, etc. in the same conversation.
+3. **Audit trail**: Langfuse traces provide a complete audit log of all tool calls
 
 ## Further Reading
 
-- [Lab 09: Tool Calling + MCP](labs-guide.md#lab-09-tool-calling--mcp) — Hands-on lab with 3 frameworks
-- [Lab 08: RAG Agent](labs-guide.md#lab-08-rag-agent) — RAG as a retrieval tool pattern
-- [MCP Specification](https://modelcontextprotocol.io) — Official MCP documentation
-- [Pydantic AI MCP Integration](https://ai.pydantic.dev/mcp/) — Native MCP support
-- [FastMCP](https://github.com/jlowin/fastmcp) — Python MCP server framework
+- [Lab 09: Tool Calling + MCP](labs-guide.md#lab-09-tool-calling--mcp) -- Hands-on lab with 3 frameworks
+- [OpenAPI Spec](http://localhost:8001/openapi.json) -- MCP server tool documentation
+- [MCP Specification](https://modelcontextprotocol.io) -- Official MCP documentation
+- [Pydantic AI MCP Integration](https://ai.pydantic.dev/mcp/) -- Native MCP support
+- [FastMCP](https://github.com/jlowin/fastmcp) -- Python MCP server framework

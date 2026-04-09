@@ -941,50 +941,74 @@ python labs/lab08_rag/smolagents_rag_barebone.py
 
 ### Pattern Description
 
-Advanced tool calling with 8 tools spanning multiple domains (math, text analysis, knowledge lookup, date/time, unit conversion, data formatting), plus a standalone MCP (Model Context Protocol) server demonstrating decoupled tool serving. The agent reasons about which tools to chain for complex multi-step queries.
+IoT sensor monitoring agent that connects to a **real MCP server running in Docker**, backed by **MongoDB** with synthetic IoT sensor data (~35k measurements across 12 sensors). The agent discovers and calls 8 tools over HTTP using the Model Context Protocol -- no mocked tools, no in-process stubs.
 
 See also: [MCP & Advanced Tool Calling Guide](mcp-tool-calling-guide.md) for protocol details, best practices, and framework integration patterns.
 
+### Prerequisites
+
+The MCP server and MongoDB must be running in Docker:
+
+```bash
+docker compose up -d mcp-server mongodb
+```
+
+The MCP server auto-seeds MongoDB on first startup. Verify at:
+- MCP endpoint: http://localhost:8001/mcp
+- OpenAPI spec: http://localhost:8001/openapi.json
+- Swagger UI: http://localhost:8001/docs
+
 ### Use Case
 
-A multi-tool research assistant handles complex queries that require chaining multiple tools. For example:
-- "Calculate 15% of 2500 and convert to EUR" → calculate → convert_units
-- "What is Docker? Also tell me today's date" → lookup_knowledge + get_current_date
-- "Analyze this text for keywords and format as JSON" → analyze_text → format_data
+An IoT operations assistant answers questions about sensor data across 4 locations (greenhouse, warehouse, rooftop, server room). Example queries:
+- "What sensors are in the greenhouse and what are their latest readings?" -> list_sensors -> get_latest_reading
+- "Average temperature in the server room over 7 days" -> aggregate_measurements
+- "Compare humidity between greenhouse and warehouse" -> compare_sensors
+- "Any anomalous temperature readings in the greenhouse?" -> detect_anomalies
 
 ### Test Data
 
 Data is loaded from `synthetic_data/user_inputs/lab09_tool_calling_mcp.json`:
-- **8 tool definitions**: calculate, lookup_knowledge, analyze_text, convert_units, get_current_date, format_data, search_documents, validate_json
-- **5 queries** requiring different tool combinations (single-tool, multi-tool-chain, multi-tool-parallel)
-- **Knowledge base**: 8 topics (Python, Docker, Kubernetes, REST API, Git, ML, Langfuse, RAG)
+- **8 MCP tools**: list_sensors, get_sensor_info, get_latest_reading, query_measurements, aggregate_measurements, compare_sensors, detect_anomalies, get_sensor_summary
+- **5 queries** requiring different tool combinations (single-tool, multi-tool-chain)
+- **MCP server URL**: `http://localhost:8001/mcp` (configurable via `MCP_SERVER_URL` env var)
+
+Sensor data in MongoDB: 12 sensors across 4 locations, 30 days of 15-minute interval measurements, with injected anomalies for detection exercises.
 
 ### Architecture
 
-The lab has two components:
+```
+Lab script (host) --HTTP--> mcp-server:8001 (Docker) --pymongo--> mongodb:27017 (Docker)
+                            FastMCP streamable-http               12 sensors, ~35k measurements
+```
 
-**Component A: MCP Server** (`mcp_server.py`) — Standalone FastMCP server exposing 8 tools via the MCP protocol (stdio transport). Runnable independently: `python labs/lab09_tool_calling_mcp/mcp_server.py`
+**MCP Server** (`mcp_server/server.py`) -- Dockerized FastMCP server exposing 8 IoT sensor tools over streamable HTTP. Queries MongoDB for real data. Auto-seeds on first startup.
 
-**Component B: Agent Scripts** — Each framework script defines the same 8 tools directly (no MCP dependency at runtime) so the lab is self-contained. The MCP server demonstrates the protocol as a separate artifact.
+**Agent Scripts** -- Each framework connects to the MCP server over HTTP. Tools are discovered dynamically (LangGraph) or called through thin wrappers (smolagents) or native MCP integration (Pydantic AI).
 
 ### What to Look For in Langfuse
 
 - **Root trace**: `"tool-calling-mcp"` with tool call child spans
 - **Scores**: `tool-count` (NUMERIC), `tool-selection-accuracy` (NUMERIC 0.0-1.0), `answer-quality` (NUMERIC 0.0-1.0)
-- **Debugging**: Check tools_called metadata — are the right tools selected for each query? Check tool spans — do arguments and results look correct? Watch for tool chains where output format doesn't match next tool's input.
+- **Metadata**: `mcp_url` shows the MCP server endpoint; `tools_called` lists which tools were invoked
+- **Debugging**: Check tool spans for the actual MongoDB query results. Watch for multi-step chains where the agent lists sensors first, then queries individual readings.
 
 ### Framework Comparison
 
 | Aspect | Pydantic AI | LangGraph | smolagents |
 |--------|-------------|-----------|------------|
-| Tool definition | @agent.tool_plain decorators | TOOLS dict + regex dispatch | @tool decorator functions |
-| MCP support | Native (MCPServerStdio) | Manual (mcp SDK) | Adapter (wrapper @tools) |
-| Tool chaining | Agent loop handles naturally | Tool-loop node with history | ReAct loop handles naturally |
-| Tracing | Auto OTEL for agent + tools | Manual @observe on dispatch | Auto OTEL spans |
+| MCP integration | Native (`MCPServerStreamableHTTP`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
+| Tool discovery | Automatic via MCP protocol | Dynamic at startup (`list_tools`) | Manual wrappers mirroring MCP schema |
+| Tool execution | Agent calls MCP directly | TOOL: parsed, dispatched to MCP | smolagents calls wrapper, wrapper calls MCP |
+| Async/sync | Async (`agent.run()`) | Sync (`asyncio.run()` per MCP call) | Sync (`asyncio.run()` per MCP call) |
+| Tracing | Auto OTEL for agent + tools | Manual `@observe` on dispatch | Auto OTEL spans |
 
 ### Running
 
 ```bash
+# Start infrastructure first
+docker compose up -d mcp-server mongodb
+
 # Standard
 python labs/lab09_tool_calling_mcp/pydantic_ai_mcp.py
 python labs/lab09_tool_calling_mcp/langgraph_mcp.py
@@ -994,9 +1018,6 @@ python labs/lab09_tool_calling_mcp/smolagents_mcp.py
 python labs/lab09_tool_calling_mcp/pydantic_ai_mcp_barebone.py
 python labs/lab09_tool_calling_mcp/langgraph_mcp_barebone.py
 python labs/lab09_tool_calling_mcp/smolagents_mcp_barebone.py
-
-# MCP Server (standalone demo)
-python labs/lab09_tool_calling_mcp/mcp_server.py
 ```
 
 ### Tags
