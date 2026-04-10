@@ -196,7 +196,9 @@
       "Bash(awk '{print $NF}')",
       "Bash(xargs basename:*)",
       "Bash(xargs cat:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/blackbox)",
+      "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/prometheus)"
     ]
   }
 }

@@ -3,9 +3,11 @@
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
 #           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools),
-#           A2A Agent Server (remote agent execution)
+#           A2A Agent Server (remote agent execution),
+#           Grafana + Prometheus + Blackbox Exporter + Loki (monitoring)
 # Run:  docker compose up -d
 # UI:   http://localhost:3000  (credentials from .env: LANGFUSE_INIT_USER_EMAIL / PASSWORD)
+# Grafana:    http://localhost:3002  (admin / langfuse)
 # Ollama:     http://localhost:11434
 # MCP Server (IoT):   http://localhost:8001/mcp  (streamable HTTP)
 # MCP Tools Server:   http://localhost:8002/mcp  (streamable HTTP)
@@ -268,6 +270,69 @@ services:
       retries: 10
 
   # ---------------------------------------------------------------------------
+  # Blackbox Exporter — HTTP health probes for MCP & A2A servers
+  # ---------------------------------------------------------------------------
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: blackbox-exporter
+    restart: always
+    ports:
+      - "127.0.0.1:9115:9115"
+    volumes:
+      - ./infra/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  # ---------------------------------------------------------------------------
+  # Prometheus — metrics collection
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    container_name: prometheus
+    restart: always
+    ports:
+      - "127.0.0.1:9099:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - blackbox-exporter
+
+  # ---------------------------------------------------------------------------
+  # Loki — log aggregation
+  # ---------------------------------------------------------------------------
+  loki:
+    image: grafana/loki:3.6.0
+    container_name: loki
+    restart: always
+    user: "0"
+    ports:
+      - "127.0.0.1:3101:3100"
+    volumes:
+      - ./infra/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+
+  # ---------------------------------------------------------------------------
+  # Grafana — dashboards & visualization
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:12.4.0
+    container_name: grafana
+    restart: always
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: langfuse
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+
+  # ---------------------------------------------------------------------------
   # PostgreSQL — transactional data
   # ---------------------------------------------------------------------------
   postgres:
@@ -298,3 +363,6 @@ volumes:
   langfuse_redis_data:
   ollama_data:
   mongodb_data:
+  prometheus_data:
+  loki_data:
+  grafana_data:
