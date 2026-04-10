@@ -305,7 +305,7 @@ services:
     restart: always
     user: "0"
     ports:
-      - "127.0.0.1:3101:3100"
+      - "3101:3100"
     volumes:
       - ./infra/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
