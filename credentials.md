@@ -1,5 +1,12 @@
 # Local Docker Stack — URLs & Credentials
 
+## Landing Page (Stack Dashboard)
+
+| Field    | Value                          |
+|----------|--------------------------------|
+| URL      | http://localhost:8080           |
+| Note     | Start here — links to all services |
+
 ## Langfuse (UI + API)
 
 | Field    | Value                          |

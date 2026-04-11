@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Langfuse Hello World — Stack Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236C5CE7'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='system-ui'>L</text></svg>">
+  <style>
+    :root {
+      --bg-dark: #0f0f1a;
+      --bg-card: #1a1a2e;
+      --bg-card-hover: #252540;
+      --accent: #6C5CE7;
+      --accent-light: #A29BFE;
+      --green: #00D2B4;
+      --orange: #FD7944;
+      --yellow: #FDCB6E;
+      --blue: #60A5FA;
+      --purple: #A78BFA;
+      --red: #FC8484;
+      --teal: #6EE7B7;
+      --white: #FFFFFF;
+      --gray: #B0B0C0;
+      --gray-dim: #6B6B80;
+      --border: #2a2a45;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-dark);
+      color: var(--white);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--bg-card) 0%, #16163a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .logo {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.3rem;
+    }
+    .header h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+    .header h1 span { color: var(--accent-light); }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--gray);
+      background: rgba(255,255,255,0.05);
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gray-dim);
+    }
+    .status-dot.up { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.down { background: var(--red); }
+    .status-dot.checking { background: var(--yellow); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Main */
+    .main { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+    /* Section */
+    .section { margin-bottom: 2.5rem; }
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gray-dim);
+      margin-bottom: 1rem;
+      padding-left: 0.25rem;
+    }
+
+    /* Card Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Service Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(108, 92, 231, 0.15);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .card-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .card-status {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 10px;
+      font-weight: 500;
+      display: flex; align-items: center; gap: 0.3rem;
+    }
+    .card-status .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .card-status.up { background: rgba(0,210,180,0.15); color: var(--green); }
+    .card-status.up .dot { background: var(--green); }
+    .card-status.down { background: rgba(252,132,132,0.15); color: var(--red); }
+    .card-status.down .dot { background: var(--red); }
+    .card-status.checking { background: rgba(253,203,110,0.15); color: var(--yellow); }
+    .card-status.checking .dot { background: var(--yellow); animation: pulse 1.5s infinite; }
+    .card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .card .desc {
+      font-size: 0.8rem;
+      color: var(--gray);
+      line-height: 1.4;
+      margin-bottom: 0.75rem;
+    }
+    .card .url {
+      font-size: 0.75rem;
+      color: var(--accent-light);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      opacity: 0.8;
+    }
+    .card .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .card .tag {
+      font-size: 0.65rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      color: var(--gray);
+    }
+    .card .latency {
+      font-size: 0.7rem;
+      color: var(--gray-dim);
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    /* Accent stripe on card left */
+    .card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 12px 0 0 12px;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--gray-dim);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .footer a { color: var(--accent-light); text-decoration: none; }
+
+    /* Provider grid compact */
+    .provider-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .provider-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+      color: var(--gray);
+      flex: 1;
+      min-width: 140px;
+    }
+    .provider-chip .pname { color: var(--white); font-weight: 500; }
+    .provider-chip .pmodel { font-family: monospace; font-size: 0.7rem; color: var(--gray-dim); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">L</div>
+      <h1>Langfuse Hello World <span>Stack</span></h1>
+    </div>
+    <div class="header-right">
+      <div class="status-badge">
+        <div class="status-dot checking" id="global-status"></div>
+        <span id="global-status-text">Checking services...</span>
+      </div>
+      <div class="status-badge" style="cursor:pointer" onclick="checkAllServices()" title="Refresh status">
+        &#8635; Refresh
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- Observability & Monitoring -->
+    <div class="section">
+      <div class="section-title">Observability &amp; Monitoring</div>
+      <div class="grid" id="grid-observability"></div>
+    </div>
+
+    <!-- LLM & Agent Services -->
+    <div class="section">
+      <div class="section-title">LLM &amp; Agent Services</div>
+      <div class="grid" id="grid-llm"></div>
+    </div>
+
+    <!-- Data Stores -->
+    <div class="section">
+      <div class="section-title">Data Stores</div>
+      <div class="grid" id="grid-data"></div>
+    </div>
+
+    <!-- LLM Providers -->
+    <div class="section">
+      <div class="section-title">LLM Provider Configuration</div>
+      <div class="provider-row" id="provider-row"></div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section">
+      <div class="section-title">Evaluation Scripts (run locally)</div>
+      <div class="grid">
+        <div class="card" style="cursor:default;">
+          <div class="card-icon" style="background:rgba(96,165,250,0.2);color:var(--blue);">08</div>
+          <h3 style="margin-top:0.5rem;">Online Evals</h3>
+          <div class="desc">Async LLM-as-judge on production traces (relevance, conciseness, factuality)</div>
+          <div class="url">python scripts/08_online_evals.py</div>
+        </div>
+        <div class="card" style="cursor:default;">
+          <div class="card-icon" style="background:rgba(252,132,132,0.2);color:var(--red);">09</div>
+          <h3 style="margin-top:0.5rem;">Guardrail Evals</h3>
+          <div class="desc">PII detection, toxicity, hallucination, prompt injection checks</div>
+          <div class="url">python scripts/09_guardrail_evals.py</div>
+        </div>
+        <div class="card" style="cursor:default;">
+          <div class="card-icon" style="background:rgba(110,231,183,0.2);color:var(--teal);">10</div>
+          <h3 style="margin-top:0.5rem;">Synthetic Probes</h3>
+          <div class="desc">End-to-end user journeys through A2A + MCP servers</div>
+          <div class="url">python scripts/10_synthetic_probes.py</div>
+        </div>
+        <div class="card" style="cursor:default;">
+          <div class="card-icon" style="background:rgba(167,139,250,0.2);color:var(--purple);">11</div>
+          <h3 style="margin-top:0.5rem;">Provider Monitor</h3>
+          <div class="desc">Test all configured LLM providers (Ollama, Azure, GCP, AWS)</div>
+          <div class="url">python scripts/11_provider_monitor.py</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Langfuse Hello World v1 &mdash; Full observability stack for LLM applications
+    &middot; <a href="https://langfuse.com/docs" target="_blank">Langfuse Docs</a>
+    &middot; <a href="https://grafana.com/docs" target="_blank">Grafana Docs</a>
+    &middot; <a href="https://prometheus.io/docs" target="_blank">Prometheus Docs</a>
+  </div>
+
+<script>
+// ── Service definitions ──────────────────────────────────────────────
+const services = {
+  observability: [
+    {
+      name: "Langfuse",
+      desc: "LLM tracing, scoring, prompt management, cost tracking, evals",
+      url: "http://localhost:3000",
+      healthUrl: "http://localhost:3000/api/public/health",
+      color: "#6C5CE7",
+      icon: "L",
+      tags: ["tracing", "evals", "v3.167.4"],
+    },
+    {
+      name: "Grafana",
+      desc: "Dashboards: app metrics, error tracking, SLO, health checks, logs",
+      url: "http://localhost:3002",
+      healthUrl: "http://localhost:3002/api/health",
+      color: "#FD7944",
+      icon: "G",
+      tags: ["dashboards", "v12.4.0"],
+    },
+    {
+      name: "Prometheus",
+      desc: "Metrics collection, alert rules, SLO recording rules (30d retention)",
+      url: "http://localhost:9099",
+      healthUrl: "http://localhost:9099/-/healthy",
+      color: "#FD7944",
+      icon: "P",
+      tags: ["metrics", "v3.4.0"],
+      extra: [
+        { label: "Alerts", url: "http://localhost:9099/alerts" },
+        { label: "Targets", url: "http://localhost:9099/targets" },
+      ],
+    },
+    {
+      name: "Alertmanager",
+      desc: "Alert routing and notification (log-only receiver, configurable for Slack/Teams)",
+      url: "http://localhost:9093",
+      healthUrl: "http://localhost:9093/-/healthy",
+      color: "#FC8484",
+      icon: "A",
+      tags: ["alerting", "v0.28.1"],
+    },
+    {
+      name: "Loki",
+      desc: "Log aggregation and querying via LogQL",
+      url: "http://localhost:3101",
+      healthUrl: "http://localhost:3101/ready",
+      color: "#FDCB6E",
+      icon: "Lk",
+      tags: ["logs", "v3.6.0"],
+    },
+    {
+      name: "Grafana Alloy",
+      desc: "Docker log collector (Promtail successor) — ships all container logs to Loki",
+      url: "http://localhost:12345",
+      healthUrl: "http://localhost:12345/-/healthy",
+      color: "#00D2B4",
+      icon: "Al",
+      tags: ["collector", "v1.9.0"],
+    },
+  ],
+  llm: [
+    {
+      name: "Ollama",
+      desc: "Local LLM inference server (GPU-accelerated)",
+      url: "http://localhost:11434",
+      healthUrl: "http://localhost:11434/api/tags",
+      color: "#60A5FA",
+      icon: "O",
+      tags: ["llm", "local"],
+    },
+    {
+      name: "A2A Agent Server",
+      desc: "Agent-to-Agent protocol server with /metrics, OTEL, error tracking",
+      url: "http://localhost:8003/docs",
+      healthUrl: "http://localhost:8003/health",
+      color: "#A78BFA",
+      icon: "A2",
+      tags: ["agents", "REST"],
+      extra: [
+        { label: "Metrics", url: "http://localhost:8003/metrics" },
+        { label: "Health", url: "http://localhost:8003/health" },
+      ],
+    },
+    {
+      name: "MCP Server (IoT)",
+      desc: "IoT sensor tools via Model Context Protocol (MongoDB-backed)",
+      url: "http://localhost:8001/docs",
+      healthUrl: "http://localhost:8001/docs",
+      color: "#00D2B4",
+      icon: "Mc",
+      tags: ["mcp", "iot"],
+    },
+    {
+      name: "MCP Tools Server",
+      desc: "Research tools: calculator, knowledge lookup, text analyzer",
+      url: "http://localhost:8002/docs",
+      healthUrl: "http://localhost:8002/docs",
+      color: "#6EE7B7",
+      icon: "Mt",
+      tags: ["mcp", "tools"],
+    },
+  ],
+  data: [
+    {
+      name: "PostgreSQL",
+      desc: "Langfuse transactional data (users, config, projects)",
+      url: null,
+      healthUrl: null,
+      color: "#60A5FA",
+      icon: "Pg",
+      tags: ["database", "v17"],
+      port: "5432",
+    },
+    {
+      name: "ClickHouse",
+      desc: "OLAP analytics for traces, observations, scores",
+      url: "http://localhost:8123/play",
+      healthUrl: "http://localhost:8123/ping",
+      color: "#FDCB6E",
+      icon: "Ch",
+      tags: ["olap", "analytics"],
+    },
+    {
+      name: "Redis",
+      desc: "Cache and job queue for Langfuse worker",
+      url: null,
+      healthUrl: null,
+      color: "#FC8484",
+      icon: "Re",
+      tags: ["cache", "v7"],
+      port: "6380",
+    },
+    {
+      name: "MinIO",
+      desc: "S3-compatible blob storage (events, media, exports)",
+      url: "http://localhost:9091",
+      healthUrl: null,
+      color: "#FD7944",
+      icon: "Mi",
+      tags: ["s3", "storage"],
+    },
+    {
+      name: "MongoDB",
+      desc: "IoT sensor data store for MCP server",
+      url: null,
+      healthUrl: null,
+      color: "#00D2B4",
+      icon: "Mo",
+      tags: ["document", "v8"],
+      port: "27017",
+    },
+  ],
+};
+
+const providers = [
+  { name: "Ollama", model: "gemma4:e2b", env: "LLM_PROVIDER=ollama", color: "#60A5FA" },
+  { name: "Azure OpenAI", model: "gpt-4o", env: "LLM_PROVIDER=azure", color: "#60A5FA" },
+  { name: "Google Gemini", model: "gemini-2.5-flash", env: "LLM_PROVIDER=gcp", color: "#FDCB6E" },
+  { name: "AWS Bedrock", model: "claude-sonnet-4.5", env: "LLM_PROVIDER=aws", color: "#FD7944" },
+];
+
+// ── Render functions ─────────────────────────────────────────────────
+
+function renderCard(svc) {
+  const hasUrl = svc.url != null;
+  const tag = hasUrl ? "a" : "div";
+  const href = hasUrl ? ` href="${svc.url}" target="_blank"` : "";
+  const cursor = hasUrl ? "" : ' style="cursor:default;"';
+
+  let extraLinks = "";
+  if (svc.extra) {
+    extraLinks = svc.extra.map(e =>
+      `<a href="${e.url}" target="_blank" class="tag" style="color:var(--accent-light);text-decoration:none;" onclick="event.stopPropagation();">${e.label}</a>`
+    ).join(" ");
+  }
+
+  const portOrUrl = svc.url ? svc.url.replace("http://", "") : (svc.port ? `localhost:${svc.port}` : "internal");
+
+  return `
+    <${tag}${href} class="card" id="card-${svc.name.replace(/[^a-zA-Z0-9]/g, "")}"${cursor}
+      style="--stripe:${svc.color};" onmouseenter="this.style.setProperty('--stripe', '${svc.color}')">
+      <style>#card-${svc.name.replace(/[^a-zA-Z0-9]/g, "")}::before { background: ${svc.color}; }</style>
+      <div class="card-top">
+        <div class="card-icon" style="background:${svc.color}22;color:${svc.color};">${svc.icon}</div>
+        <div class="card-status checking" data-health="${svc.healthUrl || ""}">
+          <div class="dot"></div> <span>...</span>
+        </div>
+      </div>
+      <h3>${svc.name}</h3>
+      <div class="desc">${svc.desc}</div>
+      <div class="card-footer">
+        <div class="url">${portOrUrl}</div>
+        <div>${svc.tags.map(t => `<span class="tag">${t}</span>`).join(" ")} ${extraLinks}</div>
+      </div>
+    </${tag}>
+  `;
+}
+
+function renderProviders() {
+  const el = document.getElementById("provider-row");
+  el.innerHTML = providers.map(p => `
+    <div class="provider-chip">
+      <div style="width:8px;height:8px;border-radius:50%;background:${p.color};"></div>
+      <div>
+        <div class="pname">${p.name}</div>
+        <div class="pmodel">${p.model}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderAll() {
+  document.getElementById("grid-observability").innerHTML = services.observability.map(renderCard).join("");
+  document.getElementById("grid-llm").innerHTML = services.llm.map(renderCard).join("");
+  document.getElementById("grid-data").innerHTML = services.data.map(renderCard).join("");
+  renderProviders();
+}
+
+// ── Health checks ────────────────────────────────────────────────────
+
+async function checkHealth(url) {
+  if (!url) return null;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const t0 = performance.now();
+    const resp = await fetch(url, { signal: controller.signal, mode: "no-cors" });
+    clearTimeout(timeout);
+    const latency = Math.round(performance.now() - t0);
+    // no-cors gives opaque response (status 0), but if fetch completes it means the server responded
+    return { up: true, latency };
+  } catch (e) {
+    return { up: false, latency: null };
+  }
+}
+
+async function checkAllServices() {
+  const statusEls = document.querySelectorAll(".card-status[data-health]");
+  const globalDot = document.getElementById("global-status");
+  const globalText = document.getElementById("global-status-text");
+
+  globalDot.className = "status-dot checking";
+  globalText.textContent = "Checking services...";
+
+  let upCount = 0;
+  let totalChecked = 0;
+
+  const promises = Array.from(statusEls).map(async (el) => {
+    const url = el.getAttribute("data-health");
+    if (!url) {
+      el.className = "card-status";
+      el.innerHTML = '<div class="dot" style="background:var(--gray-dim);"></div><span style="color:var(--gray-dim);">N/A</span>';
+      return;
+    }
+
+    el.className = "card-status checking";
+    el.innerHTML = '<div class="dot"></div><span>...</span>';
+
+    const result = await checkHealth(url);
+    totalChecked++;
+
+    if (result && result.up) {
+      upCount++;
+      el.className = "card-status up";
+      el.innerHTML = `<div class="dot"></div><span>UP</span>`;
+      // Find latency display in same card
+      const card = el.closest(".card");
+      const latencyEl = card ? card.querySelector(".latency") : null;
+      if (latencyEl && result.latency) latencyEl.textContent = `${result.latency}ms`;
+    } else {
+      el.className = "card-status down";
+      el.innerHTML = '<div class="dot"></div><span>DOWN</span>';
+    }
+  });
+
+  await Promise.all(promises);
+
+  if (totalChecked === 0) {
+    globalDot.className = "status-dot";
+    globalText.textContent = "No checks";
+  } else if (upCount === totalChecked) {
+    globalDot.className = "status-dot up";
+    globalText.textContent = `All ${upCount} services up`;
+  } else {
+    globalDot.className = "status-dot down";
+    globalText.textContent = `${upCount}/${totalChecked} services up`;
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+
+renderAll();
+checkAllServices();
+
+// Auto-refresh every 30 seconds
+setInterval(checkAllServices, 30000);
+</script>
+
+</body>
+</html>

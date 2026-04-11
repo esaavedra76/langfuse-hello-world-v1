@@ -6,6 +6,7 @@
 #           A2A Agent Server (remote agent execution),
 #           Grafana + Prometheus + Blackbox Exporter + Loki (monitoring)
 # Run:  docker compose up -d
+# Landing:    http://localhost:8080  (stack dashboard — start here)
 # UI:   http://localhost:3000  (credentials from .env: LANGFUSE_INIT_USER_EMAIL / PASSWORD)
 # Grafana:    http://localhost:3002  (admin / langfuse)
 # Ollama:     http://localhost:11434
@@ -15,6 +16,19 @@
 # =============================================================================
 
 services:
+
+  # ---------------------------------------------------------------------------
+  # Landing Page — Stack dashboard with links to all services
+  # ---------------------------------------------------------------------------
+  landing:
+    image: nginx:alpine
+    container_name: landing
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./landing/index.html:/usr/share/nginx/html/index.html:ro
+      - ./landing/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
   # ---------------------------------------------------------------------------
   # MongoDB — IoT sensor data store for MCP server
