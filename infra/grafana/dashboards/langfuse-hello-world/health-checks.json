@@ -11,7 +11,7 @@
       "title": "MCP Server (IoT Sensors)",
       "description": "Port 8001 — FastMCP Streamable HTTP",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
@@ -64,7 +64,7 @@
       "title": "MCP Server (Research Tools)",
       "description": "Port 8002 — FastMCP Streamable HTTP",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
@@ -117,11 +117,64 @@
       "title": "A2A Agent Server",
       "description": "Port 8003 — FastAPI with /health endpoint",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "expr": "probe_success{service=\"a2a-server\"}",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "DOWN", "color": "red", "index": 0 },
+                "1": { "text": "UP", "color": "green", "index": 1 }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": { "text": "N/A", "color": "text", "index": 2 }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Ollama LLM Server",
+      "description": "Port 11434 — Local LLM inference server",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "probe_success{service=\"ollama\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true
@@ -174,7 +227,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_success{job=\"mcp-a2a-health\"}",
+          "expr": "probe_success{job=~\"mcp-a2a-health|ollama-health\"}",
           "legendFormat": "{{display_name}}",
           "refId": "A"
         }
@@ -237,7 +290,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_duration_seconds{job=\"mcp-a2a-health\"}",
+          "expr": "probe_duration_seconds{job=~\"mcp-a2a-health|ollama-health\"}",
           "legendFormat": "{{display_name}}",
           "refId": "A"
         }
@@ -286,7 +339,7 @@
       "title": "MCP IoT — Response Time",
       "description": "Latest probe response time",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 21 },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 21 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
@@ -325,7 +378,7 @@
       "title": "MCP Tools — Response Time",
       "description": "Latest probe response time",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 21 },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 21 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
@@ -364,12 +417,51 @@
       "title": "A2A Server — Response Time",
       "description": "Latest probe response time",
       "type": "stat",
-      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 21 },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 21 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "expr": "probe_duration_seconds{service=\"a2a-server\"}",
           "legendFormat": "A2A Server",
+          "refId": "A",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 3 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 11,
+      "title": "Ollama — Response Time",
+      "description": "Latest probe response time",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{service=\"ollama\"}",
+          "legendFormat": "Ollama",
           "refId": "A",
           "instant": true
         }
@@ -407,7 +499,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_http_status_code{job=\"mcp-a2a-health\"}",
+          "expr": "probe_http_status_code{job=~\"mcp-a2a-health|ollama-health\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -475,7 +567,7 @@
   ],
   "refresh": "15s",
   "schemaVersion": 39,
-  "tags": ["health", "mcp", "a2a"],
+  "tags": ["health", "mcp", "a2a", "ollama"],
   "templating": { "list": [] },
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},

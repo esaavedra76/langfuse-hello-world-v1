@@ -7,7 +7,7 @@ groups:
   - name: service-health
     rules:
       - alert: ServiceDown
-        expr: probe_success{job="mcp-a2a-health"} == 0
+        expr: probe_success{job=~"mcp-a2a-health|ollama-health"} == 0
         for: 2m
         labels:
           severity: critical
@@ -16,7 +16,7 @@ groups:
           description: "{{ $labels.display_name }} (port {{ $labels.port }}) has been unreachable for more than 2 minutes."
 
       - alert: ServiceHighLatency
-        expr: probe_duration_seconds{job="mcp-a2a-health"} > 3
+        expr: probe_duration_seconds{job=~"mcp-a2a-health|ollama-health"} > 3
         for: 5m
         labels:
           severity: warning
