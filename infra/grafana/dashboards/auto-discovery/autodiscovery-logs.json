@@ -9,122 +9,98 @@
     {
       "datasource": { "type": "loki", "uid": "loki" },
       "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
       "id": 1,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showCommonLabels": false,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
-      "targets": [
-        {
-          "expr": "{job=\"autodiscovery\"} |= ``",
-          "refId": "A"
-        }
-      ],
-      "title": "All Discovery Logs",
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=~\"autodiscovery.*\"} |= ``", "refId": "A" }],
+      "title": "All Auto-Discovery Logs (backend + MCP + A2A)",
       "type": "logs"
     },
     {
       "datasource": { "type": "loki", "uid": "loki" },
       "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 4 },
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 6 },
       "id": 2,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
-      "targets": [
-        {
-          "expr": "{job=\"autodiscovery\"} |~ \"ERROR|WARNING|CRITICAL\"",
-          "refId": "A"
-        }
-      ],
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=~\"autodiscovery.*\"} |~ \"ERROR|WARNING|CRITICAL|error|failed\"", "refId": "A" }],
       "title": "Errors & Warnings",
       "type": "logs"
     },
     {
       "datasource": { "type": "loki", "uid": "loki" },
       "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 8 },
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 11 },
       "id": 3,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
-      "targets": [
-        {
-          "expr": "{job=\"autodiscovery\"} |~ \"Phase [1-4]|=== Discovery\"",
-          "refId": "A"
-        }
-      ],
-      "title": "Pipeline Milestones",
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=\"autodiscovery-backend\"} |~ \"Phase [1-4]|=== Discovery|Pipeline\"", "refId": "A" }],
+      "title": "Pipeline Milestones (backend)",
       "type": "logs"
     },
     {
       "datasource": { "type": "loki", "uid": "loki" },
       "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 12 },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 16 },
       "id": 4,
       "options": { "legend": { "displayMode": "list" }, "tooltip": { "mode": "single" } },
       "targets": [
-        {
-          "expr": "count_over_time({job=\"autodiscovery\"} |~ \"ERROR\" [1m])",
-          "legendFormat": "errors/min",
-          "refId": "A"
-        },
-        {
-          "expr": "count_over_time({job=\"autodiscovery\"} |~ \"WARNING\" [1m])",
-          "legendFormat": "warnings/min",
-          "refId": "B"
-        }
+        { "expr": "count_over_time({job=~\"autodiscovery.*\"} |~ \"ERROR|error\" [1m])", "legendFormat": "errors/min", "refId": "A" },
+        { "expr": "count_over_time({job=~\"autodiscovery.*\"} |~ \"WARNING|warning\" [1m])", "legendFormat": "warnings/min", "refId": "B" }
       ],
-      "title": "Error Rate",
+      "title": "Error Rate (all services)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 16 },
+      "id": 10,
+      "options": { "legend": { "displayMode": "list" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        { "expr": "count_over_time({job=\"autodiscovery-backend\"} [1m])", "legendFormat": "backend", "refId": "A" },
+        { "expr": "count_over_time({job=\"autodiscovery-mcp\"} [1m])", "legendFormat": "mcp", "refId": "B" },
+        { "expr": "count_over_time({job=\"autodiscovery-a2a\"} [1m])", "legendFormat": "a2a", "refId": "C" },
+        { "expr": "count_over_time({job=\"target-canvas-agent\"} [1m])", "legendFormat": "canvas-agent", "refId": "D" }
+      ],
+      "title": "Log Volume by Service",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "loki", "uid": "loki" },
       "fieldConfig": { "defaults": {}, "overrides": [] },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 16 },
-      "id": 5,
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
-      "targets": [
-        {
-          "expr": "{compose_service=~\"postgres|mysql|mongo|redis|cassandra|neo4j\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Database Container Logs",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 22 },
+      "id": 6,
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=\"autodiscovery-mcp\"}", "refId": "A" }],
+      "title": "MCP Server Logs",
+      "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 22 },
+      "id": 7,
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=\"autodiscovery-a2a\"}", "refId": "A" }],
+      "title": "A2A Agent Logs",
+      "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 27 },
+      "id": 8,
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "prettifyLogMessage": true, "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "expr": "{job=\"target-canvas-agent\"}", "refId": "A" }],
+      "title": "Canvas Agent Logs",
       "type": "logs"
     }
   ],
+  "refresh": "10s",
   "schemaVersion": 39,
-  "tags": ["autodiscovery", "logging"],
+  "tags": ["autodiscovery", "logging", "mcp", "a2a"],
   "templating": { "list": [] },
   "time": { "from": "now-1h", "to": "now" },
   "title": "Auto-Discovery Logs",
-  "uid": "autodiscovery-logs"
+  "uid": "autodiscovery-logs",
+  "version": 2
 }
