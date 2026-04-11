@@ -1,0 +1,85 @@
+// =============================================================================
+// Grafana Alloy — Docker log collection → Loki
+// =============================================================================
+// Replaces Promtail (EOL March 2026). Discovers all Docker containers
+// automatically and ships their logs to the local Loki instance.
+// Docs: https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.docker/
+// =============================================================================
+
+// ── Docker container discovery ───────────────────────────────────────
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// ── Relabel: extract useful labels from Docker metadata ──────────────
+discovery.relabel "docker_labels" {
+  targets = discovery.docker.containers.targets
+
+  // Container name (strip leading slash)
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  // Compose service name
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "compose_service"
+  }
+
+  // Compose project name
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+
+  // Container image
+  rule {
+    source_labels = ["__meta_docker_container_image"]
+    target_label  = "image"
+  }
+}
+
+// ── Read logs from discovered containers ─────────────────────────────
+loki.source.docker "default" {
+  host    = "unix:///var/run/docker.sock"
+  targets = discovery.relabel.docker_labels.output
+
+  forward_to      = [loki.process.pipeline.receiver]
+  refresh_interval = "5s"
+}
+
+// ── Processing pipeline: extract log level, detect structured errors ─
+loki.process "pipeline" {
+  // Try to extract log level from common patterns
+  stage.regex {
+    expression = "\\[(?P<level>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL)\\]"
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  // Tag structured errors for the error tracking dashboard
+  stage.match {
+    selector = "{container=~\".+\"} |= \"STRUCTURED_ERROR\""
+
+    stage.static_labels {
+      values = {
+        job = "errors",
+      }
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// ── Ship logs to Loki ────────────────────────────────────────────────
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

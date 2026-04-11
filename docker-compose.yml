@@ -108,7 +108,7 @@ services:
   # Langfuse Worker — async event processing
   # ---------------------------------------------------------------------------
   langfuse-worker:
-    image: docker.io/langfuse/langfuse-worker:3.166.0
+    image: docker.io/langfuse/langfuse-worker:3.167.4
     container_name: langfuse-worker
     restart: always
     depends_on: &langfuse-depends-on
@@ -177,7 +177,7 @@ services:
   # Langfuse Web — UI + API
   # ---------------------------------------------------------------------------
   langfuse-web:
-    image: docker.io/langfuse/langfuse:3.166.0
+    image: docker.io/langfuse/langfuse:3.167.4
     container_name: langfuse-web
     restart: always
     depends_on: *langfuse-depends-on
@@ -282,7 +282,22 @@ services:
       - ./infra/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
 
   # ---------------------------------------------------------------------------
-  # Prometheus — metrics collection
+  # Alertmanager — alert routing & notification
+  # ---------------------------------------------------------------------------
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: alertmanager
+    restart: always
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./infra/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+
+  # ---------------------------------------------------------------------------
+  # Prometheus — metrics collection + alerting
   # ---------------------------------------------------------------------------
   prometheus:
     image: prom/prometheus:v3.4.0
@@ -292,9 +307,15 @@ services:
       - "127.0.0.1:9099:9090"
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./infra/prometheus/slo-rules.yml:/etc/prometheus/slo-rules.yml:ro
       - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=30d'
     depends_on:
       - blackbox-exporter
+      - alertmanager
 
   # ---------------------------------------------------------------------------
   # Loki — log aggregation
@@ -310,6 +331,26 @@ services:
       - ./infra/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
     command: -config.file=/etc/loki/local-config.yaml
+
+  # ---------------------------------------------------------------------------
+  # Grafana Alloy — log collection (Promtail successor, ships logs to Loki)
+  # ---------------------------------------------------------------------------
+  alloy:
+    image: grafana/alloy:v1.9.0
+    container_name: alloy
+    restart: always
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - '--server.http.listen-addr=0.0.0.0:12345'
+      - '--storage.path=/var/lib/alloy/data'
+    ports:
+      - "127.0.0.1:12345:12345"
+    depends_on:
+      - loki
 
   # ---------------------------------------------------------------------------
   # Grafana — dashboards & visualization

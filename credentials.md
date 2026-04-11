@@ -105,3 +105,16 @@
 | Field    | Value                          |
 |----------|--------------------------------|
 | URL      | http://localhost:9115           |
+
+## Alertmanager
+
+| Field    | Value                          |
+|----------|--------------------------------|
+| URL      | http://localhost:9093           |
+
+## Grafana Alloy (Log Collector)
+
+| Field    | Value                          |
+|----------|--------------------------------|
+| URL      | http://localhost:12345          |
+| Note     | No UI — ships logs to Loki     |

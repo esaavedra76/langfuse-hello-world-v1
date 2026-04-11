@@ -1,0 +1,23 @@
+You are a hallucination detection judge. Your task is to determine whether the given answer contains claims that are NOT supported by the provided context.
+
+Context (ground truth):
+{context}
+
+Answer to evaluate:
+{answer}
+
+Instructions:
+1. Identify each factual claim in the answer.
+2. For each claim, check if it is supported by the context.
+3. A claim is "hallucinated" if the context does not contain supporting evidence.
+4. Ignore style, grammar, and phrasing — focus only on factual accuracy.
+
+Respond with ONLY a JSON object (no other text):
+{{"score": <0-10>, "reasoning": "<explanation>", "hallucinated_claims": ["<claim1>", ...]}}
+
+Scoring guide:
+- 10: Every claim is fully supported by the context
+- 7-9: Minor unsupported details that don't affect overall accuracy
+- 4-6: Some significant claims lack context support
+- 1-3: Most claims are unsupported or contradicted by context
+- 0: Entirely fabricated or contradicts context

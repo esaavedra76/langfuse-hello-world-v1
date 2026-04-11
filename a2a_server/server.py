@@ -12,16 +12,56 @@ API:          http://localhost:8003
 Docs:         http://localhost:8003/docs
 """
 
+import json as json_module
 import os
 import time
+import traceback as tb_module
 import uuid
 import logging
 
 import requests as http_requests
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
+from starlette.responses import Response
 import uvicorn
 from langfuse import get_client, observe, propagate_attributes
+
+# ── Prometheus Metrics ────────────────────────────────────────────────
+from prometheus_client import (
+    Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST,
+)
+
+REQUEST_COUNT = Counter(
+    "a2a_requests_total",
+    "Total HTTP requests",
+    ["method", "endpoint", "status"],
+)
+REQUEST_LATENCY = Histogram(
+    "a2a_request_duration_seconds",
+    "HTTP request latency",
+    ["method", "endpoint"],
+    buckets=[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0],
+)
+ACTIVE_AGENTS = Gauge(
+    "a2a_active_agents",
+    "Number of registered agents",
+)
+LLM_CALL_DURATION = Histogram(
+    "a2a_llm_call_duration_seconds",
+    "LLM inference latency",
+    ["model"],
+    buckets=[0.5, 1, 2, 5, 10, 30, 60, 120, 300],
+)
+LLM_CALL_COUNT = Counter(
+    "a2a_llm_calls_total",
+    "Total LLM calls",
+    ["model", "status"],
+)
+ERROR_COUNT = Counter(
+    "a2a_errors_total",
+    "Total errors",
+    ["error_type"],
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -50,6 +90,84 @@ app = FastAPI(
         "knowledge base and calling Ollama for LLM inference."
     ),
 )
+
+
+# ── OpenTelemetry Auto-Instrumentation ────────────────────────────────
+# Adds automatic HTTP span instrumentation for every FastAPI request.
+# Spans are exported to Langfuse via its OTEL endpoint.
+
+try:
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanExporter
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+    _otel_endpoint = os.getenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "http://langfuse-web:3000/api/public/otel",
+    )
+    _lf_public = os.getenv("LANGFUSE_PUBLIC_KEY", "pk-lf-hello-world")
+    _lf_secret = os.getenv("LANGFUSE_SECRET_KEY", "sk-lf-hello-world")
+
+    # Only set up OTEL if no TracerProvider is already registered
+    if not isinstance(trace.get_tracer_provider(), TracerProvider):
+        _exporter = OTLPSpanExporter(
+            endpoint=f"{_otel_endpoint}/v1/traces",
+            headers={
+                "Authorization": f"Basic {_lf_public}:{_lf_secret}",
+            },
+        )
+        _provider = TracerProvider()
+        _provider.add_span_processor(BatchSpanExporter(_exporter))
+        trace.set_tracer_provider(_provider)
+
+    FastAPIInstrumentor.instrument_app(app)
+    log.info("OTEL FastAPI auto-instrumentation enabled")
+except ImportError:
+    log.warning("OpenTelemetry packages not installed — skipping auto-instrumentation")
+except Exception as e:
+    log.warning("OTEL setup failed (non-fatal): %s", e)
+
+
+# ── HTTP Middleware: Metrics + Error Tracking ─────────────────────────
+
+@app.middleware("http")
+async def metrics_and_error_middleware(request: Request, call_next):
+    """Record request metrics and structured error events."""
+    # Skip metrics endpoint to avoid self-referential counting
+    if request.url.path == "/metrics":
+        return await call_next(request)
+
+    t0 = time.perf_counter()
+    try:
+        response = await call_next(request)
+        elapsed = time.perf_counter() - t0
+        endpoint = request.url.path
+        REQUEST_COUNT.labels(
+            method=request.method, endpoint=endpoint, status=response.status_code,
+        ).inc()
+        REQUEST_LATENCY.labels(method=request.method, endpoint=endpoint).observe(elapsed)
+        return response
+    except Exception as exc:
+        elapsed = time.perf_counter() - t0
+        error_type = type(exc).__name__
+        ERROR_COUNT.labels(error_type=error_type).inc()
+        REQUEST_COUNT.labels(
+            method=request.method, endpoint=request.url.path, status=500,
+        ).inc()
+        REQUEST_LATENCY.labels(method=request.method, endpoint=request.url.path).observe(elapsed)
+        # Structured error log for Loki error tracking dashboard
+        error_event = {
+            "error_type": error_type,
+            "message": str(exc),
+            "stack_trace": tb_module.format_exc(),
+            "path": str(request.url.path),
+            "method": request.method,
+        }
+        log.error("STRUCTURED_ERROR | %s", json_module.dumps(error_event))
+        raise
+
 
 # ── Knowledge Base (combined from labs 12 + 13) ──────────────────────
 
@@ -113,33 +231,43 @@ def call_ollama(
         metadata={"provider": "ollama", "think": OLLAMA_THINK},
     )
     t0 = time.perf_counter()
-    resp = http_requests.post(
-        f"{OLLAMA_BASE_URL}/api/chat",
-        json={
-            "model": OLLAMA_MODEL,
-            "messages": messages,
-            "think": OLLAMA_THINK,
-            "stream": False,
-            "options": {
-                "num_predict": max_tokens,
-                "temperature": temperature,
+    status = "success"
+    try:
+        resp = http_requests.post(
+            f"{OLLAMA_BASE_URL}/api/chat",
+            json={
+                "model": OLLAMA_MODEL,
+                "messages": messages,
+                "think": OLLAMA_THINK,
+                "stream": False,
+                "options": {
+                    "num_predict": max_tokens,
+                    "temperature": temperature,
+                },
             },
-        },
-        timeout=300,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    content = data.get("message", {}).get("content", "")
-    elapsed_ms = (time.perf_counter() - t0) * 1000
-    log.info("ollama | model=%s | %.0fms | %d chars", OLLAMA_MODEL, elapsed_ms, len(content))
-    # Extract token usage if available
-    usage = {}
-    if "prompt_eval_count" in data:
-        usage["input"] = data["prompt_eval_count"]
-    if "eval_count" in data:
-        usage["output"] = data["eval_count"]
-    langfuse.update_current_generation(output=content, usage_details=usage or None)
-    return content
+            timeout=300,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        content = data.get("message", {}).get("content", "")
+        elapsed = time.perf_counter() - t0
+        log.info("ollama | model=%s | %.0fms | %d chars", OLLAMA_MODEL, elapsed * 1000, len(content))
+        # Extract token usage if available
+        usage = {}
+        if "prompt_eval_count" in data:
+            usage["input"] = data["prompt_eval_count"]
+        if "eval_count" in data:
+            usage["output"] = data["eval_count"]
+        langfuse.update_current_generation(output=content, usage_details=usage or None)
+        # Prometheus metrics
+        LLM_CALL_DURATION.labels(model=OLLAMA_MODEL).observe(elapsed)
+        LLM_CALL_COUNT.labels(model=OLLAMA_MODEL, status="success").inc()
+        return content
+    except Exception:
+        status = "error"
+        LLM_CALL_COUNT.labels(model=OLLAMA_MODEL, status="error").inc()
+        LLM_CALL_DURATION.labels(model=OLLAMA_MODEL).observe(time.perf_counter() - t0)
+        raise
 
 
 # ── Request / Response Models ─────────────────────────────────────────
@@ -194,6 +322,7 @@ def register_agent(body: AgentRegistration):
         "capabilities": body.capabilities,
         "system_prompt": body.system_prompt,
     }
+    ACTIVE_AGENTS.inc()
     log.info("register | %s (%s) | capabilities=%s | prompt=%d chars", body.name, agent_id, body.capabilities, len(body.system_prompt))
     return AgentCard(
         agent_id=agent_id,
@@ -245,7 +374,20 @@ def _execute_task(agent: dict, task_id: str, input_text: str, sender: str) -> Ta
         return response
     except Exception as e:
         elapsed = time.perf_counter() - t0
+        error_type = type(e).__name__
+        ERROR_COUNT.labels(error_type=error_type).inc()
         log.error("task %s | failed | %.2fs | %s", task_id, elapsed, e)
+        # Structured error for Loki
+        error_event = {
+            "error_type": error_type,
+            "message": str(e),
+            "stack_trace": tb_module.format_exc(),
+            "path": "/tasks/send",
+            "method": "POST",
+            "task_id": task_id,
+            "agent": agent["name"],
+        }
+        log.error("STRUCTURED_ERROR | %s", json_module.dumps(error_event))
         langfuse.update_current_span(
             output={"state": "failed", "error": str(e)},
             metadata={"elapsed_s": round(elapsed, 2)},
@@ -317,8 +459,17 @@ def clear_agents():
     names = [a["name"] for a in _agents.values()]
     count = len(_agents)
     _agents.clear()
+    ACTIVE_AGENTS.set(0)
     log.info("clear | removed %d agents: %s", count, names)
     return {"cleared": True, "removed": count}
+
+
+# ── Prometheus Metrics Endpoint ───────────────────────────────────────
+
+@app.get("/metrics")
+def metrics():
+    """Prometheus metrics endpoint."""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 # ── Health ────────────────────────────────────────────────────────────

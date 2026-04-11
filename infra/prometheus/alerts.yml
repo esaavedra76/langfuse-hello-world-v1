@@ -1,0 +1,95 @@
+# =============================================================================
+# Prometheus Alert Rules
+# =============================================================================
+
+groups:
+  # ── Service Health ──────────────────────────────────────────────────
+  - name: service-health
+    rules:
+      - alert: ServiceDown
+        expr: probe_success{job="mcp-a2a-health"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.display_name }} is DOWN"
+          description: "{{ $labels.display_name }} (port {{ $labels.port }}) has been unreachable for more than 2 minutes."
+
+      - alert: ServiceHighLatency
+        expr: probe_duration_seconds{job="mcp-a2a-health"} > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.display_name }} high latency ({{ $value | humanizeDuration }})"
+          description: "{{ $labels.display_name }} response time has exceeded 3s for more than 5 minutes."
+
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target {{ $labels.job }} is down"
+          description: "Scrape target {{ $labels.instance }} in job {{ $labels.job }} has been unreachable for 2 minutes."
+
+  # ── Application Metrics (A2A Server) ────────────────────────────────
+  - name: application-metrics
+    rules:
+      - alert: HighErrorRate
+        expr: >
+          (
+            sum(rate(a2a_errors_total[5m])) /
+            clamp_min(sum(rate(a2a_requests_total[5m])), 1)
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A2A server error rate above 10%"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: HighP95Latency
+        expr: >
+          histogram_quantile(0.95,
+            sum(rate(a2a_request_duration_seconds_bucket[5m])) by (le)
+          ) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A2A server P95 latency above 5s"
+          description: "95th percentile request latency is {{ $value | humanizeDuration }}."
+
+      - alert: LLMCallSlow
+        expr: >
+          histogram_quantile(0.95,
+            sum(rate(a2a_llm_call_duration_seconds_bucket[5m])) by (le)
+          ) > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM call P95 latency above 60s"
+          description: "95th percentile LLM inference time is {{ $value | humanizeDuration }}."
+
+  # ── SLO Alerts (based on error budget) ──────────────────────────────
+  - name: slo-alerts
+    rules:
+      - alert: ErrorBudgetNearlyExhausted
+        expr: slo:error_budget:remaining < 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error budget for {{ $labels.service }} below 20%"
+          description: "Only {{ $value | humanizePercentage }} of error budget remains for service {{ $labels.service }}."
+
+      - alert: ErrorBudgetExhausted
+        expr: slo:error_budget:remaining < 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Error budget for {{ $labels.service }} exhausted"
+          description: "Service {{ $labels.service }} has breached its 99.5% availability SLO."

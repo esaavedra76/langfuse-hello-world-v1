@@ -1,0 +1,47 @@
+# =============================================================================
+# SLO Recording Rules
+# =============================================================================
+# Pre-compute availability and latency metrics for SLO dashboards.
+# Target: 99.5% availability, P95 latency < 3s
+# =============================================================================
+
+groups:
+  - name: slo-recording-rules
+    interval: 30s
+    rules:
+      # ── Availability (per service) ──────────────────────────────────
+      - record: slo:availability:ratio_5m
+        expr: avg_over_time(probe_success{job="mcp-a2a-health"}[5m])
+        labels:
+          slo: availability
+
+      - record: slo:availability:ratio_1h
+        expr: avg_over_time(probe_success{job="mcp-a2a-health"}[1h])
+        labels:
+          slo: availability
+
+      - record: slo:availability:ratio_24h
+        expr: avg_over_time(probe_success{job="mcp-a2a-health"}[24h])
+        labels:
+          slo: availability
+
+      # ── Latency P95 (per service) ──────────────────────────────────
+      - record: slo:latency_p95:seconds_5m
+        expr: >
+          histogram_quantile(0.95,
+            sum(rate(probe_duration_seconds_bucket{job="mcp-a2a-health"}[5m])) by (le, service, display_name)
+          )
+        labels:
+          slo: latency
+
+      # ── Error Budget (99.5% target) ────────────────────────────────
+      # Remaining = 1 - (downtime_fraction / allowed_downtime_fraction)
+      # At 99.5% SLO, allowed downtime = 0.005
+      - record: slo:error_budget:remaining
+        expr: >
+          1 - (
+            (1 - avg_over_time(probe_success{job="mcp-a2a-health"}[24h]))
+            / 0.005
+          )
+        labels:
+          slo: error_budget

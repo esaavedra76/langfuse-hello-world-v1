@@ -2,13 +2,24 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# ── Alert Rules ──────────────────────────────────────────────────────
+rule_files:
+  - /etc/prometheus/alerts.yml
+  - /etc/prometheus/slo-rules.yml
+
+# ── Alertmanager ─────────────────────────────────────────────────────
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
-  # ── Prometheus self-monitoring ────────────────────────────────
+  # ── Prometheus self-monitoring ────────────────────────────────────
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
 
-  # ── MCP & A2A Health Probes ───────────────────────────────────
+  # ── MCP & A2A Health Probes ───────────────────────────────────────
   - job_name: mcp-a2a-health
     metrics_path: /probe
     params:
@@ -38,7 +49,7 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
-  # ── Auto-Discovery Health Probes ───────────────────────────────
+  # ── Auto-Discovery Health Probes ───────────────────────────────────
   - job_name: autodiscovery-health
     metrics_path: /probe
     params:
@@ -63,7 +74,14 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
-  # ── Blackbox Exporter self-metrics ────────────────────────────
+  # ── A2A Application Metrics ────────────────────────────────────────
+  - job_name: a2a-app-metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["a2a-server:8003"]
+    metrics_path: /metrics
+
+  # ── Blackbox Exporter self-metrics ────────────────────────────────
   - job_name: blackbox-exporter
     static_configs:
       - targets: ["blackbox-exporter:9115"]
