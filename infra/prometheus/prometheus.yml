@@ -38,6 +38,31 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
+  # ── Auto-Discovery Health Probes ───────────────────────────────
+  - job_name: autodiscovery-health
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["http://host.docker.internal:8103/health"]
+        labels:
+          service: autodiscovery-app
+          display_name: "Auto-Discovery Engine"
+          port: "8103"
+      - targets: ["http://host.docker.internal:8004/health"]
+        labels:
+          service: autodiscovery-decisions
+          display_name: "Decisions API"
+          port: "8004"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
   # ── Blackbox Exporter self-metrics ────────────────────────────
   - job_name: blackbox-exporter
     static_configs:
