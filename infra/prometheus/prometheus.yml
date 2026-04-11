@@ -66,6 +66,16 @@ scrape_configs:
           service: autodiscovery-decisions
           display_name: "Decisions API"
           port: "8004"
+      - targets: ["http://host.docker.internal:8105/mcp"]
+        labels:
+          service: autodiscovery-mcp
+          display_name: "MCP Server"
+          port: "8105"
+      - targets: ["http://host.docker.internal:8106/health"]
+        labels:
+          service: autodiscovery-a2a
+          display_name: "A2A Agent"
+          port: "8106"
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
