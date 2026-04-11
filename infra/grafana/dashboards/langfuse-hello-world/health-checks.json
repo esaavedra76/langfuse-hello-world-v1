@@ -572,7 +572,7 @@
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
-  "title": "MCP & A2A Health Checks",
+  "title": "MCP, A2A & Ollama Health Checks",
   "uid": "mcp-a2a-health",
   "version": 1,
   "weekStart": ""
