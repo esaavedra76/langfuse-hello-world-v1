@@ -2,7 +2,7 @@
 
 A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
 
-> **Stack:** Langfuse server v3.163.0 (self-hosted) + Python SDK v4 + Ollama
+> **Stack:** Langfuse server v3.167.4 (self-hosted) + Python SDK v4 + Ollama
 
 ---
 
@@ -29,7 +29,7 @@ Langfuse is an open-source platform that provides all of this. This project teac
 This project is structured as a progressive tutorial. Each script builds on concepts from the previous one:
 
 <p align="center">
-  <img src="docs/images/readme-demo-flow.svg" alt="Learning path — 8 progressive demos" />
+  <img src="docs/images/readme-demo-flow.svg" alt="Learning path — 12 progressive demos" />
 </p>
 
 | # | Script | What It Teaches | Why It Matters |
@@ -42,6 +42,10 @@ This project is structured as a progressive tutorial. Each script builds on conc
 | 5 | `05_scores_and_feedback.py` | Numeric/categorical/boolean scores, user feedback | Scores are how you quantify quality — from thumbs-up/down to detailed rubrics |
 | 6 | `06_llm_as_judge_evals.py` | LLM-as-a-Judge on relevance, conciseness, factuality | Human evaluation doesn't scale. Using an LLM to judge other LLM outputs lets you evaluate thousands of traces automatically |
 | 7 | `07_cost_tracking.py` | Token usage, model pricing, cost-per-user/feature | LLM calls cost money. Knowing where your budget goes lets you optimize (shorter prompts, smaller models, caching) |
+| 8 | `08_online_evals.py` | Async LLM-as-a-Judge on production traces | Evaluating quality in production — sample traces, run judge evaluations, post scores back to Langfuse |
+| 9 | `09_guardrail_evals.py` | PII, toxicity, hallucination, prompt injection detection | Safety guardrails catch dangerous outputs before they reach users |
+| 10 | `10_synthetic_probes.py` | End-to-end user journey validation | Synthetic probes verify your full stack (A2A lifecycle, MCP reachability) is healthy |
+| 11 | `11_provider_monitor.py` | Multi-provider LLM health comparison | Compare availability and latency across all configured LLM providers |
 
 ---
 
@@ -51,7 +55,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
   <img src="docs/images/readme-architecture.svg" alt="Langfuse Hello World architecture" />
 </p>
 
-**Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked.
+**Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked. The stack also includes a full **monitoring infrastructure** — Prometheus, Grafana, Loki, Alloy, Blackbox Exporter, and Alertmanager — for health probes, metrics, log aggregation, dashboards, and alerting. A **landing page** at port 8080 provides a dashboard with quick links to all services.
 
 ---
 
@@ -70,7 +74,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 ```bash
 cd langfuse-hello-world
 
-# Start all services (Langfuse + Ollama + MongoDB + MCP Server + infra)
+# Start all services (Langfuse + Ollama + MongoDB + MCP/A2A servers + monitoring stack)
 docker compose up -d
 
 # Watch logs until langfuse-web says "Ready" (~2-3 minutes)
@@ -126,6 +130,12 @@ python scripts/04_datasets_and_experiments.py
 python scripts/05_scores_and_feedback.py
 python scripts/06_llm_as_judge_evals.py
 python scripts/07_cost_tracking.py
+
+# Advanced scripts (require traces from demos 01-07):
+python scripts/08_online_evals.py       # Async LLM-as-a-Judge on production traces
+python scripts/09_guardrail_evals.py    # Safety guardrail evaluations
+python scripts/10_synthetic_probes.py   # End-to-end stack health probes
+python scripts/11_provider_monitor.py   # Multi-provider LLM health check
 ```
 
 ### 5b. (Optional) Upload Prompts to Langfuse
@@ -140,10 +150,15 @@ Then set `PROMPT_SOURCE=langfuse` in `.env`. See [Prompt Management: Choosing a 
 
 ### 6. Explore the UI
 
-Open **http://localhost:3000** in your browser.
+Open the services in your browser:
 
-- **Email**: `admin@example.com`
-- **Password**: `admin123`
+| Service | URL | Credentials |
+|---------|-----|-------------|
+| **Langfuse** | [http://localhost:3000](http://localhost:3000) | `user@example.com` / `changeme` (see `.env`) |
+| **Stack Dashboard** | [http://localhost:8080](http://localhost:8080) | No auth |
+| **Grafana** | [http://localhost:3002](http://localhost:3002) | `admin` / `langfuse` |
+| **Prometheus** | [http://localhost:9099](http://localhost:9099) | No auth |
+| **A2A Server** | [http://localhost:8003/docs](http://localhost:8003/docs) | No auth |
 
 ---
 
@@ -690,7 +705,7 @@ Once the basics work, try adding:
 
 | Directory | Purpose |
 |-----------|---------|
-| `scripts/` | 8 progressive demo scripts (00-07), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
+| `scripts/` | 12 progressive demo scripts (00-11), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
 | `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR) |
 | `mcp_server/` | Dockerized MCP server (FastMCP + MongoDB) exposing IoT sensor tools over HTTP at port 8001 |
 | `mcp_tools_server/` | Dockerized MCP server (FastMCP) exposing research tools (calculator, lookup, analyzer) at port 8002 |
@@ -698,7 +713,10 @@ Once the basics work, try adding:
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
 | `synthetic_data/config.json` | Configurable settings for image generation (document types, degradation effects) |
-| `docs/` | Labs guide, framework guides, architecture reports, 125+ SVG diagrams |
+| `infra/` | Monitoring stack configs: Prometheus, Grafana dashboards, Loki, Alloy, Blackbox Exporter, Alertmanager |
+| `landing/` | Nginx-served stack dashboard landing page (port 8080) |
+| `a2a_server/` | Dockerized A2A (Agent-to-Agent) protocol server with Prometheus metrics |
+| `docs/` | Labs guide, framework guides, architecture reports, observability stack guide, 125+ SVG diagrams |
 
 ---
 
@@ -826,6 +844,7 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 - [Agentic Framework Comparison](docs/agentic-framework-comparison.md) — Side-by-side comparison of agentic frameworks
 - [Langfuse Agentic Observability Research](docs/langfuse-agentic-observability-research.md) — Research on observability strategies for agentic systems
 - [Implementation Notes](docs/implementation-notes.md) — Non-obvious compatibility constraints, workarounds, and "why doesn't this work?" answers
+- [Observability Stack Guide](docs/observability-stack-guide.md) — Prometheus, Grafana, Loki, Alertmanager setup, dashboards, SLOs, and troubleshooting
 
 ## Framework Guides
 

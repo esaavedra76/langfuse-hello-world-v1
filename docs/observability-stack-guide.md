@@ -150,6 +150,8 @@ Scrape targets:
 | `prometheus` | `localhost:9090` | Prometheus self-monitoring |
 | `mcp-a2a-health` | Blackbox Exporter probing MCP/A2A endpoints | `probe_success`, `probe_duration_seconds` |
 | `autodiscovery-health` | Blackbox Exporter probing Auto-Discovery endpoints | Same probe metrics for external apps |
+| `target-platform-health` | Blackbox Exporter probing Target Platform endpoints | Same probe metrics for backend, canvas agent, frontend |
+| `ollama-health` | Blackbox Exporter probing Ollama LLM server | `probe_success`, `probe_duration_seconds` for Ollama |
 | `a2a-app-metrics` | `a2a-server:8003/metrics` | Application counters, histograms, gauges |
 | `blackbox-exporter` | `blackbox-exporter:9115` | Exporter self-metrics |
 
@@ -158,6 +160,23 @@ The `mcp-a2a-health` job probes these endpoints through the Blackbox Exporter:
 - `http://mcp-server:8001/docs` (MCP IoT Sensors)
 - `http://mcp-tools-server:8002/docs` (MCP Research Tools)
 - `http://a2a-server:8003/health` (A2A Agent Server)
+
+The `autodiscovery-health` job probes external Auto-Discovery services:
+
+- `http://host.docker.internal:8103/health` (Auto-Discovery Engine)
+- `http://host.docker.internal:8004/health` (Decisions API)
+- `http://host.docker.internal:8105/health` (MCP Server)
+- `http://host.docker.internal:8106/health` (A2A Agent)
+
+The `target-platform-health` job probes Target Platform services:
+
+- `http://host.docker.internal:8200/health` (Target Platform Backend)
+- `http://host.docker.internal:8300/health` (Canvas Agent)
+- `http://host.docker.internal:3200` (Target Platform Frontend)
+
+The `ollama-health` job probes the local Ollama LLM server:
+
+- `http://ollama:11434/` (Ollama LLM Server)
 
 Relabel rules route the probe through the Blackbox Exporter:
 
@@ -188,8 +207,8 @@ Three alert groups are defined:
 
 | Alert | Expression | For | Severity |
 |-------|-----------|-----|----------|
-| `ServiceDown` | `probe_success{job="mcp-a2a-health"} == 0` | 2m | critical |
-| `ServiceHighLatency` | `probe_duration_seconds{job="mcp-a2a-health"} > 3` | 5m | warning |
+| `ServiceDown` | `probe_success{job=~"mcp-a2a-health\|ollama-health"} == 0` | 2m | critical |
+| `ServiceHighLatency` | `probe_duration_seconds{job=~"mcp-a2a-health\|ollama-health"} > 3` | 5m | warning |
 | `PrometheusTargetDown` | `up == 0` | 2m | critical |
 
 **Group: `application-metrics`**
@@ -359,7 +378,7 @@ sum(rate({compose_project="langfuse-hello-world-v1"}[5m])) by (container)
 
 ### Grafana Dashboards
 
-Grafana is provisioned with two datasources and two dashboard folders. Five dashboards
+Grafana is provisioned with two datasources and three dashboard folders. Seven dashboards
 are available in total.
 
 **Provisioned datasources** (`infra/grafana/provisioning/datasources/datasources.yml`):
@@ -375,6 +394,7 @@ are available in total.
 |--------|-------------------|
 | Langfuse Hello World | `/var/lib/grafana/dashboards/langfuse-hello-world` |
 | Auto-Discovery | `/var/lib/grafana/dashboards/auto-discovery` |
+| Target Platform | `/var/lib/grafana/dashboards/target-platform` |
 
 #### 1. MCP and A2A Health Checks
 
@@ -387,13 +407,20 @@ Shows the status of HTTP probes from the Blackbox Exporter. Key panels:
 - Probe duration / response latency per service
 - Targets: MCP IoT, MCP Tools, A2A Server
 
-#### 2. Auto-Discovery Logs
+#### 2. Auto-Discovery Health
+
+**File:** `infra/grafana/dashboards/auto-discovery/autodiscovery-health.json`
+
+Prometheus-based dashboard showing health probe status for Auto-Discovery services
+(Engine, Decisions API, MCP Server, A2A Agent).
+
+#### 3. Auto-Discovery Logs
 
 **File:** `infra/grafana/dashboards/auto-discovery/autodiscovery-logs.json`
 
 Loki-based dashboard showing log output from the Auto-Discovery related containers.
 
-#### 3. A2A Application Metrics
+#### 4. A2A Application Metrics
 
 **File:** `infra/grafana/dashboards/langfuse-hello-world/app-metrics.json`
 
@@ -406,7 +433,7 @@ Prometheus-based dashboard for the A2A server application metrics:
 - **Active agents** -- current value of `a2a_active_agents` gauge
 - **LLM call count** -- `rate(a2a_llm_calls_total[5m])` by model and status
 
-#### 4. Error Tracking
+#### 5. Error Tracking
 
 **File:** `infra/grafana/dashboards/langfuse-hello-world/error-tracking.json`
 
@@ -417,7 +444,7 @@ Loki-based dashboard focused on structured errors:
 - Top error types and frequency
 - Per-container error breakdown
 
-#### 5. SLO Dashboard
+#### 6. SLO Dashboard
 
 **File:** `infra/grafana/dashboards/langfuse-hello-world/slo-dashboard.json`
 
@@ -427,6 +454,16 @@ Combined Prometheus dashboard for Service Level Objectives:
 - **Latency P95** -- current P95 from `slo:latency_p95:seconds_5m`
 - **Error budget remaining** -- percentage from `slo:error_budget:remaining`
 - **SLO target reference line** -- 99.5% availability threshold
+
+#### 7. Target Platform Health
+
+**File:** `infra/grafana/dashboards/target-platform/target-platform-health.json`
+
+Prometheus-based dashboard for Target Platform services probed via the Blackbox Exporter:
+
+- Service up/down status for Backend, Canvas Agent, and Frontend
+- Probe success over time
+- Response latency per service
 
 ---
 
