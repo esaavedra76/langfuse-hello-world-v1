@@ -18,3 +18,12 @@ providers:
     editable: true
     options:
       path: /var/lib/grafana/dashboards/auto-discovery
+
+  - name: Target Platform
+    orgId: 1
+    folder: Target Platform
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards/target-platform

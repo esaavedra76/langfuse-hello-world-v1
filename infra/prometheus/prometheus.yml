@@ -74,6 +74,36 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
+  # ── Target Platform Health Probes ────────────────────────────────────
+  - job_name: target-platform-health
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["http://host.docker.internal:8200/health"]
+        labels:
+          service: target-backend
+          display_name: "Target Platform Backend"
+          port: "8200"
+      - targets: ["http://host.docker.internal:8300/health"]
+        labels:
+          service: target-canvas-agent
+          display_name: "Canvas Agent"
+          port: "8300"
+      - targets: ["http://host.docker.internal:3200"]
+        labels:
+          service: target-frontend
+          display_name: "Target Platform Frontend"
+          port: "3200"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
   # ── A2A Application Metrics ────────────────────────────────────────
   - job_name: a2a-app-metrics
     scrape_interval: 15s
