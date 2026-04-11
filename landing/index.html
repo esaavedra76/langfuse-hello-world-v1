@@ -102,12 +102,14 @@
       padding-left: 0.25rem;
     }
 
-    /* Card Grid */
+    /* Card Grid — fixed 3 columns on wide screens */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(3, 1fr);
       gap: 1rem;
     }
+    @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 700px)  { .grid { grid-template-columns: 1fr; } }
 
     /* Service Card */
     .card {
@@ -119,7 +121,8 @@
       cursor: pointer;
       text-decoration: none;
       color: inherit;
-      display: block;
+      display: flex;
+      flex-direction: column;
       position: relative;
       overflow: hidden;
     }
@@ -174,20 +177,33 @@
       font-family: 'Cascadia Code', 'Fira Code', monospace;
       opacity: 0.8;
     }
+    .card .desc { flex: 1; }
     .card .card-footer {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
       margin-top: 0.75rem;
       padding-top: 0.75rem;
       border-top: 1px solid var(--border);
     }
+    .card .card-footer .url { margin-right: auto; }
     .card .tag {
       font-size: 0.65rem;
       padding: 0.15rem 0.4rem;
       border-radius: 4px;
       background: rgba(255,255,255,0.06);
       color: var(--gray);
+      white-space: nowrap;
+    }
+    .card .tag-link {
+      color: var(--accent-light);
+      text-decoration: none;
+      background: rgba(108, 92, 231, 0.12);
+      cursor: pointer;
+    }
+    .card .tag-link:hover {
+      background: rgba(108, 92, 231, 0.25);
     }
     .card .latency {
       font-size: 0.7rem;
@@ -286,28 +302,44 @@
       <div class="section-title">Evaluation Scripts (run locally)</div>
       <div class="grid">
         <div class="card" style="cursor:default;">
-          <div class="card-icon" style="background:rgba(96,165,250,0.2);color:var(--blue);">08</div>
-          <h3 style="margin-top:0.5rem;">Online Evals</h3>
+          <div class="card-top">
+            <div class="card-icon" style="background:rgba(96,165,250,0.2);color:var(--blue);">08</div>
+          </div>
+          <h3>Online Evals</h3>
           <div class="desc">Async LLM-as-judge on production traces (relevance, conciseness, factuality)</div>
-          <div class="url">python scripts/08_online_evals.py</div>
+          <div class="card-footer">
+            <span class="url">python scripts/08_online_evals.py</span>
+          </div>
         </div>
         <div class="card" style="cursor:default;">
-          <div class="card-icon" style="background:rgba(252,132,132,0.2);color:var(--red);">09</div>
-          <h3 style="margin-top:0.5rem;">Guardrail Evals</h3>
+          <div class="card-top">
+            <div class="card-icon" style="background:rgba(252,132,132,0.2);color:var(--red);">09</div>
+          </div>
+          <h3>Guardrail Evals</h3>
           <div class="desc">PII detection, toxicity, hallucination, prompt injection checks</div>
-          <div class="url">python scripts/09_guardrail_evals.py</div>
+          <div class="card-footer">
+            <span class="url">python scripts/09_guardrail_evals.py</span>
+          </div>
         </div>
         <div class="card" style="cursor:default;">
-          <div class="card-icon" style="background:rgba(110,231,183,0.2);color:var(--teal);">10</div>
-          <h3 style="margin-top:0.5rem;">Synthetic Probes</h3>
+          <div class="card-top">
+            <div class="card-icon" style="background:rgba(110,231,183,0.2);color:var(--teal);">10</div>
+          </div>
+          <h3>Synthetic Probes</h3>
           <div class="desc">End-to-end user journeys through A2A + MCP servers</div>
-          <div class="url">python scripts/10_synthetic_probes.py</div>
+          <div class="card-footer">
+            <span class="url">python scripts/10_synthetic_probes.py</span>
+          </div>
         </div>
         <div class="card" style="cursor:default;">
-          <div class="card-icon" style="background:rgba(167,139,250,0.2);color:var(--purple);">11</div>
-          <h3 style="margin-top:0.5rem;">Provider Monitor</h3>
+          <div class="card-top">
+            <div class="card-icon" style="background:rgba(167,139,250,0.2);color:var(--purple);">11</div>
+          </div>
+          <h3>Provider Monitor</h3>
           <div class="desc">Test all configured LLM providers (Ollama, Azure, GCP, AWS)</div>
-          <div class="url">python scripts/11_provider_monitor.py</div>
+          <div class="card-footer">
+            <span class="url">python scripts/11_provider_monitor.py</span>
+          </div>
         </div>
       </div>
     </div>
@@ -489,23 +521,27 @@ const providers = [
 
 function renderCard(svc) {
   const hasUrl = svc.url != null;
-  const tag = hasUrl ? "a" : "div";
-  const href = hasUrl ? ` href="${svc.url}" target="_blank"` : "";
   const cursor = hasUrl ? "" : ' style="cursor:default;"';
 
   let extraLinks = "";
   if (svc.extra) {
     extraLinks = svc.extra.map(e =>
-      `<a href="${e.url}" target="_blank" class="tag" style="color:var(--accent-light);text-decoration:none;" onclick="event.stopPropagation();">${e.label}</a>`
-    ).join(" ");
+      `<a href="${e.url}" target="_blank" class="tag tag-link" onclick="event.stopPropagation();">${e.label}</a>`
+    ).join("");
   }
 
   const portOrUrl = svc.url ? svc.url.replace("http://", "") : (svc.port ? `localhost:${svc.port}` : "internal");
+  const urlHtml = hasUrl
+    ? `<a href="${svc.url}" target="_blank" class="url" onclick="event.stopPropagation();">${portOrUrl}</a>`
+    : `<span class="url">${portOrUrl}</span>`;
+
+  const id = svc.name.replace(/[^a-zA-Z0-9]/g, "");
+  const tagsHtml = svc.tags.map(t => `<span class="tag">${t}</span>`).join("");
 
   return `
-    <${tag}${href} class="card" id="card-${svc.name.replace(/[^a-zA-Z0-9]/g, "")}"${cursor}
-      style="--stripe:${svc.color};" onmouseenter="this.style.setProperty('--stripe', '${svc.color}')">
-      <style>#card-${svc.name.replace(/[^a-zA-Z0-9]/g, "")}::before { background: ${svc.color}; }</style>
+    <div class="card" id="card-${id}"${cursor}
+      onclick="${hasUrl ? `window.open('${svc.url}','_blank')` : ''}">
+      <style>#card-${id}::before { background: ${svc.color}; }</style>
       <div class="card-top">
         <div class="card-icon" style="background:${svc.color}22;color:${svc.color};">${svc.icon}</div>
         <div class="card-status checking" data-health="${svc.healthUrl || ""}">
@@ -515,10 +551,11 @@ function renderCard(svc) {
       <h3>${svc.name}</h3>
       <div class="desc">${svc.desc}</div>
       <div class="card-footer">
-        <div class="url">${portOrUrl}</div>
-        <div>${svc.tags.map(t => `<span class="tag">${t}</span>`).join(" ")} ${extraLinks}</div>
+        ${urlHtml}
+        ${tagsHtml}
+        ${extraLinks}
       </div>
-    </${tag}>
+    </div>
   `;
 }
 
