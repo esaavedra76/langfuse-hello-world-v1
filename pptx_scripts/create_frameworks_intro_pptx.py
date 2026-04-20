@@ -118,17 +118,19 @@ def section_divider(title, subtitle, color):
 # SLIDE 1 — Title
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 1, 0.8, 11.3, 1, "Introduction to Three Agentic Frameworks", 44, W, True, PP_ALIGN.CENTER)
-tb(s, 1, 2.1, 11.3, 0.8, "Pydantic AI  |  LangGraph  |  smolagents", 30, ALIGHT, False, PP_ALIGN.CENTER)
+tb(s, 1, 0.8, 11.3, 1, "Introduction to Four Agentic Frameworks", 44, W, True, PP_ALIGN.CENTER)
+tb(s, 1, 2.1, 11.3, 0.8, "Pydantic AI  |  LangGraph  |  smolagents  |  Google ADK", 26, ALIGHT, False, PP_ALIGN.CENTER)
 tb(s, 1, 3.2, 11.3, 0.5, "Deep dive: concepts, decorators, classes, types, architecture patterns, and Langfuse evaluation", 18, G, False, PP_ALIGN.CENTER)
 
-# Three colored badges
-cd(s, 2.5, 4.5, 2.5, 0.6, RGBColor(0x1E, 0x30, 0x50))
-tb(s, 2.5, 4.53, 2.5, 0.5, "Pydantic AI", 18, BL, True, PP_ALIGN.CENTER)
-cd(s, 5.4, 4.5, 2.5, 0.6, RGBColor(0x25, 0x1A, 0x40))
-tb(s, 5.4, 4.53, 2.5, 0.5, "LangGraph", 18, PU, True, PP_ALIGN.CENTER)
-cd(s, 8.3, 4.5, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
-tb(s, 8.3, 4.53, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
+# Four colored badges
+cd(s, 0.9, 4.5, 2.7, 0.6, RGBColor(0x1E, 0x30, 0x50))
+tb(s, 0.9, 4.53, 2.7, 0.5, "Pydantic AI", 18, BL, True, PP_ALIGN.CENTER)
+cd(s, 3.85, 4.5, 2.7, 0.6, RGBColor(0x25, 0x1A, 0x40))
+tb(s, 3.85, 4.53, 2.7, 0.5, "LangGraph", 18, PU, True, PP_ALIGN.CENTER)
+cd(s, 6.8, 4.5, 2.7, 0.6, RGBColor(0x1A, 0x30, 0x25))
+tb(s, 6.8, 4.53, 2.7, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
+cd(s, 9.75, 4.5, 2.7, 0.6, RGBColor(0x30, 0x25, 0x15))
+tb(s, 9.75, 4.53, 2.7, 0.5, "Google ADK", 18, OR, True, PP_ALIGN.CENTER)
 
 tb(s, 1, 5.5, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
 tb(s, 1, 5.85, 11.3, 0.4, "14 labs  |  145 implementations (56 standard + 56 barebone + 32 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
@@ -140,13 +142,14 @@ s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Table of Contents", 36, W, True)
 
 sections = [
-    ("1", "Introduction", "Why three frameworks, design trade-offs", W, 1.1),
-    ("2", "Langfuse as an Evaluation Framework", "Scores, LLM-as-Judge, datasets, prompts, cost tracking", OR, 1.75),
-    ("3", "Pydantic AI — Deep Dive", "Agent, providers, decorators, DI, structured output, OTEL tracing", BL, 2.4),
-    ("4", "LangGraph — Deep Dive", "StateGraph, nodes, edge types, graph patterns, compilation", PU, 3.05),
-    ("5", "smolagents — Deep Dive", "Agent types, @tool decorator, ReAct loop, memory inspection", TL, 3.7),
-    ("6", "Comparison & Architecture Patterns", "Side-by-side, decision guide, patterns × frameworks matrix", YE, 4.35),
-    ("7", "Labs & Wrap-Up", "14 labs overview, key takeaways, references", GR, 5.0),
+    ("1", "Introduction", "Why four frameworks, UV switching workflow, design trade-offs", W, 1.0),
+    ("2", "Langfuse as an Evaluation Framework", "Scores, LLM-as-Judge, datasets, prompts, cost tracking", OR, 1.6),
+    ("3", "Pydantic AI — Deep Dive", "Agent, providers, decorators, DI, structured output, OTEL tracing", BL, 2.2),
+    ("4", "LangGraph — Deep Dive", "StateGraph, nodes, edge types, graph patterns, compilation", PU, 2.8),
+    ("5", "smolagents — Deep Dive", "Agent types, @tool decorator, ReAct loop, memory inspection", TL, 3.4),
+    ("6", "Google ADK — Deep Dive", "LlmAgent + LiteLlm + InMemoryRunner, multi-provider routing, @observe wrappers", OR, 4.0),
+    ("7", "Comparison & Architecture Patterns", "Side-by-side, decision guide, patterns × frameworks matrix", YE, 4.6),
+    ("8", "Labs & Wrap-Up", "14 labs overview, key takeaways, references", GR, 5.2),
 ]
 for num, title, desc, color, y in sections:
     cd(s, 0.8, y, 11.7, 0.55)
@@ -154,56 +157,112 @@ for num, title, desc, color, y in sections:
     tb(s, 1.6, y + 0.03, 3.5, 0.4, title, 16, color, True)
     tb(s, 5.3, y + 0.03, 7.0, 0.4, desc, 13, G)
 
-tb(s, 0.8, 5.8, 11.7, 0.3, "45 slides — from fundamentals to production patterns", 14, ALIGHT, False, PP_ALIGN.CENTER)
+tb(s, 0.8, 5.85, 11.7, 0.3, "50+ slides — from fundamentals to production patterns", 14, ALIGHT, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SLIDE 3 — Why Three Frameworks?
+# SLIDE 3 — Why Four Frameworks?
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "Why Three Frameworks?", 36, W, True)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Why Four Frameworks?", 36, W, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Each framework teaches a different approach to building agentic applications", 18, ALIGHT)
 
 # Pydantic AI card
-cd(s, 0.5, 1.4, 3.9, 3.0, RGBColor(0x1E, 0x30, 0x50))
-tb(s, 0.7, 1.45, 3.5, 0.4, "Pydantic AI", 22, BL, True)
-tb(s, 0.7, 1.9, 3.5, 0.3, "PRIMARY FRAMEWORK", 12, BL, True)
-bl(s, 0.7, 2.25, 3.5, 2.0, [
-    "  Type-safe agent I/O with Pydantic models",
-    "  Transparent loop: inspect every message",
-    "  20+ LLM providers (Ollama, OpenAI, Azure...)",
-    "  OTEL-native: zero-config Langfuse tracing",
-    "  Dependency injection for clean testing",
-], 13, G)
+cd(s, 0.3, 1.4, 3.0, 3.2, RGBColor(0x1E, 0x30, 0x50))
+tb(s, 0.45, 1.45, 2.85, 0.4, "Pydantic AI", 18, BL, True)
+tb(s, 0.45, 1.9, 2.85, 0.3, "PRIMARY", 11, BL, True)
+bl(s, 0.45, 2.2, 2.85, 2.3, [
+    "  Type-safe I/O",
+    "  Transparent loop",
+    "  20+ providers",
+    "  OTEL-native",
+    "  DI for tests",
+], 11, G)
 
 # LangGraph card
-cd(s, 4.6, 1.4, 3.9, 3.0, RGBColor(0x25, 0x1A, 0x40))
-tb(s, 4.8, 1.45, 3.5, 0.4, "LangGraph", 22, PU, True)
-tb(s, 4.8, 1.9, 3.5, 0.3, "SECONDARY FRAMEWORK", 12, PU, True)
-bl(s, 4.8, 2.25, 3.5, 2.0, [
-    "  Graph-based: nodes + edges = workflow",
-    "  Cyclic graphs for loops and iteration",
-    "  Conditional routing via edge functions",
-    "  TypedDict state flows through the graph",
-    "  Native checkpointing for long-running tasks",
-], 13, G)
+cd(s, 3.4, 1.4, 3.0, 3.2, RGBColor(0x25, 0x1A, 0x40))
+tb(s, 3.55, 1.45, 2.85, 0.4, "LangGraph", 18, PU, True)
+tb(s, 3.55, 1.9, 2.85, 0.3, "STATEFUL", 11, PU, True)
+bl(s, 3.55, 2.2, 2.85, 2.3, [
+    "  Nodes + edges",
+    "  Cyclic graphs",
+    "  Conditional routing",
+    "  TypedDict state",
+    "  Checkpointing",
+], 11, G)
 
 # smolagents card
-cd(s, 8.7, 1.4, 3.9, 3.0, RGBColor(0x1A, 0x30, 0x25))
-tb(s, 8.9, 1.45, 3.5, 0.4, "smolagents", 22, TL, True)
-tb(s, 8.9, 1.9, 3.5, 0.3, "SUPPLEMENTARY FRAMEWORK", 12, TL, True)
-bl(s, 8.9, 2.25, 3.5, 2.0, [
-    "  ~1,000 lines of core code — read it all",
-    "  Agent-native: ReAct loop is the default",
-    "  @tool decorator = entire tool API",
-    "  OTEL-native: auto Langfuse integration",
-    "  Two agent types: ToolCalling + Code",
-], 13, G)
+cd(s, 6.5, 1.4, 3.0, 3.2, RGBColor(0x1A, 0x30, 0x25))
+tb(s, 6.65, 1.45, 2.85, 0.4, "smolagents", 18, TL, True)
+tb(s, 6.65, 1.9, 2.85, 0.3, "READABLE", 11, TL, True)
+bl(s, 6.65, 2.2, 2.85, 2.3, [
+    "  ~1,000 LOC core",
+    "  ReAct-native",
+    "  @tool decorator",
+    "  OTEL-native",
+    "  ToolCalling + Code",
+], 11, G)
+
+# Google ADK card
+cd(s, 9.6, 1.4, 3.0, 3.2, RGBColor(0x30, 0x25, 0x15))
+tb(s, 9.75, 1.45, 2.85, 0.4, "Google ADK", 18, OR, True)
+tb(s, 9.75, 1.9, 2.85, 0.3, "PRODUCTION", 11, OR, True)
+bl(s, 9.75, 2.2, 2.85, 2.3, [
+    "  LlmAgent + Runner",
+    "  LiteLlm multi-provider",
+    "  Plain-func tools",
+    "  OTEL passthrough",
+    "  Async event stream",
+], 11, G)
 
 # Summary row
-cd(s, 0.5, 4.7, 12.1, 0.7, RGBColor(0x20, 0x20, 0x35))
-tb(s, 0.7, 4.75, 12, 0.5,
-   "Together, they cover the full spectrum: simple sequential chains to complex cyclic multi-agent systems",
-   15, W)
+cd(s, 0.3, 4.75, 12.3, 0.7, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.5, 4.8, 12, 0.5,
+   "Together, they cover the full spectrum: simple sequential chains, cyclic graphs, readable ReAct agents, and Google's production-grade runner",
+   13, W)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE 3b — UV Framework-Switching Workflow
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "UV Framework-Switching Workflow", 36, W, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Each framework is installed independently — transitive deps conflict pairwise", 18, ALIGHT)
+
+# Why it matters
+cd(s, 0.5, 1.3, 5.8, 2.3, CARD)
+tb(s, 0.7, 1.35, 5.5, 0.35, "Why One-at-a-Time?", 18, YE, True)
+bl(s, 0.7, 1.8, 5.5, 1.8, [
+    "  google-adk  pins  opentelemetry-sdk<1.39",
+    "  pydantic-ai pins  opentelemetry-sdk>=1.39",
+    "  pydantic-ai pins  huggingface-hub>=1.3",
+    "  smolagents  pins  huggingface-hub<1.0",
+    "  → No single venv resolves all four",
+    "  → [tool.uv] conflicts enforces exclusivity",
+], 13, G)
+
+# Install commands
+cd(s, 6.5, 1.3, 6.2, 2.3, CARD)
+tb(s, 6.7, 1.35, 5.9, 0.35, "Install One Framework", 18, GR, True)
+bl(s, 6.7, 1.8, 5.9, 1.8, [
+    "  uv sync --extra pydantic-ai --reinstall",
+    "  uv sync --extra langgraph   --reinstall",
+    "  uv sync --extra smolagents  --reinstall",
+    "  uv sync --extra google-adk  --reinstall",
+    "",
+    "  --reinstall wipes the previous framework",
+    "  so the next resolution is always clean.",
+], 12, G)
+
+# Switch pattern
+cd(s, 0.5, 3.85, 12.2, 2.0, RGBColor(0x20, 0x25, 0x35))
+tb(s, 0.7, 3.9, 12, 0.35, "Switching Frameworks (Every Time)", 18, BL, True)
+bl(s, 0.7, 4.3, 12, 1.6, [
+    "  # Exercising Pydantic AI, then want to try ADK?",
+    "  uv sync --extra google-adk --reinstall",
+    "  uv run python labs/lab01_pipeline_chain/adk_pipeline.py",
+    "",
+    "  # Want to stack a cloud provider? Extras are additive:",
+    "  uv sync --extra pydantic-ai --extra aws --reinstall",
+], 12, G)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE — Framework Comparison Diagram (dedicated)
@@ -1422,7 +1481,228 @@ tb(s, 0.8, 0.2, 11.7, 0.6, "smolagents — Langfuse Trace Tree", 36, TL, True)
 add_svg(s, "guide-smolagents-trace-tree.svg", 1.0, 0.9, 11.3)
 
 # ══════════════════════════════════════════════════════════════════════════
-# SECTION 6 — COMPARISON & ARCHITECTURE PATTERNS
+# SECTION 6 — GOOGLE ADK DEEP DIVE
+# ══════════════════════════════════════════════════════════════════════════
+section_divider("Google ADK — Deep Dive",
+                "LlmAgent + LiteLlm + InMemoryRunner, multi-provider routing, @observe-wrapped tracing", OR)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — ADK: Overview
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Google ADK — Overview", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Production-grade agent runner from Google, routed through LiteLLM for any provider", 18, ALIGHT)
+
+cd(s, 0.5, 1.3, 5.8, 2.6, CARD)
+tb(s, 0.7, 1.35, 5.4, 0.35, "What is Google ADK?", 20, YE, True)
+bl(s, 0.7, 1.8, 5.4, 2.1, [
+    "  google-adk (PyPI >=1.31.0, <2)",
+    "  Async event-stream agent runner",
+    "  LlmAgent defines: name, model, instruction, tools",
+    "  LiteLlm wraps 20+ providers by prefix routing",
+    "  InMemoryRunner iterates the agent loop",
+    "  Plain Python functions as tools — no decorator",
+    "  OTEL passthrough for LiteLLM generations",
+], 13, G)
+
+cd(s, 6.5, 1.3, 6.2, 2.6, RGBColor(0x30, 0x25, 0x15))
+tb(s, 6.7, 1.35, 5.9, 0.35, "Why ADK?", 20, OR, True)
+bl(s, 6.7, 1.8, 5.9, 2.1, [
+    "  Production-grade: Google's own runner",
+    "  Multi-provider: Ollama, Gemini, Azure, Bedrock",
+    "  LiteLLM routing: change provider with one prefix",
+    "  First-class multimodal: types.Content + Blob",
+    "  Async-native: InMemoryRunner.run_async()",
+    "  No framework-specific tool DSL — vanilla Python",
+    "  Clean separation: agent / runner / session",
+], 13, G)
+
+# Install
+cd(s, 0.5, 4.1, 12.3, 1.6, RGBColor(0x20, 0x25, 0x35))
+tb(s, 0.7, 4.15, 12, 0.35, "Install (one-at-a-time, cannot share a venv)", 16, BL, True)
+code_block(s, 0.7, 4.55, 12, 1.1, [
+    "# ADK pins opentelemetry-sdk<1.39 — incompatible with pydantic-ai",
+    "uv sync --extra google-adk --reinstall",
+    "uv run python labs/lab01_pipeline_chain/adk_pipeline.py",
+], 12)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — ADK: Core Classes
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Google ADK — Core Classes", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Three building blocks: LlmAgent, LiteLlm, InMemoryRunner", 18, ALIGHT)
+
+# Code block left
+code_block(s, 0.5, 1.3, 6.0, 4.5, [
+    "from google.adk.agents import LlmAgent",
+    "from google.adk.models.lite_llm import LiteLlm",
+    "from google.adk.runners import InMemoryRunner",
+    "from google.genai import types",
+    "",
+    "# LiteLlm prefix is MANDATORY — otherwise auth fails",
+    "model = LiteLlm(",
+    "    model='ollama_chat/gemma4:e2b',",
+    "    api_base='http://localhost:11434',",
+    ")",
+    "",
+    "agent = LlmAgent(",
+    "    name='researcher',",
+    "    model=model,",
+    "    instruction='Answer with search_facts and verify.',",
+    "    tools=[search_facts, verify_claim],",
+    ")",
+], 11)
+
+# Right column — runner usage
+code_block(s, 6.7, 1.3, 6.0, 4.5, [
+    "# ADK has NO run_sync — wrap run_async in asyncio.run",
+    "import asyncio",
+    "",
+    "async def _run(query: str) -> str:",
+    "    runner = InMemoryRunner(agent=agent, app_name='lab')",
+    "    session = await runner.session_service.create_session(",
+    "        app_name='lab', user_id='u1')",
+    "    content = types.Content(",
+    "        role='user',",
+    "        parts=[types.Part(text=query)])",
+    "    async for ev in runner.run_async(",
+    "        user_id='u1',",
+    "        session_id=session.id,",
+    "        new_message=content,",
+    "    ):",
+    "        if ev.is_final_response():",
+    "            return ''.join(p.text for p in ev.content.parts)",
+    "",
+    "answer = asyncio.run(_run('What is RAG?'))",
+], 10)
+
+tb(s, 0.5, 5.9, 12.3, 0.4,
+   "Provider prefixes: ollama_chat/, gemini/, azure/, bedrock/ — routed by LiteLLM",
+   13, YE, True)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — ADK: Tools (Plain Functions)
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Google ADK — Tools Are Plain Functions", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "No @tool decorator — ADK introspects the function signature + docstring directly", 18, ALIGHT)
+
+# Good example
+cd(s, 0.5, 1.3, 6.1, 4.5, RGBColor(0x15, 0x28, 0x15))
+tb(s, 0.7, 1.35, 5.7, 0.35, "Correct (Google-style Args:)", 18, GR, True)
+code_block(s, 0.7, 1.8, 5.7, 3.9, [
+    "def calculator(expression: str) -> str:",
+    '    """Evaluate a math expression like \'15/100 * 2500\'.',
+    "",
+    "    Args:",
+    "        expression: A Python math expression to evaluate.",
+    "",
+    "    Returns:",
+    "        The result of the calculation or an error.",
+    '    """',
+    "    allowed = {'abs': abs, 'round': round}",
+    "    try:",
+    "        result = eval(expression, {'__builtins__': {}},",
+    "                      allowed)",
+    "        return f'Result: {result}'",
+    "    except Exception as e:",
+    "        return f'Error: {e}'",
+], 10)
+
+# Bad example
+cd(s, 6.7, 1.3, 6.0, 4.5, RGBColor(0x30, 0x18, 0x18))
+tb(s, 6.9, 1.35, 5.6, 0.35, "Wrong — Breaks Introspection", 18, RD, True)
+code_block(s, 6.9, 1.8, 5.6, 3.9, [
+    "from smolagents import tool  # WRONG framework",
+    "",
+    "@tool  # ADK cannot introspect the wrapper",
+    "def calculator(expression: str) -> str:",
+    "    ...",
+    "",
+    "# Also wrong:",
+    "def calculator(expression):  # no type hint",
+    "    '''evaluate'''           # no Args: block",
+    "    ...",
+    "",
+    "# Result: ADK silently runs as text-only agent",
+    "# or hallucinates parameter values.",
+], 10)
+
+tb(s, 0.5, 5.95, 12.3, 0.4,
+   "Rules: type-hint every parameter, Google-style Args: block, return a string, NO decorator",
+   13, YE, True)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — ADK: Langfuse Integration
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Google ADK — Langfuse Integration", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "OTEL passthrough for LiteLLM generations, wrapped with @observe for the root span", 18, ALIGHT)
+
+cd(s, 0.5, 1.3, 5.8, 2.0, CARD)
+tb(s, 0.7, 1.35, 5.4, 0.35, "How It Works", 18, YE, True)
+bl(s, 0.7, 1.8, 5.4, 1.3, [
+    "  1. langfuse = get_client() registers OTEL provider",
+    "  2. LiteLLM emits generation spans automatically",
+    "  3. @observe(as_type='agent') wraps the outer call",
+    "  4. All captured under one Langfuse trace",
+], 14, G)
+
+cd(s, 6.5, 1.3, 6.0, 2.0, RGBColor(0x1A, 0x30, 0x20))
+tb(s, 6.7, 1.35, 5.6, 0.35, "What Gets Traced", 18, GR, True)
+bl(s, 6.7, 1.8, 5.6, 1.3, [
+    "  @observe root span (agent boundary)",
+    "  LiteLLM generation spans (model + tokens + cost)",
+    "  Tool calls (trace manually via @observe in tool body)",
+    "  Note: ADK event loop has no per-step span mapping",
+], 14, G)
+
+# Code pattern
+cd(s, 0.5, 3.45, 12.3, 3.6, CARD)
+tb(s, 0.7, 3.5, 12, 0.35, "Pattern — wrap the sync helper with @observe", 16, BL, True)
+code_block(s, 0.7, 3.95, 12, 3.0, [
+    "from langfuse import get_client, observe, propagate_attributes",
+    "",
+    "langfuse = get_client()",
+    "",
+    "@observe(name='adk-agent', as_type='agent')",
+    "def answer_query(query: str) -> str:",
+    "    langfuse.update_current_span(input=query,",
+    "        metadata={'framework': 'google-adk'})",
+    "    result = run_adk_agent_sync(agent, query, app_name='lab')",
+    "    langfuse.update_current_span(output=result)",
+    "    return result",
+    "",
+    "with propagate_attributes(tags=['google-adk'], user_id='u1', session_id='s1'):",
+    "    answer = answer_query('What is RAG?')",
+    "langfuse.flush()",
+], 11)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SLIDE — ADK: Pitfalls
+# ══════════════════════════════════════════════════════════════════════════
+s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
+tb(s, 0.8, 0.2, 11.7, 0.6, "Google ADK — Known Pitfalls", 36, OR, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Six traps that turn into silent failures in production", 18, ALIGHT)
+
+pitfalls = [
+    ("No run_sync()", "ADK has no synchronous runner — wrap run_async() in asyncio.run()", RD),
+    ("Missing LiteLlm prefix", "Silently routes to OpenAI — always use ollama_chat/, gemini/, azure/, bedrock/", RD),
+    ("@tool decorator", "smolagents convention — breaks ADK introspection, agent runs text-only", RD),
+    ("OpenAI-style multimodal", "image_url payloads are silently dropped — use types.Content + Blob", RD),
+    ("Missing Args: block", "ADK reads Google-style docstrings — without them, tool schema has no param info", RD),
+    ("SessionNotFound", "Must call session_service.create_session() before run_async", RD),
+]
+for i, (title, desc, color) in enumerate(pitfalls):
+    y = 1.3 + i * 0.85
+    cd(s, 0.5, y, 12.3, 0.75, CARD)
+    tb(s, 0.7, y + 0.05, 0.5, 0.3, str(i + 1), 20, color, True, PP_ALIGN.CENTER)
+    tb(s, 1.3, y + 0.05, 3.8, 0.3, title, 16, color, True)
+    tb(s, 5.3, y + 0.05, 7.3, 0.3, desc, 13, G)
+
+# ══════════════════════════════════════════════════════════════════════════
+# SECTION 7 — COMPARISON & ARCHITECTURE PATTERNS
 # ══════════════════════════════════════════════════════════════════════════
 section_divider("Comparison & Architecture Patterns",
                 "Side-by-side comparison, decision guide, and patterns × frameworks matrix", YE)
@@ -1432,32 +1712,35 @@ section_divider("Comparison & Architecture Patterns",
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "Side-by-Side Comparison", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Same task (Pipeline Chain), three different approaches", 18, ALIGHT)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Same task (Pipeline Chain), four different approaches", 18, ALIGHT)
 
-# Headers
-cd(s, 0.5, 1.2, 12.3, 0.45, ACCENT)
-tb(s, 0.7, 1.22, 3.8, 0.4, "Pydantic AI", 14, W, True)
-tb(s, 4.7, 1.22, 3.8, 0.4, "LangGraph", 14, W, True)
-tb(s, 8.7, 1.22, 3.8, 0.4, "smolagents", 14, W, True)
+# Headers — 4 columns, compressed
+cd(s, 0.5, 1.2, 12.3, 0.4, ACCENT)
+tb(s, 0.6, 1.22, 1.5, 0.35, "Dimension", 12, W, True)
+tb(s, 2.2, 1.22, 2.6, 0.35, "Pydantic AI", 12, BL, True)
+tb(s, 4.85, 1.22, 2.6, 0.35, "LangGraph", 12, PU, True)
+tb(s, 7.5, 1.22, 2.5, 0.35, "smolagents", 12, TL, True)
+tb(s, 10.05, 1.22, 2.55, 0.35, "Google ADK", 12, OR, True)
 
 dimensions = [
-    ("Setup", "Agent(model, prompt, result_type)", "StateGraph(TypedDict)", "ToolCallingAgent(tools, model)", 1.75),
-    ("Define logic", "@agent.tool_plain decorator", "def node(state) → partial dict", "@tool decorator + docstring", 2.45),
-    ("Run", "agent.run_sync(query)", "app.invoke({initial_state})", "agent.run(query)", 3.15),
-    ("Flow control", "Agent loop (auto)", "Edges + conditional edges", "ReAct loop (built-in)", 3.85),
-    ("State", "result_type (Pydantic model)", "TypedDict (merged updates)", "Internal agent memory", 4.55),
-    ("Langfuse", "Auto (OTEL spans)", "Manual (@observe + traced_llm_call)", "Auto (OTEL spans)", 5.25),
-    ("Best for", "Type-safe, validated outputs", "Complex flows, cyclic patterns", "Quick demos, learning agents", 5.95),
+    ("Setup", "Agent(model, prompt, result_type)", "StateGraph(TypedDict)", "ToolCallingAgent(tools, model)", "LlmAgent(model, instruction, tools)", 1.65),
+    ("Define logic", "@agent.tool_plain", "def node(state) → dict", "@tool + docstring", "plain def + Args: docstring", 2.3),
+    ("Run", "agent.run_sync(query)", "app.invoke({state})", "agent.run(query)", "asyncio.run(runner.run_async())", 2.95),
+    ("Flow control", "Agent loop (auto)", "Edges + conditional", "ReAct loop (built-in)", "Async event stream", 3.6),
+    ("State", "result_type (Pydantic)", "TypedDict (merged)", "Internal agent memory", "InMemorySessionService", 4.25),
+    ("Langfuse", "Auto (OTEL)", "Manual @observe + traced_llm_call", "Auto (OTEL)", "OTEL passthrough + @observe wrap", 4.9),
+    ("Best for", "Type-safe outputs", "Complex cyclic flows", "Quick demos, learning", "Production multi-provider runs", 5.55),
 ]
 
-for label, pydantic_val, langgraph_val, smolagents_val, y in dimensions:
-    row_h = 0.6
-    bgc = CARD if dimensions.index((label, pydantic_val, langgraph_val, smolagents_val, y)) % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
+for i, (label, p, lg, sm, adk, y) in enumerate(dimensions):
+    row_h = 0.58
+    bgc = CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
     cd(s, 0.5, y, 12.3, row_h, bgc)
-    tb(s, 0.6, y + 0.05, 1.5, 0.4, label, 13, YE, True)
-    tb(s, 2.2, y + 0.05, 2.5, 0.4, pydantic_val, 11, BL)
-    tb(s, 4.8, y + 0.05, 3.5, 0.4, langgraph_val, 11, PU)
-    tb(s, 8.8, y + 0.05, 3.8, 0.4, smolagents_val, 11, TL)
+    tb(s, 0.6, y + 0.05, 1.5, 0.4, label, 12, YE, True)
+    tb(s, 2.2, y + 0.05, 2.6, 0.4, p, 10, BL)
+    tb(s, 4.85, y + 0.05, 2.6, 0.4, lg, 10, PU)
+    tb(s, 7.5, y + 0.05, 2.5, 0.4, sm, 10, TL)
+    tb(s, 10.05, y + 0.05, 2.55, 0.4, adk, 10, OR)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 34 — When to Use Which Framework
@@ -1466,62 +1749,82 @@ s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
 tb(s, 0.8, 0.2, 11.7, 0.6, "When to Use Which Framework", 36, W, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Match the framework to your task requirements", 18, ALIGHT)
 
-cd(s, 0.5, 1.3, 3.9, 4.2, RGBColor(0x1E, 0x30, 0x50))
-tb(s, 0.7, 1.35, 3.5, 0.4, "Use Pydantic AI when...", 18, BL, True)
-bl(s, 0.7, 1.85, 3.5, 3.5, [
-    "  You need validated, typed outputs",
-    "  Building production pipelines",
-    "  Sequential or parallel chains",
-    "  Multiple LLM providers needed",
-    "  Clean dependency injection",
-    "  Auto observability is important",
-    "  Router or tool-use patterns",
+cd(s, 0.3, 1.3, 3.0, 4.2, RGBColor(0x1E, 0x30, 0x50))
+tb(s, 0.45, 1.35, 2.85, 0.4, "Use Pydantic AI when...", 14, BL, True)
+bl(s, 0.45, 1.85, 2.85, 3.5, [
+    "  Validated, typed outputs",
+    "  Production pipelines",
+    "  Sequential / parallel chains",
+    "  Multiple LLM providers",
+    "  Clean DI for tests",
+    "  Auto observability",
+    "  Router / tool-use",
     "",
-    "  Patterns: Pipeline, Router,",
-    "  Parallelization, Tool-Use,",
+    "  Patterns:",
+    "  Pipeline, Router,",
+    "  Parallel, Tool-Use,",
     "  Evaluator-Optimizer",
-], 13, G)
+], 11, G)
 
-cd(s, 4.6, 1.3, 3.9, 4.2, RGBColor(0x25, 0x1A, 0x40))
-tb(s, 4.8, 1.35, 3.5, 0.4, "Use LangGraph when...", 18, PU, True)
-bl(s, 4.8, 1.85, 3.5, 3.5, [
-    "  Workflow has cycles or loops",
+cd(s, 3.4, 1.3, 3.0, 4.2, RGBColor(0x25, 0x1A, 0x40))
+tb(s, 3.55, 1.35, 2.85, 0.4, "Use LangGraph when...", 14, PU, True)
+bl(s, 3.55, 1.85, 2.85, 3.5, [
+    "  Workflow has cycles",
     "  Complex conditional routing",
-    "  State must be tracked explicitly",
-    "  Need checkpointing / resumption",
-    "  Architecture is naturally a graph",
+    "  Explicit state tracking",
+    "  Checkpointing / resumption",
+    "  Architecture is a graph",
     "  Multi-agent coordination",
-    "  Evaluate-optimize patterns",
+    "  Evaluate-optimize loops",
     "",
-    "  Patterns: ReAct, Planning,",
+    "  Patterns:",
+    "  ReAct, Planning,",
     "  Multi-Agent, Eval-Opt,",
     "  any cyclic pattern",
-], 13, G)
+], 11, G)
 
-cd(s, 8.7, 1.3, 3.9, 4.2, RGBColor(0x1A, 0x30, 0x25))
-tb(s, 8.9, 1.35, 3.5, 0.4, "Use smolagents when...", 18, TL, True)
-bl(s, 8.9, 1.85, 3.5, 3.5, [
-    "  Learning agent fundamentals",
-    "  Quick prototypes and demos",
-    "  ReAct is the right pattern",
-    "  Want to read the framework source",
-    "  Minimal dependencies preferred",
+cd(s, 6.5, 1.3, 3.0, 4.2, RGBColor(0x1A, 0x30, 0x25))
+tb(s, 6.65, 1.35, 2.85, 0.4, "Use smolagents when...", 14, TL, True)
+bl(s, 6.65, 1.85, 2.85, 3.5, [
+    "  Learning fundamentals",
+    "  Quick prototypes / demos",
+    "  ReAct is the right shape",
+    "  Reading framework source",
+    "  Minimal dependencies",
     "  Educational workshops",
-    "  Simple tool-calling agents",
+    "  Simple tool-calling",
     "",
-    "  Patterns: ReAct (native),",
+    "  Patterns:",
+    "  ReAct (native),",
     "  Tool-Use, Planning,",
     "  educational demos",
-], 13, G)
+], 11, G)
 
-cd(s, 0.5, 5.8, 12.1, 1.3, RGBColor(0x20, 0x20, 0x35))
-tb(s, 0.7, 5.85, 12, 0.35, "Quick Decision Guide", 18, YE, True)
-tb(s, 0.7, 6.25, 12, 0.7,
+cd(s, 9.6, 1.3, 3.0, 4.2, RGBColor(0x30, 0x25, 0x15))
+tb(s, 9.75, 1.35, 2.85, 0.4, "Use Google ADK when...", 14, OR, True)
+bl(s, 9.75, 1.85, 2.85, 3.5, [
+    "  Production multi-provider runs",
+    "  Google's own agent runner",
+    "  LiteLLM prefix routing",
+    "  Async event-stream loop",
+    "  Multimodal first-class",
+    "  Plain Python tools (no DSL)",
+    "  Need InMemoryRunner sessions",
+    "",
+    "  Patterns:",
+    "  Tool-Use, Planning,",
+    "  Multimodal, Routing,",
+    "  any multi-provider flow",
+], 11, G)
+
+cd(s, 0.3, 5.7, 12.3, 1.4, RGBColor(0x20, 0x20, 0x35))
+tb(s, 0.5, 5.75, 12, 0.35, "Quick Decision Guide", 18, YE, True)
+tb(s, 0.5, 6.15, 12, 0.85,
    "Need type-safe outputs? → Pydantic AI    |    "
    "Complex cyclic flows? → LangGraph    |    "
    "Learning or quick demo? → smolagents    |    "
-   "Not sure? → Start with Pydantic AI",
-   14, W)
+   "Multi-provider production runner? → Google ADK",
+   13, W)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 35 — Architecture Patterns × Frameworks Matrix
@@ -1540,11 +1843,12 @@ tb(s, 0.8, 0.2, 11.7, 0.6, "14 Labs — 4 Frameworks Each", 36, W, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 4 frameworks + barebone variants + OCR = 145 runnable scripts", 18, ALIGHT)
 
 cd(s, 0.5, 1.2, 12.3, 0.35, ACCENT)
-tb(s, 0.6, 1.21, 0.5, 0.3, "#", 11, W, True)
-tb(s, 1.1, 1.21, 2.2, 0.3, "Pattern", 11, W, True)
-tb(s, 3.4, 1.21, 3.0, 0.3, "Pydantic AI", 11, BL, True)
-tb(s, 6.5, 1.21, 3.0, 0.3, "LangGraph", 11, PU, True)
-tb(s, 9.6, 1.21, 3.0, 0.3, "smolagents", 11, TL, True)
+tb(s, 0.6, 1.21, 0.4, 0.3, "#", 10, W, True)
+tb(s, 1.05, 1.21, 2.0, 0.3, "Pattern", 10, W, True)
+tb(s, 3.1, 1.21, 2.35, 0.3, "Pydantic AI", 10, BL, True)
+tb(s, 5.5, 1.21, 2.35, 0.3, "LangGraph", 10, PU, True)
+tb(s, 7.9, 1.21, 2.35, 0.3, "smolagents", 10, TL, True)
+tb(s, 10.3, 1.21, 2.35, 0.3, "Google ADK", 10, OR, True)
 
 INTRO_COLORS = [GR, BL, PU, YE, OR, RD, TL,
                 RGBColor(0x22, 0xD3, 0xEE), RGBColor(0xF4, 0x72, 0xB6),
@@ -1553,32 +1857,33 @@ INTRO_COLORS = [GR, BL, PU, YE, OR, RD, TL,
                 RGBColor(0xF5, 0x9E, 0x0B)]
 
 labs = [
-    ("01", "Pipeline Chain", "3 typed agents, sequential", "StateGraph, 3 nodes, edges", "3 tools in orchestrator agent"),
-    ("02", "Router", "Classify + dispatch agents", "Conditional edges routing", "Router tool + handler tools"),
-    ("03", "Parallelization", "asyncio.gather() agents", "Fan-out / fan-in nodes", "Sequential (no native parallel)"),
-    ("04", "Eval-Optimizer", "While loop + 2 agents", "Cyclic graph (native!)", "Eval tool + retry logic"),
-    ("05", "Tool Use", "@tool_plain decorators", "Tool nodes + traced calls", "@tool decorator + agent"),
-    ("06", "ReAct Agent", "Agent loop (implicit)", "Graph cycle: think→act→obs", "Native ReAct (built-in!)"),
-    ("07", "Planning Agent", "Planner + executor agents", "Plan node → execute nodes", "Planning tool + step tools"),
-    ("08", "RAG Agent", "Retrieval + generation agents", "Retrieve → grade → generate", "RAG tool + search tools"),
-    ("09", "Tool Calling + MCP", "Multi-tool + MCP server", "Tool nodes + MCP bridge", "8 tools + MCP protocol"),
-    ("10", "RAG + Reranking", "Retrieve + rerank agents", "BM25 → LLM rerank → RRF", "Rerank tool + search"),
-    ("11", "GraphRAG", "Entity extraction + graph", "Extract → build → traverse", "Graph tools + search"),
-    ("12", "A2A Communication", "Coordinator + specialists", "Agent Cards → route → synth", "A2A protocol agents"),
-    ("13", "A2A Orchestrator", "Orchestrator + workers", "Decompose → dispatch → merge", "Dynamic worker agents"),
-    ("14", "A2A Debate", "Proposer + judge agents", "Argue → judge → converge", "Debate loop + scoring"),
+    ("01", "Pipeline Chain", "3 typed agents, seq", "StateGraph, 3 nodes", "3 tools in orchestrator", "LlmAgent + Runner, tool chain"),
+    ("02", "Router", "Classify + dispatch", "Conditional edges", "Router + handler tools", "Routing via tool selection"),
+    ("03", "Parallelization", "asyncio.gather()", "Fan-out / fan-in", "Sequential (no parallel)", "asyncio.gather in outer call"),
+    ("04", "Eval-Optimizer", "While loop + 2 agents", "Cyclic graph (native!)", "Eval tool + retry", "Eval tool + instruction loop"),
+    ("05", "Tool Use", "@tool_plain", "Tool nodes + traced", "@tool decorator + agent", "Plain-func tools + Args:"),
+    ("06", "ReAct Agent", "Agent loop (implicit)", "think→act→obs cycle", "Native ReAct (built-in)", "Runner event-stream loop"),
+    ("07", "Planning Agent", "Planner + executor", "Plan → execute nodes", "Planning tool + steps", "Instruction-driven plan tools"),
+    ("08", "RAG Agent", "Retrieval + gen agents", "Retrieve→grade→gen", "RAG + search tools", "Retrieve tool + generation"),
+    ("09", "Tool Calling + MCP", "Multi-tool + MCP", "Tool nodes + MCP bridge", "8 tools + MCP protocol", "Plain-func MCP client tools"),
+    ("10", "RAG + Reranking", "Retrieve + rerank", "BM25 → rerank → RRF", "Rerank + search tools", "BM25 + rerank tool chain"),
+    ("11", "GraphRAG", "Entities + graph", "Extract → build → traverse", "Graph + search tools", "Entity + traversal tools"),
+    ("12", "A2A Communication", "Coordinator + specialists", "Cards → route → synth", "A2A protocol agents", "A2A client in plain tools"),
+    ("13", "A2A Orchestrator", "Orchestrator + workers", "Decompose → dispatch → merge", "Dynamic worker agents", "Dispatch tool + synthesis"),
+    ("14", "A2A Debate", "Proposer + judge", "Argue → judge → converge", "Debate loop + scoring", "Debate + judge tools"),
 ]
 
-for i, (num, pattern, pyd, lg, sma) in enumerate(labs):
+for i, (num, pattern, pyd, lg, sma, adk) in enumerate(labs):
     y = 1.6 + i * 0.37
     bgc = CARD if i % 2 == 0 else RGBColor(0x2A, 0x2A, 0x45)
     cd(s, 0.5, y, 12.3, 0.35, bgc)
     color = INTRO_COLORS[i]
-    tb(s, 0.6, y + 0.03, 0.5, 0.3, num, 11, color, True)
-    tb(s, 1.1, y + 0.03, 2.2, 0.3, pattern, 11, W, True)
-    tb(s, 3.4, y + 0.03, 3.0, 0.3, pyd, 10, G)
-    tb(s, 6.5, y + 0.03, 3.0, 0.3, lg, 10, G)
-    tb(s, 9.6, y + 0.03, 3.0, 0.3, sma, 10, G)
+    tb(s, 0.6, y + 0.03, 0.4, 0.3, num, 10, color, True)
+    tb(s, 1.05, y + 0.03, 2.0, 0.3, pattern, 10, W, True)
+    tb(s, 3.1, y + 0.03, 2.35, 0.3, pyd, 9, G)
+    tb(s, 5.5, y + 0.03, 2.35, 0.3, lg, 9, G)
+    tb(s, 7.9, y + 0.03, 2.35, 0.3, sma, 9, G)
+    tb(s, 10.3, y + 0.03, 2.35, 0.3, adk, 9, G)
 
 cd(s, 0.5, 6.9, 12.3, 0.4, RGBColor(0x20, 0x30, 0x20))
 tb(s, 0.8, 6.93, 12, 0.35,
@@ -1595,16 +1900,17 @@ takeaways = [
     ("Pydantic AI is your default", "Type-safe, transparent, OTEL-native — covers most production patterns", BL),
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
-    ("All four trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
+    ("Google ADK for production", "Multi-provider via LiteLLM prefix routing, plain-func tools, async event-stream runner", OR),
+    ("All four trace to Langfuse", "Install one at a time via uv sync --extra <framework> --reinstall — same dashboard", GR),
     ("145 runnable implementations", "14 patterns × 4 frameworks × 2 variants + 32 OCR + 1 MCP — run, compare, learn", YE),
 ]
 
 for i, (title, desc, color) in enumerate(takeaways):
-    y = 1.0 + i * 1.0
-    cd(s, 0.8, y, 11.7, 0.85)
-    tb(s, 1.1, y + 0.05, 0.5, 0.4, str(i + 1), 22, color, True, PP_ALIGN.CENTER)
-    tb(s, 1.7, y + 0.05, 3.8, 0.4, title, 18, color, True)
-    tb(s, 5.7, y + 0.05, 6.8, 0.7, desc, 15, W)
+    y = 0.95 + i * 0.86
+    cd(s, 0.8, y, 11.7, 0.73)
+    tb(s, 1.1, y + 0.05, 0.5, 0.4, str(i + 1), 20, color, True, PP_ALIGN.CENTER)
+    tb(s, 1.7, y + 0.05, 3.8, 0.4, title, 16, color, True)
+    tb(s, 5.7, y + 0.05, 6.8, 0.65, desc, 13, W)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 38 — References
@@ -1616,10 +1922,10 @@ refs = [
     ("Pydantic AI Guide", "docs/guide-pydantic-ai.md", "Installation, model config, core concepts, Langfuse integration", BL),
     ("LangGraph Guide", "docs/guide-langgraph.md", "StateGraph, nodes, edges, conditional routing, tracing", PU),
     ("smolagents Guide", "docs/guide-smolagents.md", "ToolCallingAgent, @tool decorator, OTEL tracing", TL),
+    ("Google ADK Guide", "docs/guide-adk.md", "LlmAgent + LiteLlm + InMemoryRunner, multi-provider routing, @observe integration", OR),
     ("Framework Comparison", "docs/agentic-framework-comparison.md", "12 frameworks evaluated across 10 dimensions", YE),
-    ("Labs Guide", "docs/labs-guide.md", "11 hands-on labs with framework comparisons", GR),
-    ("Architecture Reference", "docs/agentic-architectures-reference.md", "15 patterns with diagrams and data flows", ALIGHT),
-    ("Known Issues", "docs/known-issues-and-fixes.md", "SDK v4 pitfalls and workarounds for all three frameworks", OR),
+    ("Labs Guide", "docs/labs-guide.md", "14 hands-on labs with framework comparisons + UV switching", GR),
+    ("Known Issues", "docs/known-issues-and-fixes.md", "SDK v4 pitfalls and workarounds for all four frameworks", OR),
     ("Implementation Notes", "docs/implementation-notes.md", "Compatibility constraints and critical workarounds", RD),
 ]
 
@@ -1631,8 +1937,8 @@ for i, (name, path, desc, color) in enumerate(refs):
     tb(s, 8.0, y + 0.05, 4.3, 0.3, desc, 11, G)
 
 tb(s, 0.8, 7.0, 11.7, 0.3,
-   "Pydantic AI (ai.pydantic.dev)  |  LangGraph (langchain-ai.github.io/langgraph)  |  smolagents (huggingface.co/docs/smolagents)",
-   12, G, False, PP_ALIGN.CENTER)
+   "Pydantic AI (ai.pydantic.dev)  |  LangGraph (langchain-ai.github.io/langgraph)  |  smolagents (huggingface.co/docs/smolagents)  |  Google ADK (google.github.io/adk-docs)",
+   10, G, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 out = str(ROOT / "langfuse-frameworks-intro.pptx")

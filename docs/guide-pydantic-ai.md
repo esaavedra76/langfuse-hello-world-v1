@@ -29,7 +29,7 @@ dependencies = [
 ]
 ```
 
-After cloning the repo, a single `uv sync` installs everything.
+After cloning the repo, `uv sync --extra pydantic-ai --reinstall` installs Pydantic AI + Langfuse + shared utilities. Switching frameworks (e.g., to Google ADK) requires `uv sync --extra google-adk --reinstall` — they cannot share a venv. See the [README install section](../README.md#2-install-python-dependencies) for the full framework-switching workflow.
 
 ---
 

@@ -647,48 +647,68 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Four Frameworks, One Pattern", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "Each lab implements the same use case in 4 frameworks — compare approaches in Langfuse (Google ADK card on next slide)", 18, ACCENT_LIGHT)
+             "Each lab implements the same use case in 4 frameworks — install one at a time via uv, compare in Langfuse", 16, ACCENT_LIGHT)
 
 # Pydantic AI
-add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
-add_text_box(slide, 0.7, 1.8, 3.6, 0.5, "Pydantic AI", 24, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
-add_text_box(slide, 0.7, 2.3, 3.6, 0.3, "Primary — all 14 labs", 14, GRAY, False, PP_ALIGN.CENTER)
-add_bullet_slide(slide, 0.7, 2.8, 3.6, 3.0, [
-    "  Type-safe agents with run_sync()",
-    "  @tool_plain / @tool decorators",
-    "  asyncio.gather for parallelism",
-    "  OllamaProvider for local models",
-    "  Most readable / transparent",
-], 14, GRAY)
+add_card(slide, 0.3, 1.6, 3.05, 4.6, RGBColor(0x1A, 0x30, 0x55))
+add_text_box(slide, 0.45, 1.7, 2.75, 0.5, "Pydantic AI", 20, RGBColor(0x60, 0xA5, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 0.45, 2.2, 2.75, 0.3, "v1.84  |  Primary", 11, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 0.45, 2.55, 2.75, 3.5, [
+    "  Type-safe run_sync()",
+    "  @tool_plain decorators",
+    "  asyncio.gather parallelism",
+    "  20+ providers (Ollama, Azure)",
+    "  Pydantic result_type",
+    "  OTEL-native Langfuse",
+    "  Most transparent",
+], 11, GRAY)
 
 # LangGraph
-add_card(slide, 4.7, 1.7, 4.0, 4.5, RGBColor(0x2A, 0x1A, 0x45))
-add_text_box(slide, 4.9, 1.8, 3.6, 0.5, "LangGraph", 24, RGBColor(0xA7, 0x8B, 0xFA), True, PP_ALIGN.CENTER)
-add_text_box(slide, 4.9, 2.3, 3.6, 0.3, "Stateful — cyclic graphs", 14, GRAY, False, PP_ALIGN.CENTER)
-add_bullet_slide(slide, 4.9, 2.8, 3.6, 3.0, [
-    "  StateGraph + TypedDict state",
-    "  Conditional edges for routing",
+add_card(slide, 3.45, 1.6, 3.05, 4.6, RGBColor(0x2A, 0x1A, 0x45))
+add_text_box(slide, 3.6, 1.7, 2.75, 0.5, "LangGraph", 20, RGBColor(0xA7, 0x8B, 0xFA), True, PP_ALIGN.CENTER)
+add_text_box(slide, 3.6, 2.2, 2.75, 0.3, "v1.1.8  |  Stateful", 11, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 3.6, 2.55, 2.75, 3.5, [
+    "  StateGraph + TypedDict",
+    "  Conditional edges",
     "  Cyclic edges for loops",
-    "  Fan-out / fan-in for parallel",
-    "  Uses llm_client (no langchain)",
-], 14, GRAY)
+    "  Fan-out / fan-in",
+    "  llm_client (no LC-openai)",
+    "  @observe on nodes",
+    "  Explicit control flow",
+], 11, GRAY)
 
 # smolagents
-add_card(slide, 8.9, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x35, 0x1A))
-add_text_box(slide, 9.1, 1.8, 3.6, 0.5, "smolagents", 24, RGBColor(0x6E, 0xE7, 0xB7), True, PP_ALIGN.CENTER)
-add_text_box(slide, 9.1, 2.3, 3.6, 0.3, "Agent-native — ReAct built-in", 14, GRAY, False, PP_ALIGN.CENTER)
-add_bullet_slide(slide, 9.1, 2.8, 3.6, 3.0, [
-    "  ToolCallingAgent orchestrates",
-    "  @tool with Args: docstrings",
-    "  Agent decides tool call order",
-    "  Natural ReAct loop",
-    "  OpenAIServerModel for Ollama",
-], 14, GRAY)
+add_card(slide, 6.6, 1.6, 3.05, 4.6, RGBColor(0x1A, 0x35, 0x1A))
+add_text_box(slide, 6.75, 1.7, 2.75, 0.5, "smolagents", 20, RGBColor(0x6E, 0xE7, 0xB7), True, PP_ALIGN.CENTER)
+add_text_box(slide, 6.75, 2.2, 2.75, 0.3, "v1.24  |  Agent-native", 11, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 6.75, 2.55, 2.75, 3.5, [
+    "  ToolCallingAgent",
+    "  @tool + Args: docstring",
+    "  Agent picks tool order",
+    "  Native ReAct loop",
+    "  OpenAIServerModel (Ollama)",
+    "  OTEL-native Langfuse",
+    "  ~1,000 LOC core",
+], 11, GRAY)
 
-add_card(slide, 0.5, 6.4, 12.4, 0.8, RGBColor(0x20, 0x30, 0x20))
-add_text_box(slide, 0.8, 6.5, 12, 0.6,
-             "Tip: Filter traces by tag in Langfuse (pydantic-ai, langgraph, smolagents) "
-             "to compare framework overhead, trace depth, and quality scores side-by-side.", 15, YELLOW)
+# Google ADK
+add_card(slide, 9.75, 1.6, 3.05, 4.6, RGBColor(0x35, 0x28, 0x15))
+add_text_box(slide, 9.9, 1.7, 2.75, 0.5, "Google ADK", 20, RGBColor(0xFB, 0xBF, 0x24), True, PP_ALIGN.CENTER)
+add_text_box(slide, 9.9, 2.2, 2.75, 0.3, "v1.31  |  Production", 11, GRAY, False, PP_ALIGN.CENTER)
+add_bullet_slide(slide, 9.9, 2.55, 2.75, 3.5, [
+    "  LlmAgent + Runner",
+    "  LiteLlm prefix routing",
+    "  Plain Python tools",
+    "  asyncio.run(run_async())",
+    "  types.Content multimodal",
+    "  @observe(as_type='agent')",
+    "  OTEL passthrough",
+], 11, GRAY)
+
+add_card(slide, 0.5, 6.3, 12.4, 0.9, RGBColor(0x20, 0x30, 0x20))
+add_text_box(slide, 0.8, 6.4, 12, 0.7,
+             "Install one framework at a time: uv sync --extra <pydantic-ai|langgraph|smolagents|google-adk> --reinstall. "
+             "Filter traces by tag in Langfuse to compare side-by-side.", 13, YELLOW)
 
 # ==========================================================================
 # SLIDE 14 — Recap / Key Takeaways

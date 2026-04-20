@@ -106,8 +106,8 @@ LLM_MODEL=gemini-3.1-flash
 The GCP provider uses the `openai` package to call Gemini's OpenAI-compatible endpoint (already in the base dependencies):
 
 ```bash
-# From the project root
-uv sync
+# From the project root — pick the framework you'll exercise:
+uv sync --extra pydantic-ai --reinstall   # or langgraph / smolagents / google-adk
 ```
 
 Run the setup script to verify connectivity:

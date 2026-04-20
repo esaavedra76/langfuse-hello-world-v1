@@ -1193,7 +1193,7 @@ LABS = [
             "3. Tool Chain: Verify tool outputs feed correctly into next tool's input",
             "4. Scores: Check tool-count is reasonable (2-4 for multi-tool queries)",
             "5. Metadata: Review tools_called list — match against expected tools",
-            "6. Compare: Same query across 3 frameworks — compare tool selection patterns",
+            "6. Compare: Same query across 4 frameworks — compare tool selection patterns",
             "7. Cost: Monitor total tokens — more tools = more reasoning tokens",
         ],
         "takeaways": [

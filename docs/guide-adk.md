@@ -39,7 +39,7 @@ dependencies = [
 ]
 ```
 
-Install with `uv sync` or `pip install -e .`.
+Install with `uv sync --extra google-adk --reinstall`. ADK cannot share a venv with Pydantic AI / LangGraph / smolagents — `google-adk` pins `opentelemetry-sdk<1.39` while the others require `>=1.39`. The `--reinstall` flag guarantees a clean switch; see the [README install section](../README.md#2-install-python-dependencies) for the full framework-switching workflow.
 
 **Environment variables** (select one provider):
 

@@ -58,8 +58,23 @@ OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard 
 
 - Completed demos 01-07 (or at minimum demo 01 for basic Langfuse familiarity)
 - Docker stack running (`docker compose up -d`) for Langfuse server
-- Dependencies installed (`uv sync`)
+- Dependencies installed for **one framework at a time** (see below)
 - A valid `.env` file with your LLM provider credentials and Langfuse keys
+
+### Installing a Framework (Choose One)
+
+The four frameworks cannot share a single venv — their transitive dependency pins (`opentelemetry-sdk`, `huggingface-hub`, `pydantic`) conflict pairwise. Install one framework at a time via an extra:
+
+```bash
+uv sync --extra pydantic-ai --reinstall   # Pydantic AI labs
+uv sync --extra langgraph   --reinstall   # LangGraph labs
+uv sync --extra smolagents  --reinstall   # smolagents labs
+uv sync --extra google-adk  --reinstall   # Google ADK labs
+```
+
+**Switching frameworks** uses the same command with a different extra — the `--reinstall` flag wipes the previous install so the new resolution is clean. Each run pulls the latest compatible versions of that framework, Langfuse SDK v4, litellm, and shared utilities.
+
+To exercise all four in sequence (e.g., for side-by-side Langfuse comparison), run the lab, then `uv sync --extra <next> --reinstall`, then run the next framework's script.
 
 ### Test Data
 

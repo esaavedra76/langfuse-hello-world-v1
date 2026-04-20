@@ -213,7 +213,10 @@
       "Bash(.venv/Scripts/python.exe pptx_scripts/create_mcp_pptx.py)",
       "Bash(.venv/Scripts/python.exe pptx_scripts/create_ocr_pptx.py)",
       "Bash(.venv/Scripts/python.exe pptx_scripts/create_pptx.py)",
-      "Bash(.venv/Scripts/python.exe pptx_scripts/create_frameworks_intro_pptx.py)"
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_frameworks_intro_pptx.py)",
+      "Bash(.venv/Scripts/python.exe -c \"import pydantic_ai, langfuse; print\\('pydantic-ai', pydantic_ai.__version__\\); print\\('langfuse', langfuse.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import google.adk, langfuse; print\\('google-adk ok'\\); print\\('langfuse', langfuse.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import pptx; print\\('pptx', pptx.__version__\\)\")"
     ]
   }
 }

@@ -1,15 +1,18 @@
 [project]
 name = "langfuse-hello-world-v1"
-version = "0.9.0"
-description = "Add your description here"
+version = "0.10.0"
+description = "Langfuse agentic observability labs across Pydantic AI, LangGraph, smolagents, and Google ADK."
 requires-python = ">=3.12,<4.0"
+
+# Core dependencies are shared across every framework. Framework-specific
+# packages live in optional-dependencies and are installed per-framework via
+# `uv sync --extra <framework> --reinstall`. This is required because
+# google-adk pins `opentelemetry-sdk<1.39` while pydantic-ai pins
+# `opentelemetry-sdk>=1.39`, making a single-venv install of all frameworks
+# impossible. See README "UV Framework-Switching Workflow" section.
 dependencies = [
-    "langfuse>=4.0.6,<5",
+    "langfuse>=4.3.1,<5",
     "openai>=2.30.0,<3",
-    "pydantic-ai>=1.74.0,<2",
-    "langgraph>=1.1.4,<2",
-    "smolagents>=1.22.0,<2",
-    "google-adk>=1.31.0,<2",
     "litellm>=1.80.0",
     "pillow>=12.2.0",
     "python-dotenv>=1.2.2,<2",
@@ -18,11 +21,37 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Framework extras — install exactly one at a time:
+#   uv sync --extra pydantic-ai  --reinstall
+#   uv sync --extra langgraph    --reinstall
+#   uv sync --extra smolagents   --reinstall
+#   uv sync --extra google-adk   --reinstall
+pydantic-ai = ["pydantic-ai>=1.84.0,<2"]
+langgraph   = ["langgraph>=1.1.8,<2"]
+smolagents  = ["smolagents>=1.24.0,<2"]
+google-adk  = ["google-adk>=1.31.0,<2"]
+
+# Cloud-provider extras (stackable with any framework extra):
 azure = ["openai>=2.30.0,<3"]
-gcp = ["openai>=2.30.0,<3"]
-aws = ["boto3>=1.42.80,<2", "boto3-stubs~=1.42.80"]
+gcp   = ["openai>=2.30.0,<3"]
+aws   = ["boto3>=1.42.80,<2", "boto3-stubs~=1.42.80"]
 
 [dependency-groups]
 dev = [
     "svglib>=1.6.0",
+]
+
+[tool.uv]
+# All four framework extras are mutually exclusive — each pins a different
+# opentelemetry-sdk / huggingface-hub / pydantic version range that no
+# single resolution can satisfy simultaneously. Install one at a time with
+# `uv sync --extra <framework> --reinstall`; the --reinstall flag wipes
+# the previous framework's packages so the new one resolves cleanly.
+conflicts = [
+    [
+        { extra = "pydantic-ai" },
+        { extra = "langgraph" },
+        { extra = "smolagents" },
+        { extra = "google-adk" },
+    ],
 ]

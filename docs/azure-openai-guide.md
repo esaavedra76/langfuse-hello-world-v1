@@ -100,8 +100,8 @@ LLM_MODEL=gpt-4o
 The Azure provider uses the `openai` package (already in the base dependencies):
 
 ```bash
-# From the project root
-uv sync
+# From the project root — pick the framework you'll exercise:
+uv sync --extra pydantic-ai --reinstall   # or langgraph / smolagents / google-adk
 ```
 
 Run the setup script to verify connectivity:

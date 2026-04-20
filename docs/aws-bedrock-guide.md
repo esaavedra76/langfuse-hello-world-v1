@@ -133,8 +133,8 @@ AWS_SECRET_ACCESS_KEY=...
 Install the AWS extra:
 
 ```bash
-# From the project root
-uv sync --extra aws
+# From the project root — stack the aws extra with your chosen framework:
+uv sync --extra pydantic-ai --extra aws --reinstall   # or langgraph / smolagents / google-adk
 ```
 
 This installs `boto3`, the AWS SDK for Python.
@@ -216,7 +216,7 @@ Running all 8 demo scripts typically uses fewer than 10,000 tokens total, costin
 | `ValidationException: model not found` | Check model ID spelling; ensure the model is available in your region |
 | `ThrottlingException` | Reduce request rate or request a quota increase in Service Quotas |
 | `Region not supported` | Switch to `us-east-1` (broadest model support) |
-| `ModuleNotFoundError: boto3` | Run `uv sync --extra aws` to install the AWS SDK |
+| `ModuleNotFoundError: boto3` | Stack `--extra aws` with your framework extra, e.g. `uv sync --extra pydantic-ai --extra aws --reinstall` |
 
 ---
 

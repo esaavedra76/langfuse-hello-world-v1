@@ -2,7 +2,7 @@
 
 A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
 
-> **Stack:** Langfuse server v3.167.4 (self-hosted) + Python SDK v4 + Ollama
+> **Stack:** Langfuse server v3.167.4 (self-hosted) + Python SDK v4.3.1 + latest Ollama + Pydantic AI 1.84 · LangGraph 1.1.8 · smolagents 1.24 · Google ADK 1.31
 
 ---
 
@@ -94,11 +94,32 @@ docker compose pull ollama; docker compose up -d ollama      # PowerShell
 
 ### 2. Install Python Dependencies
 
+This project supports **four agent frameworks** — Pydantic AI, LangGraph, smolagents, and Google ADK. They cannot share a single venv because each pins an incompatible `opentelemetry-sdk` / `huggingface-hub` / `pydantic` range (notably, `google-adk` pins `opentelemetry-sdk<1.39` while `pydantic-ai` pins `>=1.39`). Install one framework at a time:
+
 ```bash
-uv sync
+# First-time install — pick the framework you want to exercise first:
+uv sync --extra pydantic-ai --reinstall   # or
+uv sync --extra langgraph   --reinstall   # or
+uv sync --extra smolagents  --reinstall   # or
+uv sync --extra google-adk  --reinstall
 ```
 
-This creates a `.venv` and installs all dependencies from `pyproject.toml`. If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
+**Switching frameworks later** uses the exact same command with a different `--extra`. The `--reinstall` flag wipes the previous framework's packages so the new resolution is clean:
+
+```bash
+# Example: move from pydantic-ai to google-adk
+uv sync --extra google-adk --reinstall
+```
+
+Each framework extra always pulls the **latest compatible versions** of itself, Langfuse v4, litellm, and shared utilities. The `[tool.uv]` `conflicts` table in `pyproject.toml` declares the four framework extras as mutually exclusive so `uv` will refuse to combine them by accident.
+
+If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
+
+**Cloud-provider extras** (Azure / GCP / AWS Bedrock) are stackable with any framework:
+
+```bash
+uv sync --extra pydantic-ai --extra aws --reinstall
+```
 
 ### 3. Fix ClickHouse Missing Tables
 
