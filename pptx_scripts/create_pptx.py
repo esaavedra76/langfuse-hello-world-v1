@@ -599,7 +599,7 @@ slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
 add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Agentic Architecture Labs", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "14 patterns x 3 frameworks x 2 variants + 24 OCR + 1 MCP = 109 lab scripts", 18, ACCENT_LIGHT)
+             "14 patterns x 4 frameworks x 2 variants + 32 OCR + 1 MCP = 145 lab scripts", 18, ACCENT_LIGHT)
 
 labs_data = [
     ("01", "Pipeline Chain", "Customer feedback processing", "Per-stage timing"),
@@ -645,9 +645,9 @@ add_text_box(slide, 1.1, 6.95, 11, 0.28,
 # ==========================================================================
 slide = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(slide)
-add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Three Frameworks, One Pattern", 36, WHITE, True)
+add_text_box(slide, 0.8, 0.3, 11.7, 0.7, "Four Frameworks, One Pattern", 36, WHITE, True)
 add_text_box(slide, 0.8, 0.9, 11.7, 0.5,
-             "Each lab implements the same use case in 3 frameworks — compare approaches in Langfuse", 18, ACCENT_LIGHT)
+             "Each lab implements the same use case in 4 frameworks — compare approaches in Langfuse (Google ADK card on next slide)", 18, ACCENT_LIGHT)
 
 # Pydantic AI
 add_card(slide, 0.5, 1.7, 4.0, 4.5, RGBColor(0x1A, 0x30, 0x55))
@@ -725,7 +725,7 @@ refs = [
     ("Langfuse Python SDK v4", "langfuse.com/docs/observability/sdk/overview"),
     ("Ollama Model Library", "ollama.com/library"),
     ("Langfuse GitHub", "github.com/langfuse/langfuse"),
-    ("Agentic Labs (14 patterns x 3 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
+    ("Agentic Labs (14 patterns x 4 frameworks)", "docs/labs-guide.md  |  synthetic_data/"),
 ]
 
 for i, (name, url) in enumerate(refs):

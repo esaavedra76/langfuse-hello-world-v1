@@ -1,10 +1,10 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 14 agentic architecture patterns across 3 frameworks with Langfuse observability. 109 runnable scripts total (42 standard + 42 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
+Hands-on labs implementing 14 agentic architecture patterns across 4 frameworks with Langfuse observability. 145 runnable scripts total (56 standard + 56 barebone + 16 OCR standard + 16 OCR barebone + 1 MCP server).
 
 ## Overview
 
-These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, advanced tool calling with MCP, and A2A (Agent-to-Agent) multi-agent communication. Each lab provides three independent implementations (Pydantic AI, LangGraph, smolagents) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
+These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, advanced tool calling with MCP, and A2A (Agent-to-Agent) multi-agent communication. Each lab provides four independent implementations (Pydantic AI, LangGraph, smolagents, Google ADK) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
 > **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
 
@@ -52,6 +52,7 @@ OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard 
 | Pydantic AI | 1.76+ | Primary (most labs) | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
 | LangGraph | 1.1+ | Stateful graph patterns | Manual via `@observe` on each node + `traced_llm_call()` |
 | smolagents | 1.22+ | Agent-native patterns | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
+| Google ADK | 1.31+ | Production-grade agent runner | Via `@observe` wrappers + `LiteLlm` for multi-provider routing; auto OTEL passthrough |
 
 ### Prerequisites
 
@@ -306,6 +307,44 @@ def run(query: str) -> str:
 - Use `traced_llm_call()` inside tools when you need a sub-LLM-call (e.g., for verification)
 - `agent.memory.steps` gives post-run access to tool calls, steps, and reasoning
 
+### Google ADK + Langfuse
+
+Google ADK is a production-grade agent runner: `LlmAgent` + `LiteLlm` (for multi-provider routing) + `InMemoryRunner` (event-stream execution). Tools are plain Python functions — no decorator needed — and Langfuse tracing is layered via `@observe` wrappers.
+
+```python
+from google.adk.agents import LlmAgent
+from google.adk.models.lite_llm import LiteLlm
+from langfuse import get_client, observe
+from labs._lab_common import traced_llm_call, run_adk_agent_sync, get_adk_model
+
+langfuse = get_client()
+
+# 1. Model via LiteLlm — routes to Ollama / Gemini / Azure / Bedrock by env
+model = get_adk_model()  # resolves from LLM_PROVIDER + *_MODEL env vars
+
+# 2. Tools are naked functions with Google-style docstrings
+def search(query: str) -> str:
+    """Search for information about a topic.
+
+    Args:
+        query: The search term.
+    """
+    return f"Search result for: {query}"
+
+# 3. Create agent and run via the sync wrapper (ADK has no native run_sync)
+agent = LlmAgent(name="researcher", model=model, instruction="Answer via search.", tools=[search])
+
+@observe(name="adk-agent", as_type="agent")
+def run(query: str) -> str:
+    return run_adk_agent_sync(agent, query, app_name="demo-app")
+```
+
+**Key points:**
+- ADK has **no `run_sync`**; use `run_adk_agent_sync()` (wraps `asyncio.run(runner.run_async(...))`)
+- Multimodal: build a `types.Content` with mixed `Part(text=...)` + `Part(inline_data=Blob(data=bytes, mime_type="image/jpeg"))` parts — helper `adk_image_content()` does this
+- LiteLlm model strings: `ollama_chat/<model>`, `gemini/<model>`, `azure/<model>`, `bedrock/<model>`
+- Wrap the outer call with `@observe(as_type="agent")` to get a clean root span in Langfuse; use `traced_llm_call()` inside tools for sub-LLM calls
+
 ---
 
 ## Running the Labs
@@ -317,15 +356,17 @@ uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 # Or from the project root (if your venv is active):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 
-# Run all three framework implementations of a lab to compare:
+# Run all four framework implementations of a lab to compare:
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline.py
 
 # Run barebone variants (self-contained, no shared modules):
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline_barebone.py
 ```
 
 After each run, open Langfuse at `http://localhost:3000` and navigate to **Tracing** to inspect the generated traces, spans, and scores.
@@ -334,20 +375,20 @@ After each run, open Langfuse at `http://localhost:3000` and navigate to **Traci
 
 | Lab | Pattern | Use Case | Standard Scripts | Barebone Scripts | OCR Scripts |
 |-----|---------|----------|-----------------|-----------------|-------------|
-| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py` | `*_pipeline_barebone.py` (×3) | `*_pipeline_ocr.py` (×6) |
-| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py` | `*_router_barebone.py` (×3) | `*_router_ocr.py` (×6) |
-| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py` | `*_parallel_barebone.py` (×3) | `*_parallel_ocr.py` (×6) |
-| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py` | `*_eval_opt_barebone.py` (×3) | `*_eval_opt_ocr.py` (×6) |
-| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py` | `*_tools_barebone.py` (×3) | — |
-| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py` | `*_react_barebone.py` (×3) | — |
-| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py` | `*_planning_barebone.py` (×3) | — |
-| 08 | RAG Agent | Knowledge base Q&A with citations | `pydantic_ai_rag.py`, `langgraph_rag.py`, `smolagents_rag.py` | `*_rag_barebone.py` (×3) | — |
-| 09 | Tool Calling + MCP | Multi-domain tool orchestration | `pydantic_ai_mcp.py`, `langgraph_mcp.py`, `smolagents_mcp.py` + `mcp_server.py` | `*_mcp_barebone.py` (×3) | — |
-| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | `pydantic_ai_rag_rerank.py`, `langgraph_rag_rerank.py`, `smolagents_rag_rerank.py` | `*_rag_rerank_barebone.py` (×3) | — |
-| 11 | GraphRAG | Knowledge graph-based retrieval | `pydantic_ai_graphrag.py`, `langgraph_graphrag.py`, `smolagents_graphrag.py` | `*_graphrag_barebone.py` (×3) | — |
-| 12 | A2A Communication | Agent-to-Agent specialist routing | `pydantic_ai_a2a.py`, `langgraph_a2a.py`, `smolagents_a2a.py` | `*_a2a_barebone.py` (×3) | — |
-| 13 | A2A Orchestrator | Dynamic task decomposition | `pydantic_ai_a2a_orchestrator.py`, `langgraph_a2a_orchestrator.py`, `smolagents_a2a_orchestrator.py` | `*_a2a_orchestrator_barebone.py` (×3) | — |
-| 14 | A2A Debate | Multi-perspective argumentation | `pydantic_ai_a2a_debate.py`, `langgraph_a2a_debate.py`, `smolagents_a2a_debate.py` | `*_a2a_debate_barebone.py` (×3) | — |
+| 01 | Pipeline / Prompt Chain | Customer feedback processing | `pydantic_ai_pipeline.py`, `langgraph_pipeline.py`, `smolagents_pipeline.py`, `adk_pipeline.py` | `*_pipeline_barebone.py` (×4) | `*_pipeline_ocr.py` (×8) |
+| 02 | Router | Support ticket routing | `pydantic_ai_router.py`, `langgraph_router.py`, `smolagents_router.py`, `adk_router.py` | `*_router_barebone.py` (×4) | `*_router_ocr.py` (×8) |
+| 03 | Parallelization | Product review multi-analysis | `pydantic_ai_parallel.py`, `langgraph_parallel.py`, `smolagents_parallel.py`, `adk_parallel.py` | `*_parallel_barebone.py` (×4) | `*_parallel_ocr.py` (×8) |
+| 04 | Evaluator-Optimizer Loop | Technical Q&A refinement | `pydantic_ai_eval_opt.py`, `langgraph_eval_opt.py`, `smolagents_eval_opt.py`, `adk_eval_opt.py` | `*_eval_opt_barebone.py` (×4) | `*_eval_opt_ocr.py` (×8) |
+| 05 | Tool Use | Research assistant | `pydantic_ai_tools.py`, `langgraph_tools.py`, `smolagents_tools.py`, `adk_tools.py` | `*_tools_barebone.py` (×4) | — |
+| 06 | ReAct Agent | Fact verification | `pydantic_ai_react.py`, `langgraph_react.py`, `smolagents_react.py`, `adk_react.py` | `*_react_barebone.py` (×4) | — |
+| 07 | Planning Agent | Technology research planner | `pydantic_ai_planning.py`, `langgraph_planning.py`, `smolagents_planning.py`, `adk_planning.py` | `*_planning_barebone.py` (×4) | — |
+| 08 | RAG Agent | Knowledge base Q&A with citations | `pydantic_ai_rag.py`, `langgraph_rag.py`, `smolagents_rag.py`, `adk_rag.py` | `*_rag_barebone.py` (×4) | — |
+| 09 | Tool Calling + MCP | Multi-domain tool orchestration | `pydantic_ai_mcp.py`, `langgraph_mcp.py`, `smolagents_mcp.py`, `adk_mcp.py` + `mcp_server.py` | `*_mcp_barebone.py` (×4) | — |
+| 10 | RAG with Reranking | Multi-strategy retrieval + LLM reranking | `pydantic_ai_rag_rerank.py`, `langgraph_rag_rerank.py`, `smolagents_rag_rerank.py`, `adk_rag_rerank.py` | `*_rag_rerank_barebone.py` (×4) | — |
+| 11 | GraphRAG | Knowledge graph-based retrieval | `pydantic_ai_graphrag.py`, `langgraph_graphrag.py`, `smolagents_graphrag.py`, `adk_graphrag.py` | `*_graphrag_barebone.py` (×4) | — |
+| 12 | A2A Communication | Agent-to-Agent specialist routing | `pydantic_ai_a2a.py`, `langgraph_a2a.py`, `smolagents_a2a.py`, `adk_a2a.py` | `*_a2a_barebone.py` (×4) | — |
+| 13 | A2A Orchestrator | Dynamic task decomposition | `pydantic_ai_a2a_orchestrator.py`, `langgraph_a2a_orchestrator.py`, `smolagents_a2a_orchestrator.py`, `adk_a2a_orchestrator.py` | `*_a2a_orchestrator_barebone.py` (×4) | — |
+| 14 | A2A Debate | Multi-perspective argumentation | `pydantic_ai_a2a_debate.py`, `langgraph_a2a_debate.py`, `smolagents_a2a_debate.py`, `adk_a2a_debate.py` | `*_a2a_debate_barebone.py` (×4) | — |
 
 ---
 
@@ -404,26 +445,30 @@ Four customer feedback samples covering different scenarios:
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline.py
 
 # Barebone (self-contained, inline prompts, no shared imports):
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline_barebone.py
 
 # OCR variants:
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline_ocr.py
 
 # OCR barebone variants:
 uv run python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr_barebone.py
 uv run python labs/lab01_pipeline_chain/langgraph_pipeline_ocr_barebone.py
 uv run python labs/lab01_pipeline_chain/smolagents_pipeline_ocr_barebone.py
+uv run python labs/lab01_pipeline_chain/adk_pipeline_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
+`lab-01`, `pipeline`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -485,26 +530,30 @@ Six support queries with expected routing labels:
 uv run python labs/lab02_router/pydantic_ai_router.py
 uv run python labs/lab02_router/langgraph_router.py
 uv run python labs/lab02_router/smolagents_router.py
+uv run python labs/lab02_router/adk_router.py
 
 # Barebone:
 uv run python labs/lab02_router/pydantic_ai_router_barebone.py
 uv run python labs/lab02_router/langgraph_router_barebone.py
 uv run python labs/lab02_router/smolagents_router_barebone.py
+uv run python labs/lab02_router/adk_router_barebone.py
 
 # OCR variants:
 uv run python labs/lab02_router/pydantic_ai_router_ocr.py
 uv run python labs/lab02_router/langgraph_router_ocr.py
 uv run python labs/lab02_router/smolagents_router_ocr.py
+uv run python labs/lab02_router/adk_router_ocr.py
 
 # OCR barebone variants:
 uv run python labs/lab02_router/pydantic_ai_router_ocr_barebone.py
 uv run python labs/lab02_router/langgraph_router_ocr_barebone.py
 uv run python labs/lab02_router/smolagents_router_ocr_barebone.py
+uv run python labs/lab02_router/adk_router_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
+`lab-02`, `router`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -562,26 +611,30 @@ Three inputs for multi-analysis:
 uv run python labs/lab03_parallelization/pydantic_ai_parallel.py
 uv run python labs/lab03_parallelization/langgraph_parallel.py
 uv run python labs/lab03_parallelization/smolagents_parallel.py
+uv run python labs/lab03_parallelization/adk_parallel.py
 
 # Barebone:
 uv run python labs/lab03_parallelization/pydantic_ai_parallel_barebone.py
 uv run python labs/lab03_parallelization/langgraph_parallel_barebone.py
 uv run python labs/lab03_parallelization/smolagents_parallel_barebone.py
+uv run python labs/lab03_parallelization/adk_parallel_barebone.py
 
 # OCR variants:
 uv run python labs/lab03_parallelization/pydantic_ai_parallel_ocr.py
 uv run python labs/lab03_parallelization/langgraph_parallel_ocr.py
 uv run python labs/lab03_parallelization/smolagents_parallel_ocr.py
+uv run python labs/lab03_parallelization/adk_parallel_ocr.py
 
 # OCR barebone variants:
 uv run python labs/lab03_parallelization/pydantic_ai_parallel_ocr_barebone.py
 uv run python labs/lab03_parallelization/langgraph_parallel_ocr_barebone.py
 uv run python labs/lab03_parallelization/smolagents_parallel_ocr_barebone.py
+uv run python labs/lab03_parallelization/adk_parallel_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
+`lab-03`, `parallelization`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -643,26 +696,30 @@ Six technical questions (easy → hard, so later questions are more likely to re
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt.py
+uv run python labs/lab04_evaluator_optimizer/adk_eval_opt.py
 
 # Barebone:
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_barebone.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_barebone.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_barebone.py
+uv run python labs/lab04_evaluator_optimizer/adk_eval_opt_barebone.py
 
 # OCR variants:
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_ocr.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_ocr.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr.py
+uv run python labs/lab04_evaluator_optimizer/adk_eval_opt_ocr.py
 
 # OCR barebone variants:
 uv run python labs/lab04_evaluator_optimizer/pydantic_ai_eval_opt_ocr_barebone.py
 uv run python labs/lab04_evaluator_optimizer/langgraph_eval_opt_ocr_barebone.py
 uv run python labs/lab04_evaluator_optimizer/smolagents_eval_opt_ocr_barebone.py
+uv run python labs/lab04_evaluator_optimizer/adk_eval_opt_ocr_barebone.py
 ```
 
 ### Tags
 
-`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
+`lab-04`, `evaluator-optimizer`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag; OCR scripts add `ocr` tag)
 
 ---
 
@@ -741,16 +798,18 @@ docker compose up -d mcp-tools-server
 python labs/lab05_tool_use/pydantic_ai_tools.py
 python labs/lab05_tool_use/langgraph_tools.py
 python labs/lab05_tool_use/smolagents_tools.py
+python labs/lab05_tool_use/adk_tools.py
 
 # Barebone:
 python labs/lab05_tool_use/pydantic_ai_tools_barebone.py
 python labs/lab05_tool_use/langgraph_tools_barebone.py
 python labs/lab05_tool_use/smolagents_tools_barebone.py
+python labs/lab05_tool_use/adk_tools_barebone.py
 ```
 
 ### Tags
 
-`lab-05`, `tool-use`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-05`, `tool-use`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -812,16 +871,18 @@ Fact database includes entries for: python (creator, typing), docker (year), kub
 uv run python labs/lab06_react_agent/pydantic_ai_react.py
 uv run python labs/lab06_react_agent/langgraph_react.py
 uv run python labs/lab06_react_agent/smolagents_react.py
+uv run python labs/lab06_react_agent/adk_react.py
 
 # Barebone:
 uv run python labs/lab06_react_agent/pydantic_ai_react_barebone.py
 uv run python labs/lab06_react_agent/langgraph_react_barebone.py
 uv run python labs/lab06_react_agent/smolagents_react_barebone.py
+uv run python labs/lab06_react_agent/adk_react_barebone.py
 ```
 
 ### Tags
 
-`lab-06`, `react`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-06`, `react`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -879,16 +940,18 @@ Research database includes entries for: postgresql, mongodb, redis, fastapi, dja
 uv run python labs/lab07_planning_agent/pydantic_ai_planning.py
 uv run python labs/lab07_planning_agent/langgraph_planning.py
 uv run python labs/lab07_planning_agent/smolagents_planning.py
+uv run python labs/lab07_planning_agent/adk_planning.py
 
 # Barebone:
 uv run python labs/lab07_planning_agent/pydantic_ai_planning_barebone.py
 uv run python labs/lab07_planning_agent/langgraph_planning_barebone.py
 uv run python labs/lab07_planning_agent/smolagents_planning_barebone.py
+uv run python labs/lab07_planning_agent/adk_planning_barebone.py
 ```
 
 ### Tags
 
-`lab-07`, `planning`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-07`, `planning`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -943,16 +1006,18 @@ The Corrective RAG pipeline has 4 stages with a conditional refinement loop:
 python labs/lab08_rag/pydantic_ai_rag.py
 python labs/lab08_rag/langgraph_rag.py
 python labs/lab08_rag/smolagents_rag.py
+python labs/lab08_rag/adk_rag.py
 
 # Barebone (self-contained)
 python labs/lab08_rag/pydantic_ai_rag_barebone.py
 python labs/lab08_rag/langgraph_rag_barebone.py
 python labs/lab08_rag/smolagents_rag_barebone.py
+python labs/lab08_rag/adk_rag_barebone.py
 ```
 
 ### Tags
 
-`lab-08`, `rag`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-08`, `rag`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1032,16 +1097,18 @@ docker compose up -d mcp-server mongodb
 python labs/lab09_tool_calling_mcp/pydantic_ai_mcp.py
 python labs/lab09_tool_calling_mcp/langgraph_mcp.py
 python labs/lab09_tool_calling_mcp/smolagents_mcp.py
+python labs/lab09_tool_calling_mcp/adk_mcp.py
 
 # Barebone (self-contained)
 python labs/lab09_tool_calling_mcp/pydantic_ai_mcp_barebone.py
 python labs/lab09_tool_calling_mcp/langgraph_mcp_barebone.py
 python labs/lab09_tool_calling_mcp/smolagents_mcp_barebone.py
+python labs/lab09_tool_calling_mcp/adk_mcp_barebone.py
 ```
 
 ### Tags
 
-`lab-09`, `tool-calling`, `mcp`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-09`, `tool-calling`, `mcp`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1098,16 +1165,18 @@ The retrieve-then-rerank pipeline has 4 stages:
 python labs/lab10_rag_rerank/pydantic_ai_rag_rerank.py
 python labs/lab10_rag_rerank/langgraph_rag_rerank.py
 python labs/lab10_rag_rerank/smolagents_rag_rerank.py
+python labs/lab10_rag_rerank/adk_rag_rerank.py
 
 # Barebone (self-contained)
 python labs/lab10_rag_rerank/pydantic_ai_rag_rerank_barebone.py
 python labs/lab10_rag_rerank/langgraph_rag_rerank_barebone.py
 python labs/lab10_rag_rerank/smolagents_rag_rerank_barebone.py
+python labs/lab10_rag_rerank/adk_rag_rerank_barebone.py
 ```
 
 ### Tags
 
-`lab-10`, `rag-rerank`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-10`, `rag-rerank`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1171,16 +1240,18 @@ The GraphRAG pipeline has two phases:
 python labs/lab11_graphrag/pydantic_ai_graphrag.py
 python labs/lab11_graphrag/langgraph_graphrag.py
 python labs/lab11_graphrag/smolagents_graphrag.py
+python labs/lab11_graphrag/adk_graphrag.py
 
 # Barebone (self-contained)
 python labs/lab11_graphrag/pydantic_ai_graphrag_barebone.py
 python labs/lab11_graphrag/langgraph_graphrag_barebone.py
 python labs/lab11_graphrag/smolagents_graphrag_barebone.py
+python labs/lab11_graphrag/adk_graphrag_barebone.py
 ```
 
 ### Tags
 
-`lab-11`, `graphrag`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-11`, `graphrag`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1226,16 +1297,18 @@ Data is loaded from `synthetic_data/user_inputs/lab12_a2a_communication.json`:
 python labs/lab12_a2a_communication/pydantic_ai_a2a.py
 python labs/lab12_a2a_communication/langgraph_a2a.py
 python labs/lab12_a2a_communication/smolagents_a2a.py
+python labs/lab12_a2a_communication/adk_a2a.py
 
 # Barebone (self-contained)
 python labs/lab12_a2a_communication/pydantic_ai_a2a_barebone.py
 python labs/lab12_a2a_communication/langgraph_a2a_barebone.py
 python labs/lab12_a2a_communication/smolagents_a2a_barebone.py
+python labs/lab12_a2a_communication/adk_a2a_barebone.py
 ```
 
 ### Tags
 
-`lab-12`, `a2a`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-12`, `a2a`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1277,16 +1350,18 @@ Data is loaded from `synthetic_data/user_inputs/lab13_a2a_orchestrator.json`:
 python labs/lab13_a2a_orchestrator/pydantic_ai_a2a_orchestrator.py
 python labs/lab13_a2a_orchestrator/langgraph_a2a_orchestrator.py
 python labs/lab13_a2a_orchestrator/smolagents_a2a_orchestrator.py
+python labs/lab13_a2a_orchestrator/adk_a2a_orchestrator.py
 
 # Barebone (self-contained)
 python labs/lab13_a2a_orchestrator/pydantic_ai_a2a_orchestrator_barebone.py
 python labs/lab13_a2a_orchestrator/langgraph_a2a_orchestrator_barebone.py
 python labs/lab13_a2a_orchestrator/smolagents_a2a_orchestrator_barebone.py
+python labs/lab13_a2a_orchestrator/adk_a2a_orchestrator_barebone.py
 ```
 
 ### Tags
 
-`lab-13`, `a2a-orchestrator`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-13`, `a2a-orchestrator`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1327,16 +1402,18 @@ Data is loaded from `synthetic_data/user_inputs/lab14_a2a_debate.json`:
 python labs/lab14_a2a_debate/pydantic_ai_a2a_debate.py
 python labs/lab14_a2a_debate/langgraph_a2a_debate.py
 python labs/lab14_a2a_debate/smolagents_a2a_debate.py
+python labs/lab14_a2a_debate/adk_a2a_debate.py
 
 # Barebone (self-contained)
 python labs/lab14_a2a_debate/pydantic_ai_a2a_debate_barebone.py
 python labs/lab14_a2a_debate/langgraph_a2a_debate_barebone.py
 python labs/lab14_a2a_debate/smolagents_a2a_debate_barebone.py
+python labs/lab14_a2a_debate/adk_a2a_debate_barebone.py
 ```
 
 ### Tags
 
-`lab-14`, `a2a-debate`, `pydantic-ai` / `langgraph` / `smolagents` (barebone scripts add `barebone` tag)
+`lab-14`, `a2a-debate`, `pydantic-ai` / `langgraph` / `smolagents` / `google-adk` (barebone scripts add `barebone` tag)
 
 ---
 
@@ -1477,6 +1554,7 @@ For comprehensive coverage of each framework's API, Langfuse configuration, and 
 - **[Pydantic AI Guide](guide-pydantic-ai.md)** — Agents, tools, structured output, async parallelism, and OTEL-native Langfuse integration
 - **[LangGraph Guide](guide-langgraph.md)** — StateGraph, conditional edges, cyclic loops, fan-out, and manual Langfuse tracing via `@observe` + `traced_llm_call`
 - **[smolagents Guide](guide-smolagents.md)** — ToolCallingAgent, `@tool` docstring requirements, memory/step inspection, and OTEL-native Langfuse integration
+- **[Google ADK Guide](guide-adk.md)** — LlmAgent + LiteLlm + InMemoryRunner, multi-provider routing, multimodal `Content`/`Part`/`Blob`, and `@observe`-wrapped Langfuse integration
 
 ### Presentations
 

@@ -77,3 +77,37 @@ Langfuse renders image previews when the logged input uses `{"type": "image_url"
 Gemma 4 and Qwen 3.5 have a thinking/reasoning mode enabled by default. With `max_tokens=200`, the model spends all tokens on internal reasoning and returns empty content.
 
 **Fix:** `OllamaClient` uses the native `/api/chat` endpoint with `think: false` (controlled by `OLLAMA_THINK` env var). Default `max_tokens` is 2048 across all labs. For Langfuse server-side evaluators, set output token limit to 4096+ in the UI.
+
+---
+
+## Google ADK Has No `run_sync` — Runner Is Async-Only
+
+ADK's `InMemoryRunner.run_async()` returns an async event generator (`AsyncIterator[Event]`). There is no synchronous counterpart, so calling ADK from sync lab scripts requires wrapping the coroutine in `asyncio.run()` (or `nest_asyncio` inside Jupyter).
+
+**Impact:** Every ADK lab invokes the runner via a helper `run_adk_agent_sync(agent, text, *, app_name)` in `labs/_lab_common.py`. The helper creates a fresh session per call, iterates events until `ev.is_final_response()`, and concatenates final text parts. Barebone variants inline the same pattern locally.
+
+**Fix:** Use the shared helper — do not try to `await` directly from a sync function.
+
+---
+
+## ADK Tools Use Plain Python Functions, Not Decorators
+
+Unlike smolagents (`@tool`) or Pydantic AI (`@agent.tool_plain`), Google ADK accepts naked Python functions with Google-style docstrings as tools. An `Args:` section in the docstring is still required so ADK can extract parameter descriptions — but there is no decorator to remember.
+
+**Impact:** Copying a tool from a smolagents script to an ADK script means removing `@tool`, not keeping it. Keeping the decorator does not crash ADK but produces a wrapper object that ADK cannot introspect for parameters.
+
+---
+
+## ADK Multimodal Needs `types.Content` with Mixed Parts
+
+ADK sends multimodal input as a `google.genai.types.Content` object containing one or more `Part` objects. A text part is `types.Part(text=...)`; an image part is `types.Part(inline_data=types.Blob(data=<bytes>, mime_type="image/jpeg"))`. Passing an OpenAI-style `image_url` payload silently produces text-only calls.
+
+**Fix:** `_lab_common.py` exposes `adk_image_content(prompt_text, img_bytes, mime_type="image/jpeg")` which builds the correct `Content` object. OCR labs use this helper to pair the prompt with the raw image bytes.
+
+---
+
+## ADK + LiteLlm Model String Format Is Provider-Prefixed
+
+`LiteLlm(model="ollama_chat/gemma4:e2b", api_base="http://localhost:11434")` — the provider prefix (`ollama_chat/`, `gemini/`, `azure/`, `bedrock/`) is mandatory. Omitting the prefix causes LiteLLM to default to OpenAI routing and fail with auth errors.
+
+**Fix:** `get_adk_model()` in `_lab_common.py` builds the correct `LiteLlm` instance for the active `LLM_PROVIDER`. Barebone scripts hardcode `ollama_chat/{MODEL}` since they are Ollama-only by convention.

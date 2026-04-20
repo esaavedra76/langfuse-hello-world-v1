@@ -1,10 +1,11 @@
 """
 Shared utilities for all agentic architecture lab scripts.
 
-Provides model configuration for three frameworks:
-  - Pydantic AI (Agent + OpenAIChatModel + OllamaProvider)
-  - LangGraph  (StateGraph with raw LLM calls via llm_client)
-  - smolagents (ToolCallingAgent + OpenAIServerModel)
+Provides model configuration for four frameworks:
+  - Pydantic AI   (Agent + OpenAIChatModel + OllamaProvider)
+  - LangGraph     (StateGraph with raw LLM calls via llm_client)
+  - smolagents    (ToolCallingAgent + OpenAIServerModel)
+  - Google ADK    (LlmAgent + LiteLlm + InMemoryRunner)
 
 Also provides Langfuse initialization, tracing helpers, and display utilities.
 """
@@ -128,6 +129,103 @@ def get_smolagents_model():
         )
     else:
         return OpenAIServerModel(model_id=MODEL)
+
+
+# ── Google ADK ──────────────────────────────────────────────────────────────
+
+def get_adk_model():
+    """Return a google-adk LiteLlm model wired to the active LLM provider.
+
+    ADK wraps any OpenAI-compatible endpoint through LiteLlm, so the same
+    Ollama / Azure / GCP / AWS switch from llm_client.py can be honored.
+    """
+    from google.adk.models.lite_llm import LiteLlm
+
+    provider = get_provider()
+    if provider == "ollama":
+        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        return LiteLlm(model=f"ollama_chat/{MODEL}", api_base=base)
+    if provider == "azure":
+        return LiteLlm(
+            model=f"azure/{MODEL}",
+            api_base=os.environ["AZURE_OPENAI_ENDPOINT"],
+            api_key=os.environ["AZURE_OPENAI_API_KEY"],
+            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview"),
+        )
+    if provider == "gcp":
+        return LiteLlm(
+            model=f"gemini/{MODEL}",
+            api_key=os.environ["GEMINI_API_KEY"],
+        )
+    if provider == "aws":
+        return LiteLlm(model=f"bedrock/{MODEL}")
+    # Plain OpenAI-compatible default
+    return LiteLlm(model=MODEL)
+
+
+def run_adk_agent_sync(
+    agent,
+    user_input,
+    *,
+    app_name: str = "lab-adk",
+    user_id: str = "lab-user",
+) -> str:
+    """Run a Google ADK agent synchronously and return the final text response.
+
+    ``user_input`` may be a plain string or a pre-built ``google.genai.types.Content``
+    (needed for multimodal / image inputs in OCR labs).
+    """
+    import asyncio
+    from google.adk.runners import InMemoryRunner
+    from google.genai import types
+
+    runner = InMemoryRunner(agent=agent, app_name=app_name)
+
+    if isinstance(user_input, str):
+        content = types.Content(role="user", parts=[types.Part(text=user_input)])
+    else:
+        content = user_input
+
+    async def _run():
+        session = await runner.session_service.create_session(
+            app_name=app_name, user_id=user_id,
+        )
+        final = ""
+        async for event in runner.run_async(
+            user_id=user_id, session_id=session.id, new_message=content,
+        ):
+            if event.is_final_response() and event.content and event.content.parts:
+                final = "".join(
+                    p.text for p in event.content.parts if getattr(p, "text", None)
+                )
+        return final
+
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():  # Jupyter / nested loop
+            import nest_asyncio  # type: ignore
+
+            nest_asyncio.apply()
+            return loop.run_until_complete(_run())
+    except RuntimeError:
+        pass
+    return asyncio.run(_run())
+
+
+def adk_image_content(prompt_text: str, img_bytes: bytes, *, media_type: str = "image/jpeg"):
+    """Build an ADK multimodal ``Content`` combining a prompt and an inline image.
+
+    Used by OCR labs (01-04) where the image bytes are sent alongside text.
+    """
+    from google.genai import types
+
+    return types.Content(
+        role="user",
+        parts=[
+            types.Part(text=prompt_text),
+            types.Part(inline_data=types.Blob(data=img_bytes, mime_type=media_type)),
+        ],
+    )
 
 
 # ── Raw LLM calls (for LangGraph nodes) ────────────────────────────────────

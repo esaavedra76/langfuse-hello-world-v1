@@ -78,10 +78,10 @@ def card(slide, left, top, width, height, color=BG_CARD):
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Agentic Architecture Labs", 44, WHITE, True, PP_ALIGN.CENTER)
-tb(s, 1, 2.5, 11.3, 0.8, "14 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
-tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "109 runnable lab scripts (42 standard + 42 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
-tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md", 14, GRAY, False, PP_ALIGN.CENTER)
+tb(s, 1, 2.5, 11.3, 0.8, "14 Patterns  x  4 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
+tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Google ADK 1.31  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "145 runnable lab scripts (56 standard + 56 barebone + 32 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md  |  docs/guide-adk.md", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Labs Overview Table
@@ -89,7 +89,7 @@ tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  d
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "14 Architecture Pattern Labs", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "Each lab: same use case, 3 implementations + OCR variants for labs 01-04, full Langfuse traces + scores", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "Each lab: same use case, 4 implementations + OCR variants for labs 01-04, full Langfuse traces + scores", 18, ACCENT_LIGHT)
 
 labs = [
     ("01", "Pipeline Chain", "Customer feedback: extract > classify > summarize", "Per-stage timing, validation gates", "pipeline-chain"),
@@ -409,7 +409,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 109 scripts (barebone variants inline all code; labs 05, 09, 12-14 require Docker services)", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 145 scripts (barebone variants inline all code; labs 05, 09, 12-14 require Docker services)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [

@@ -80,7 +80,7 @@ add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Model Context Protocol (MCP) Deep Dive", 44, WHITE, True, PP_ALIGN.CENTER)
 tb(s, 1, 2.5, 11.3, 0.8, "Connecting LLM agents to tools, resources, and data", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
 tb(s, 1, 3.8, 11.3, 0.5, "Open standard by Anthropic  |  JSON-RPC 2.0  |  Streamable HTTP transport", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "2 Docker MCP servers  |  11 tools  |  3 framework integrations  |  Langfuse observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "2 Docker MCP servers  |  11 tools  |  4 framework integrations  |  Langfuse observability", 20, GREEN, False, PP_ALIGN.CENTER)
 tb(s, 1, 6.0, 11.3, 0.5, "Lab 05 (Tool Use)  |  Lab 09 (Tool Calling + MCP)", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -768,7 +768,7 @@ for i, (num, title, desc, clr) in enumerate(practices):
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Labs Using MCP", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "Two labs demonstrate MCP tool integration across all three frameworks", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "Two labs demonstrate MCP tool integration across all four frameworks", 18, ACCENT_LIGHT)
 
 # Lab 05 card
 card(s, 0.5, 1.5, 5.8, 4.5, RGBColor(0x1A, 0x30, 0x55))

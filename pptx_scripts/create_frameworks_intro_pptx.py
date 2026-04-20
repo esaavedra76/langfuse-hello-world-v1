@@ -131,7 +131,7 @@ cd(s, 8.3, 4.5, 2.5, 0.6, RGBColor(0x1A, 0x30, 0x25))
 tb(s, 8.3, 4.53, 2.5, 0.5, "smolagents", 18, TL, True, PP_ALIGN.CENTER)
 
 tb(s, 1, 5.5, 11.3, 0.3, "Primary", 13, BL, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.85, 11.3, 0.4, "14 labs  |  109 implementations (42 standard + 42 barebone + 24 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.85, 11.3, 0.4, "14 labs  |  145 implementations (56 standard + 56 barebone + 32 OCR + 1 MCP)  |  Full Langfuse observability", 16, GR, False, PP_ALIGN.CENTER)
 
 # ══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Table of Contents
@@ -1536,8 +1536,8 @@ add_svg(s, "intro-architecture-patterns-matrix.svg", 0.8, 1.3, 11.5)
 # SLIDE 36 — Lab Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "14 Labs — 3 Frameworks Each", 36, W, True)
-tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 3 frameworks + barebone variants + OCR = 109 runnable scripts", 18, ALIGHT)
+tb(s, 0.8, 0.2, 11.7, 0.6, "14 Labs — 4 Frameworks Each", 36, W, True)
+tb(s, 0.8, 0.75, 11.7, 0.4, "Every pattern in 4 frameworks + barebone variants + OCR = 145 runnable scripts", 18, ALIGHT)
 
 cd(s, 0.5, 1.2, 12.3, 0.35, ACCENT)
 tb(s, 0.6, 1.21, 0.5, 0.3, "#", 11, W, True)
@@ -1595,8 +1595,8 @@ takeaways = [
     ("Pydantic AI is your default", "Type-safe, transparent, OTEL-native — covers most production patterns", BL),
     ("LangGraph for complex flows", "When you need cycles, conditional routing, or explicit graph structure", PU),
     ("smolagents for learning", "Read the source, understand ReAct, prototype quickly", TL),
-    ("All three trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
-    ("109 runnable implementations", "14 patterns × 3 frameworks × 2 variants + 24 OCR + 1 MCP — run, compare, learn", YE),
+    ("All four trace to Langfuse", "Observability is consistent — compare frameworks on the same dashboard", GR),
+    ("145 runnable implementations", "14 patterns × 4 frameworks × 2 variants + 32 OCR + 1 MCP — run, compare, learn", YE),
 ]
 
 for i, (title, desc, color) in enumerate(takeaways):
