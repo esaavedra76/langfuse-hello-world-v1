@@ -200,7 +200,13 @@
       "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/blackbox)",
       "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/prometheus)",
       "Bash(docker port langfuse-web:*)",
-      "Bash(git reset:*)"
+      "Bash(git reset:*)",
+      "WebFetch(domain:reference.langchain.com)",
+      "Bash(.venv/Scripts/python.exe *)"
     ]
-  }
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "shadcn"
+  ]
 }

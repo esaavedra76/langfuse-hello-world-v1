@@ -811,6 +811,7 @@ See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and w
 | 12 | A2A Communication | Agent-to-Agent specialist routing via Agent Cards | Agent discovery, task routing, specialist coordination | — |
 | 13 | A2A Orchestrator | Dynamic task decomposition with worker agents | Sub-task creation, worker dispatch, result synthesis | — |
 | 14 | A2A Debate | Multi-perspective argumentation with judge | Argument quality, perspective diversity, consensus scoring | — |
+| 15 | Deep Agent | Bundled "Claude Code-style" harness: planning + virtual filesystem + subagent delegation (LangChain `deepagents`) | Plan/TODO span, virtual FS ops, subagent context isolation | — |
 
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
@@ -829,7 +830,13 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
+
+# Run Lab 15 (deepagents — single framework, not the 3-framework pattern):
+python labs/lab15_deep_agent/deepagents_research.py
+python labs/lab15_deep_agent/deepagents_research_barebone.py
 ```
+
+> **Lab 15 note:** `deepagents` is a higher-level harness *on top of* LangGraph that bundles planning, a virtual filesystem, and subagent delegation — it's a pattern, not a 4th framework peer to Pydantic AI / LangGraph / smolagents, so it has a single implementation. The planning + tool-calling discipline is demanding for small models — use `gemma4:26b` or `gemma4:31b` (or any cloud provider) for best results. The default `gemma4:e2b` will likely skip steps.
 
 **Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
 

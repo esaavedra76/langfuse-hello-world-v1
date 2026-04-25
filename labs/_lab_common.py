@@ -130,6 +130,69 @@ def get_smolagents_model():
         return OpenAIServerModel(model_id=MODEL)
 
 
+# ── LangChain chat model (for deepagents) ──────────────────────────────────
+
+def get_langchain_chat_model(temperature: float = 0.7, max_tokens: int = DEFAULT_MAX_TOKENS):
+    """Return a LangChain BaseChatModel configured for the active LLM provider.
+
+    Used by Lab 15 (deepagents). Requires ``langchain-openai`` for the
+    Ollama / Azure / Gemini-AI-Studio paths; ``langchain-google-genai`` (a
+    transitive dep of deepagents) for account-bound Gemini keys; and
+    ``langchain-aws`` (optional) for Bedrock.
+    """
+    from langchain_openai import ChatOpenAI
+
+    provider = get_provider()
+    if provider == "ollama":
+        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        return ChatOpenAI(
+            model=MODEL,
+            base_url=f"{base}/v1",
+            api_key="ollama",
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+    if provider == "azure":
+        from langchain_openai import AzureChatOpenAI
+
+        return AzureChatOpenAI(
+            azure_deployment=MODEL,
+            azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
+            api_key=os.environ["AZURE_OPENAI_API_KEY"],
+            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2025-04-01-preview"),
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+    if provider == "gcp":
+        api_key = os.environ["GEMINI_API_KEY"]
+        if api_key.startswith("AIza"):
+            return ChatOpenAI(
+                model=MODEL,
+                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+                api_key=api_key,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+        from langchain_google_genai import ChatGoogleGenerativeAI
+
+        return ChatGoogleGenerativeAI(
+            model=MODEL,
+            google_api_key=api_key,
+            temperature=temperature,
+            max_output_tokens=max_tokens,
+        )
+    if provider == "aws":
+        from langchain_aws import ChatBedrockConverse
+
+        return ChatBedrockConverse(
+            model_id=MODEL,
+            region_name=os.getenv("AWS_REGION", "us-east-1"),
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+    return ChatOpenAI(model=MODEL, temperature=temperature, max_tokens=max_tokens)
+
+
 # ── Raw LLM calls (for LangGraph nodes) ────────────────────────────────────
 
 def call_llm(

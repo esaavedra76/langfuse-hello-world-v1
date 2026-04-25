@@ -1,0 +1,14 @@
+{
+  "goals": [
+    "Compare three database technologies — PostgreSQL, MongoDB, and Redis — and recommend which one fits a real-time leaderboard service. Save the final report to final.md.",
+    "Compare FastAPI, Django, and Flask for a small internal API that needs auto-generated OpenAPI docs and async support. Save the final report to final.md."
+  ],
+  "research_database": {
+    "postgresql": "PostgreSQL is an advanced open-source relational database. ACID compliant, supports JSON, full-text search, and complex queries. Best for structured data, complex joins, and transactions. Latency: low double-digit milliseconds for indexed queries.",
+    "mongodb": "MongoDB is a document-oriented NoSQL database. Schema-flexible, horizontally scalable, uses BSON format. Best for unstructured data, rapid prototyping, and real-time analytics. Latency: single-digit milliseconds for primary-key reads.",
+    "redis": "Redis is an in-memory key-value store. Sub-millisecond latency, supports data structures (lists, sets, hashes, sorted sets). Best for caching, session storage, real-time leaderboards (ZADD/ZRANGE), and pub/sub. No durable joins.",
+    "fastapi": "FastAPI is a modern Python web framework. Async-native, automatic OpenAPI docs, type-safe with Pydantic. High performance on uvicorn/hypercorn. Great for APIs and microservices.",
+    "django": "Django is a batteries-included Python web framework. ORM, admin panel, auth, migrations built-in. Sync-first; async support added in 4.x but still partial. Best for full-featured web applications.",
+    "flask": "Flask is a lightweight Python micro-framework. Minimal core, extensible with plugins. Sync-first; async via Quart fork or extensions. Best for small apps, microservices, and learning. No built-in OpenAPI."
+  }
+}
