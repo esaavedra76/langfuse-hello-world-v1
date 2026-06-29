@@ -8,7 +8,7 @@ sensor data stored in MongoDB.
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
 
-Uses Pydantic AI's native MCP support with MCPServerStreamableHTTP.
+Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
 """
 
 import sys, os, time, asyncio
@@ -21,7 +21,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 from prompt_loader import load_prompt, load_user_inputs
 
 _lab09_data = load_user_inputs("lab09_tool_calling_mcp.json")
@@ -33,7 +33,7 @@ FRAMEWORK = "pydantic-ai"
 SYSTEM_PROMPT = load_prompt("lab09_mcp_agent.txt")
 
 model = get_pydantic_model()
-mcp_server = MCPServerStreamableHTTP(url=MCP_URL)
+mcp_server = MCPToolset(MCP_URL)
 agent = Agent(
     model,
     system_prompt=SYSTEM_PROMPT,
@@ -102,7 +102,7 @@ async def answer_query(query: str) -> str:
 async def main():
     print_header(9, "Tool Calling + MCP", FRAMEWORK)
 
-    async with agent.run_mcp_servers():
+    async with agent:
         for i, query in enumerate(QUERIES, 1):
             print(f"\n{'─' * 60}")
             print(f"  Query {i}/{len(QUERIES)}")

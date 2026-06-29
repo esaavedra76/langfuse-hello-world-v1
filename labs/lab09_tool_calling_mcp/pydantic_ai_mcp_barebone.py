@@ -7,7 +7,7 @@ streamable HTTP. Self-contained script — no imports from shared modules.
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
 
-Uses Pydantic AI's native MCP support with MCPServerStreamableHTTP.
+Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
 """
 
 import os, sys, time, asyncio
@@ -35,7 +35,7 @@ MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM
 
 from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 
 # ── Provider-aware model setup ────────────────────────────────────────────
 
@@ -98,7 +98,7 @@ SYSTEM_PROMPT = _load_prompt("lab09_mcp_agent", (
     "- Summarize findings clearly after gathering all needed data"
 ))
 
-mcp_server = MCPServerStreamableHTTP(url=MCP_URL)
+mcp_server = MCPToolset(MCP_URL)
 agent = Agent(
     model,
     system_prompt=SYSTEM_PROMPT,
@@ -171,7 +171,7 @@ async def main():
     print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
-    async with agent.run_mcp_servers():
+    async with agent:
         for i, query in enumerate(QUERIES, 1):
             print(f"\n{'─' * 60}")
             print(f"  Query {i}/{len(QUERIES)}")
