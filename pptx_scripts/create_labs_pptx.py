@@ -78,10 +78,10 @@ def card(slide, left, top, width, height, color=BG_CARD):
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 1, 1.2, 11.3, 1, "Agentic Architecture Labs", 44, WHITE, True, PP_ALIGN.CENTER)
-tb(s, 1, 2.5, 11.3, 0.8, "14 Patterns  x  3 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
-tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
-tb(s, 1, 5.0, 11.3, 0.5, "109 runnable lab scripts (42 standard + 42 barebone + 24 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
-tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md", 14, GRAY, False, PP_ALIGN.CENTER)
+tb(s, 1, 2.5, 11.3, 0.8, "14 Patterns  x  4 Frameworks  x  Langfuse Monitoring", 26, ACCENT_LIGHT, False, PP_ALIGN.CENTER)
+tb(s, 1, 3.8, 11.3, 0.5, "Pydantic AI 1.76  |  LangGraph 1.1  |  smolagents 1.22  |  Google ADK 1.31  |  Langfuse SDK 4.0", 18, GRAY, False, PP_ALIGN.CENTER)
+tb(s, 1, 5.0, 11.3, 0.5, "145 runnable lab scripts (56 standard + 56 barebone + 32 OCR + 1 MCP server) with full observability", 20, GREEN, False, PP_ALIGN.CENTER)
+tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  docs/guide-langgraph.md  |  docs/guide-smolagents.md  |  docs/guide-adk.md", 14, GRAY, False, PP_ALIGN.CENTER)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 2 — Labs Overview Table
@@ -89,7 +89,7 @@ tb(s, 1, 6.0, 11.3, 0.5, "docs/labs-guide.md  |  docs/guide-pydantic-ai.md  |  d
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "14 Architecture Pattern Labs", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "Each lab: same use case, 3 implementations + OCR variants for labs 01-04, full Langfuse traces + scores", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "Each lab: same use case, 4 implementations + OCR variants for labs 01-04, full Langfuse traces + scores", 18, ACCENT_LIGHT)
 
 labs = [
     ("01", "Pipeline Chain", "Customer feedback: extract > classify > summarize", "Per-stage timing, validation gates", "pipeline-chain"),
@@ -131,54 +131,69 @@ tb(s, 0.8, 6.72, 12, 0.25, "Run any lab:", 13, YELLOW, True)
 tb(s, 0.8, 6.92, 12, 0.25, "Standard: python labs/lab01_.../pydantic_ai_pipeline.py  |  Barebone: python labs/lab01_.../pydantic_ai_pipeline_barebone.py", 11, GRAY)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SLIDE 3 — Three Frameworks
+# SLIDE 3 — Four Frameworks
 # ═══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
-tb(s, 0.8, 0.3, 11.7, 0.7, "Three Frameworks, One Pattern", 36, WHITE, True)
+tb(s, 0.8, 0.3, 11.7, 0.7, "Four Frameworks, One Pattern", 36, WHITE, True)
 tb(s, 0.8, 0.9, 11.7, 0.4, "Compare how each framework approaches the same architecture pattern", 18, ACCENT_LIGHT)
 
 # Pydantic AI
-card(s, 0.5, 1.6, 4.0, 5.0, RGBColor(0x1A, 0x30, 0x55))
-tb(s, 0.7, 1.7, 3.6, 0.5, "Pydantic AI", 26, BLUE, True, PP_ALIGN.CENTER)
-tb(s, 0.7, 2.2, 3.6, 0.3, "v1.76  |  Primary framework", 13, GRAY, False, PP_ALIGN.CENTER)
-bullets(s, 0.7, 2.6, 3.6, 3.5, [
-    "  Type-safe agents with run_sync()",
-    "  @tool_plain / @tool with RunContext",
-    "  asyncio.gather() for parallelism",
-    "  OllamaProvider for local models",
-    "  Structured output via result_type",
-    "  OTEL-native Langfuse integration",
-    "  Most transparent / readable",
-], 14)
+card(s, 0.3, 1.6, 3.05, 5.0, RGBColor(0x1A, 0x30, 0x55))
+tb(s, 0.45, 1.7, 2.75, 0.5, "Pydantic AI", 20, BLUE, True, PP_ALIGN.CENTER)
+tb(s, 0.45, 2.2, 2.75, 0.3, "v1.84  |  Primary", 11, GRAY, False, PP_ALIGN.CENTER)
+bullets(s, 0.45, 2.55, 2.75, 3.9, [
+    "  Type-safe run_sync()",
+    "  @tool_plain + RunContext",
+    "  asyncio.gather() parallelism",
+    "  20+ providers",
+    "  Pydantic result_type",
+    "  OTEL-native Langfuse",
+    "  Most transparent",
+], 11)
 
 # LangGraph
-card(s, 4.7, 1.6, 4.0, 5.0, RGBColor(0x2A, 0x1A, 0x45))
-tb(s, 4.9, 1.7, 3.6, 0.5, "LangGraph", 26, PURPLE, True, PP_ALIGN.CENTER)
-tb(s, 4.9, 2.2, 3.6, 0.3, "v1.1  |  Stateful patterns", 13, GRAY, False, PP_ALIGN.CENTER)
-bullets(s, 4.9, 2.6, 3.6, 3.5, [
-    "  StateGraph + TypedDict state",
-    "  Conditional edges for routing",
-    "  Cyclic edges for eval-opt loops",
-    "  Fan-out / fan-in for parallel",
-    "  Uses llm_client (no langchain-openai)",
-    "  @observe on nodes for Langfuse",
-    "  Makes control flow explicit",
-], 14)
+card(s, 3.45, 1.6, 3.05, 5.0, RGBColor(0x2A, 0x1A, 0x45))
+tb(s, 3.6, 1.7, 2.75, 0.5, "LangGraph", 20, PURPLE, True, PP_ALIGN.CENTER)
+tb(s, 3.6, 2.2, 2.75, 0.3, "v1.1.8  |  Stateful", 11, GRAY, False, PP_ALIGN.CENTER)
+bullets(s, 3.6, 2.55, 2.75, 3.9, [
+    "  StateGraph + TypedDict",
+    "  Conditional edges",
+    "  Cyclic edges for loops",
+    "  Fan-out / fan-in",
+    "  llm_client (no LC-openai)",
+    "  @observe on nodes",
+    "  Explicit control flow",
+], 11)
 
 # smolagents
-card(s, 8.9, 1.6, 4.0, 5.0, RGBColor(0x1A, 0x35, 0x1A))
-tb(s, 9.1, 1.7, 3.6, 0.5, "smolagents", 26, TEAL, True, PP_ALIGN.CENTER)
-tb(s, 9.1, 2.2, 3.6, 0.3, "v1.22  |  Agent-native", 13, GRAY, False, PP_ALIGN.CENTER)
-bullets(s, 9.1, 2.6, 3.6, 3.5, [
+card(s, 6.6, 1.6, 3.05, 5.0, RGBColor(0x1A, 0x35, 0x1A))
+tb(s, 6.75, 1.7, 2.75, 0.5, "smolagents", 20, TEAL, True, PP_ALIGN.CENTER)
+tb(s, 6.75, 2.2, 2.75, 0.3, "v1.24  |  Agent-native", 11, GRAY, False, PP_ALIGN.CENTER)
+bullets(s, 6.75, 2.55, 2.75, 3.9, [
     "  ToolCallingAgent orchestrates",
-    "  @tool with Args: docstrings",
-    "  Agent decides tool call order",
-    "  Natural ReAct loop built-in",
-    "  OpenAIServerModel for Ollama",
-    "  OTEL-native Langfuse integration",
-    "  ~1000 lines — read the source",
-], 14)
+    "  @tool with Args: docstring",
+    "  Agent picks tool order",
+    "  Native ReAct loop",
+    "  OpenAIServerModel (Ollama)",
+    "  OTEL-native Langfuse",
+    "  ~1000 lines of source",
+], 11)
+
+# Google ADK
+ORANGE = RGBColor(0xFB, 0xBF, 0x24)
+card(s, 9.75, 1.6, 3.05, 5.0, RGBColor(0x35, 0x28, 0x15))
+tb(s, 9.9, 1.7, 2.75, 0.5, "Google ADK", 20, ORANGE, True, PP_ALIGN.CENTER)
+tb(s, 9.9, 2.2, 2.75, 0.3, "v1.31  |  Production", 11, GRAY, False, PP_ALIGN.CENTER)
+bullets(s, 9.9, 2.55, 2.75, 3.9, [
+    "  LlmAgent + InMemoryRunner",
+    "  LiteLlm prefix routing",
+    "  Plain Python tools + Args:",
+    "  async run_async() events",
+    "  types.Content multimodal",
+    "  @observe(as_type='agent')",
+    "  OTEL passthrough",
+], 11)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SLIDE 4 — Pydantic AI Deep Dive
@@ -409,7 +424,7 @@ bullets(s, 7.2, 1.95, 5.5, 4.5, [
 s = prs.slides.add_slide(prs.slide_layouts[6])
 add_bg(s)
 tb(s, 0.8, 0.3, 11.7, 0.7, "Shared Infrastructure", 36, WHITE, True)
-tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 109 scripts (barebone variants inline all code; labs 05, 09, 12-14 require Docker services)", 18, ACCENT_LIGHT)
+tb(s, 0.8, 0.9, 11.7, 0.4, "labs/_lab_common.py — single module powering all 145 scripts (barebone variants inline all code; labs 05, 09, 12-14 require Docker services)", 18, ACCENT_LIGHT)
 
 tb(s, 0.8, 1.5, 5.5, 0.4, "Model Configuration", 22, BLUE, True)
 exports_left = [

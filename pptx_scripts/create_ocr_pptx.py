@@ -126,7 +126,7 @@ section_divider("OCR × Architecture Patterns", "Labs 01-04 apply agentic patter
 # SLIDE — OCR Labs Overview
 # ══════════════════════════════════════════════════════════════════════════
 s = prs.slides.add_slide(prs.slide_layouts[6]); bg(s)
-tb(s, 0.8, 0.2, 11.7, 0.6, "OCR Labs: 4 Patterns × 3 Frameworks", 36, OR, True)
+tb(s, 0.8, 0.2, 11.7, 0.6, "OCR Labs: 4 Patterns × 4 Frameworks", 36, OR, True)
 tb(s, 0.8, 0.75, 11.7, 0.4, "Each architecture pattern applied to document processing with vision models", 18, ALIGHT)
 
 # Header
@@ -328,8 +328,8 @@ code_block(s, 0.7, 5.0, 5.6, 1.8, [
     "    *_ocr_barebone.py",
 ], 10)
 bl(s, 6.7, 5.0, 5.6, 1.8, [
-    "  24 OCR scripts total:",
-    "  Labs 01-04 × 3 frameworks × 2 variants",
+    "  32 OCR scripts total:",
+    "  Labs 01-04 × 4 frameworks × 2 variants",
     "  (standard + barebone)",
     "",
     "  All tagged with 'ocr' in Langfuse",
@@ -350,7 +350,7 @@ takeaways = [
     ("Score extraction accuracy per field", "field-extraction-accuracy lets you track quality per document type over time", BL),
     ("Compare clean vs dirty quality", "Expected: clean > scanned > dirty — calibrate thresholds accordingly", PU),
     ("Tag with 'ocr' for filtering", "All OCR traces tagged — filter in Langfuse to see only document processing", YE),
-    ("24 runnable OCR scripts", "Labs 01-04 × 3 frameworks × 2 variants — run, compare, learn", TL),
+    ("32 runnable OCR scripts", "Labs 01-04 × 4 frameworks × 2 variants — run, compare, learn", TL),
 ]
 for i, (title, desc, color) in enumerate(takeaways):
     y = 1.0 + i * 1.0

@@ -211,7 +211,23 @@
       "Bash(docker restart:*)",
       "WebFetch(domain:docs.langflow.org)",
       "WebFetch(domain:hub.docker.com)",
-      "Bash(docker restart langflow:*)"
+      "Bash(docker restart langflow:*)",
+      "WebFetch(domain:pypi.org)",
+      "Bash(.venv/Scripts/python.exe -c \"import pptx, PIL; print\\('pptx ok, PIL ok'\\)\")",
+      "Bash(.venv/Scripts/python.exe -m pip install --quiet python-pptx Pillow)",
+      "Bash(.venv/Scripts/python.exe -m ensurepip)",
+      "Bash(.venv/Scripts/python.exe -c \"import pptx, PIL; print\\('pptx:', pptx.__version__, 'PIL:', PIL.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_guide_adk_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_lab_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_architectures_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_labs_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_mcp_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_ocr_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_pptx.py)",
+      "Bash(.venv/Scripts/python.exe pptx_scripts/create_frameworks_intro_pptx.py)",
+      "Bash(.venv/Scripts/python.exe -c \"import pydantic_ai, langfuse; print\\('pydantic-ai', pydantic_ai.__version__\\); print\\('langfuse', langfuse.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import google.adk, langfuse; print\\('google-adk ok'\\); print\\('langfuse', langfuse.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"import pptx; print\\('pptx', pptx.__version__\\)\")"
     ]
   }
 }

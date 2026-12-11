@@ -1,8 +1,9 @@
 [project]
 name = "langfuse-hello-world-v1"
-version = "0.9.0"
-description = "Add your description here"
+version = "0.10.0"
+description = "Langfuse agentic observability labs across Pydantic AI, LangGraph, smolagents, and Google ADK."
 requires-python = ">=3.12,<4.0"
+
 dependencies = [
     "fastmcp-slim[client]>=4.2.5,<5",
     "langfuse>=5.3.0,<6",
@@ -18,6 +19,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# These extras remain available for the existing framework install configurations.
+pydantic-ai = []
+langgraph = []
+smolagents = []
+google-adk = ["google-adk>=2.16.1,<3", "litellm>=1.113.2,<2"]
 azure = ["openai>=3.66.0,<4"]
 gcp = ["openai>=3.66.0,<4"]
 aws = ["boto3>=1.44.23,<2", "boto3-stubs~=1.44.23"]

@@ -1457,6 +1457,39 @@ langfuse.flush()
 
 Uses OpenTelemetry via `SmolagentsInstrumentor`. Same pattern as other OTEL-based integrations.
 
+### Google ADK (Agent Development Kit)
+
+ADK (PyPI: `google-adk>=1.31.0,<2`) exposes `LlmAgent`, `LiteLlm` (for multi-provider routing), and `InMemoryRunner` for async event-loop execution. Langfuse integration is layered via `@observe` wrappers rather than a dedicated instrumentor — the runner's event stream is iterated from within an `@observe(as_type="agent")`-decorated function, so Langfuse captures the outer span while LiteLLM's OTEL passthrough covers individual generations.
+
+```python
+from google.adk.agents import LlmAgent
+from google.adk.models.lite_llm import LiteLlm
+from google.adk.runners import InMemoryRunner
+from google.genai import types
+from langfuse import get_client, observe
+import asyncio
+
+langfuse = get_client()
+
+model = LiteLlm(model="ollama_chat/gemma4:e2b", api_base="http://localhost:11434")
+agent = LlmAgent(name="researcher", model=model, instruction="Answer via tools.", tools=[search])
+
+@observe(name="adk-agent", as_type="agent")
+def run(prompt: str) -> str:
+    runner = InMemoryRunner(agent=agent, app_name="demo")
+    async def _run():
+        session = await runner.session_service.create_session(app_name="demo", user_id="u1")
+        content = types.Content(role="user", parts=[types.Part(text=prompt)])
+        out = ""
+        async for ev in runner.run_async(user_id="u1", session_id=session.id, new_message=content):
+            if ev.is_final_response() and ev.content and ev.content.parts:
+                out = "".join(p.text for p in ev.content.parts if getattr(p, "text", None))
+        return out
+    return asyncio.run(_run())
+```
+
+Tools are plain Python functions with Google-style docstrings (no decorator). Multimodal: build a `Content` with mixed `Part(text=...)` and `Part(inline_data=Blob(data=bytes, mime_type=...))` parts.
+
 ### Strands Agents SDK (AWS)
 
 Model-agnostic framework supporting Anthropic, OpenAI, Bedrock, and Ollama with first-class OpenTelemetry tracing that exports directly to Langfuse.

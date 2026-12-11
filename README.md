@@ -100,7 +100,14 @@ docker compose pull ollama; docker compose up -d ollama      # PowerShell
 uv sync --locked
 ```
 
-This creates a `.venv` and installs all dependencies from `pyproject.toml`. If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
+This installs the Pydantic AI, LangGraph, and smolagents labs in `.venv`. Add the `google-adk` extra to run the Google ADK variants, and add `aws` for the Bedrock demo.
+
+```bash
+uv sync --locked --extra google-adk
+uv sync --locked --extra aws
+```
+
+If you don't have `uv`, see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
 
 ### 3. Run Setup (Pull Model + Verify)
 
@@ -454,7 +461,7 @@ uv sync --extra gcp     # Google Gemini
 uv sync --extra aws     # AWS Bedrock
 ```
 
-**How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 3 frameworks (Pydantic AI, LangGraph, smolagents) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
+**How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 4 frameworks (Pydantic AI, LangGraph, smolagents, Google ADK) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
 
 ---
 
@@ -773,11 +780,11 @@ python scripts/create_ocr_sample.py --type form --variant dirty
 
 ## Agentic Architecture Labs
 
-After completing the demos, explore 14 hands-on labs that implement real agentic architecture patterns — each in 3 frameworks (Pydantic AI, LangGraph, smolagents) — with full Langfuse monitoring. Each lab comes in two variants:
+After completing the demos, explore 14 hands-on labs that implement real agentic architecture patterns — each in 4 frameworks (Pydantic AI, LangGraph, smolagents, Google ADK) — with full Langfuse monitoring. Each lab comes in two variants:
 
-- **Standard** (42 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
-- **Barebone** (42 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
-- **OCR** (24 scripts) — Multimodal document processing variants for labs 01-04 (12 standard + 12 barebone), sending actual document images (invoices, receipts, letters, forms, reports) to vision-capable models
+- **Standard** (56 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
+- **Barebone** (56 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
+- **OCR** (32 scripts) — Multimodal document processing variants for labs 01-04 (16 standard + 16 barebone), sending actual document images (invoices, receipts, letters, forms, reports) to vision-capable models
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
 
@@ -803,23 +810,26 @@ The [durable approval exercise](docs/labs-guide.md#durable-approval-with-langgra
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
 ```bash
-# Run any lab — standard (3 implementations per pattern):
+# Run any lab — standard (4 implementations per pattern):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline.py
 python labs/lab01_pipeline_chain/langgraph_pipeline.py
 python labs/lab01_pipeline_chain/smolagents_pipeline.py
+python labs/lab01_pipeline_chain/adk_pipeline.py
 
 # Run barebone variants (self-contained, no shared modules):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
+python labs/lab01_pipeline_chain/adk_pipeline_barebone.py
 
 # Run OCR variants (document processing, labs 01-04):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
+python labs/lab01_pipeline_chain/adk_pipeline_ocr.py
 ```
 
-**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, or `smolagents` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
+**Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, `smolagents`, or `google-adk` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
 
 ---
 
@@ -839,6 +849,7 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 - [Pydantic AI Guide](docs/guide-pydantic-ai.md) — Agents, tools, structured output, and Langfuse OTEL integration
 - [LangGraph Guide](docs/guide-langgraph.md) — State graphs, conditional edges, cyclic loops, and Langfuse tracing
 - [smolagents Guide](docs/guide-smolagents.md) — Tool-calling agents, ReAct loops, and Langfuse observability
+- [Google ADK Guide](docs/guide-adk.md) — LlmAgent + LiteLlm + InMemoryRunner, multi-provider routing, and @observe-wrapped Langfuse integration
 
 ## Cloud Provider Guides
 

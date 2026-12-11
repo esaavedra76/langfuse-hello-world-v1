@@ -45,8 +45,11 @@ After researching 12 major agentic AI frameworks across 10 evaluation dimensions
 | **Primary** | **Pydantic AI** | Most labs (prompt chaining, routing, parallelization, tool use, evaluator-optimizer, multi-agent) | Minimal abstraction, type-safe, all patterns visible in plain Python, best Langfuse OTEL integration, broadest LLM provider support (25+) |
 | **Secondary** | **LangGraph** | Complex stateful patterns (ReAct, planning, multi-agent supervisor, human-in-the-loop) | Graph-based state machines make control flow explicit and visual; dominant in educational courses; best for showing how state transitions work |
 | **Supplementary** | **smolagents** | Code-as-action pattern, minimal-code demonstrations | ~1,000 lines of core code; students can read the entire framework source; perfect for "how does an agent actually work" lessons |
+| **Production** | **Google ADK** | Gemini/Vertex AI-first deployments, multimodal agents | LiteLlm adapter means ADK code ported from any provider deploys unchanged to Vertex AI; `types.Blob` multimodal is simpler than most alternatives |
 
-**Key finding:** No single framework excels at all patterns while also being transparent enough for teaching. The combination above covers all 8 target architecture patterns while keeping the underlying mechanics visible to students.
+**Key finding:** No single framework excels at all patterns while also being transparent enough for teaching. The four frameworks above cover all 8 target architecture patterns while keeping the underlying mechanics visible to students, and ADK adds a clean Google-cloud production path.
+
+All four frameworks are implemented side-by-side in this repo's labs (see `labs/lab*/<framework>_*.py` for each). See [`guide-adk.md`](guide-adk.md) for the ADK-specific deep dive.
 
 **Runner-up for consideration:** OpenAI Agents SDK -- excellent simplicity and the handoff pattern is elegantly demonstrated, but it is OpenAI-centric despite claiming provider-agnosticism, and hides more of the agent loop than Pydantic AI.
 
@@ -271,10 +274,11 @@ After researching 12 major agentic AI frameworks across 10 evaluation dimensions
 | Dimension | Details |
 |-----------|---------|
 | **Creator** | Google |
-| **Current version** | Python v1.28.0 (March 2026); Java v1.0.0; TypeScript available |
+| **Current version** | Python v1.31.0 (April 2026); Java v1.0.0; TypeScript available |
 | **GitHub stars** | ~17,200 |
 | **License** | Apache 2.0 |
 | **Languages** | Python, TypeScript, Java, Go |
+| **This repo** | Implemented in all 14 labs via `LlmAgent` + `LiteLlm` + `InMemoryRunner`. See [`guide-adk.md`](guide-adk.md). |
 
 **Core philosophy:** Code-first, modular agent framework. Agent type hierarchy with workflow agents (Sequential, Parallel, Loop) and LLM-driven dynamic routing. Gemini-optimized but model-agnostic.
 
@@ -315,7 +319,8 @@ After researching 12 major agentic AI frameworks across 10 evaluation dimensions
 - Gemini-first optimization can bias behavior
 - Newer framework with smaller community
 - Less educational content available compared to LangGraph
-- Langfuse integration not first-class
+- Langfuse integration is OTEL-passthrough only (not first-class), but works well via `@observe` wrappers as this repo demonstrates
+- Async event-generator runner is less ergonomic than `agent.run(...)` — this repo wraps it in `run_adk_agent_sync` (see `labs/_lab_common.py`)
 
 ---
 
