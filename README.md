@@ -806,6 +806,7 @@ The [durable approval exercise](docs/labs-guide.md#durable-approval-with-langgra
 | 12 | A2A Communication | Agent-to-Agent specialist routing via Agent Cards | Agent discovery, task routing, specialist coordination | — |
 | 13 | A2A Orchestrator | Dynamic task decomposition with worker agents | Sub-task creation, worker dispatch, result synthesis | — |
 | 14 | A2A Debate | Multi-perspective argumentation with judge | Argument quality, perspective diversity, consensus scoring | — |
+| 15 | Deep Agent | Bundled "Claude Code-style" harness: planning + virtual filesystem + subagent delegation (LangChain `deepagents`) | Plan/TODO span, virtual FS ops, subagent context isolation | — |
 
 Labs include **OCR-sourced examples** (scanned invoices, letters, reports) alongside regular text inputs, demonstrating real-world document processing pipelines.
 
@@ -827,7 +828,13 @@ python labs/lab01_pipeline_chain/pydantic_ai_pipeline_ocr.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 python labs/lab01_pipeline_chain/adk_pipeline_ocr.py
+
+# Run Lab 15, the Deep Agents harness exercise:
+uv run labs/lab15_deep_agent/deepagents_research.py
+uv run labs/lab15_deep_agent/deepagents_research_barebone.py
 ```
+
+Lab 15 uses a LangGraph-based harness with planning, a virtual filesystem, and subagent delegation. Use a larger local model or a cloud provider for the multi-step tool calls.
 
 **Tip:** Use Langfuse tags to compare frameworks — each script tags traces with the framework name. Filter by `pydantic-ai`, `langgraph`, `smolagents`, or `google-adk` in the Tracing sidebar. Barebone scripts add a `barebone` tag for easy filtering.
 

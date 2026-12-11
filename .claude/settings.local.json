@@ -121,7 +121,7 @@
       "WebFetch(domain:ai.pydantic.dev)",
       "Bash(grep:*)",
       "Bash(ls -1 prompts/lab*.txt)",
-      "Bash(]*[├└│─═║╔╗╚╝→]\" /d/Documents/PycharmProjects/langfuse-hello-world-v1/README.md /d/Documents/PycharmProjects/langfuse-hello-world-v1/docs/*.md)",
+      "Bash(]*[\u251c\u2514\u2502\u2500\u2550\u2551\u2554\u2557\u255a\u255d\u2192]\" /d/Documents/PycharmProjects/langfuse-hello-world-v1/README.md /d/Documents/PycharmProjects/langfuse-hello-world-v1/docs/*.md)",
       "Bash(find .:*)",
       "Bash(python3:*)",
       "Bash(ls:*)",
@@ -227,7 +227,8 @@
       "Bash(.venv/Scripts/python.exe pptx_scripts/create_frameworks_intro_pptx.py)",
       "Bash(.venv/Scripts/python.exe -c \"import pydantic_ai, langfuse; print\\('pydantic-ai', pydantic_ai.__version__\\); print\\('langfuse', langfuse.__version__\\)\")",
       "Bash(.venv/Scripts/python.exe -c \"import google.adk, langfuse; print\\('google-adk ok'\\); print\\('langfuse', langfuse.__version__\\)\")",
-      "Bash(.venv/Scripts/python.exe -c \"import pptx; print\\('pptx', pptx.__version__\\)\")"
+      "Bash(.venv/Scripts/python.exe -c \"import pptx; print\\('pptx', pptx.__version__\\)\")",
+      "WebFetch(domain:reference.langchain.com)"
     ]
   }
 }
