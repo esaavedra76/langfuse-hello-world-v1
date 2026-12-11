@@ -45,7 +45,8 @@ def get_pydantic_model():
     if provider == "ollama":
         from pydantic_ai.providers.ollama import OllamaProvider
 
-        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
     elif provider == "azure":
         from pydantic_ai.providers.openai import OpenAIProvider
 

@@ -17,14 +17,13 @@ UI: After running, go to Dashboards (sidebar) for cost/token charts.
     Go to Users (sidebar) to compare cost per user (alice, bob, charlie).
 """
 
-import os, sys
+import sys
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from langfuse import get_client, observe, propagate_attributes
-from langfuse.api import LangfuseAPI
 from llm_client import get_llm_client, get_model
 from prompt_loader import load_prompt, load_json
 
@@ -32,15 +31,6 @@ langfuse = get_client()
 MODEL = get_model()
 
 openai_client = get_llm_client()
-
-# Low-level REST API client for operations not exposed on the high-level SDK
-# (e.g., model pricing registration).
-rest_api = LangfuseAPI(
-    base_url=os.getenv("LANGFUSE_HOST", "http://localhost:3000"),
-    username=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
-    password=os.getenv("LANGFUSE_SECRET_KEY", ""),
-)
-
 
 # ---------------------------------------------------------------------------
 # Step 1: Create a custom model definition with pricing
@@ -57,7 +47,7 @@ def setup_model_pricing():
     """
     print("💰 Creating custom model definition with pricing ...")
     try:
-        rest_api.models.create(
+        langfuse.api.models.create(
             model_name=MODEL,
             match_pattern=MODEL.replace(".", r"\."),  # Escape dots for regex
             unit="TOKENS",

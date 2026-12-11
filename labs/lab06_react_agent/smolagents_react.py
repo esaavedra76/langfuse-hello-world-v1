@@ -62,7 +62,7 @@ agent = ToolCallingAgent(
     tools=[search_facts, verify_claim],
     model=smolagents_model,
     max_steps=8,
-    system_prompt=load_prompt("lab06_react_factcheck_smolagents.txt"),
+    instructions=load_prompt("lab06_react_factcheck_smolagents.txt"),
 )
 
 

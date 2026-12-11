@@ -2,7 +2,7 @@
 
 A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
 
-> **Stack:** Langfuse server v3.163.0 (self-hosted) + Python SDK v4 + Ollama
+> **Stack** — Langfuse server 4.97.0 (self-hosted), Python SDK 5.3.0, and Ollama. See the [upgrade guide](docs/framework-upgrade.md) for the full version matrix and instructions for existing v3 deployments.
 
 ---
 
@@ -51,14 +51,14 @@ This project is structured as a progressive tutorial. Each script builds on conc
   <img src="docs/images/readme-architecture.svg" alt="Langfuse Hello World architecture" />
 </p>
 
-**Why so many services?** Langfuse v3 is production-grade software. Postgres stores config and user data. ClickHouse handles the high-volume analytics (traces, spans, scores). Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The Worker processes events asynchronously so your application isn't blocked.
+Postgres stores config and user data. ClickHouse handles trace, observation, and score analytics. Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The worker handles background processing.
 
 ---
 
 ## Prerequisites
 
 - **Docker Desktop** (with at least **8 GB RAM** allocated, 12+ recommended)
-- **Python 3.12–3.13** (see `pyproject.toml` for version constraints)
+- **Python 3.12 or newer** (see `pyproject.toml` for version constraints)
 - ~5 GB disk space (Docker images + Ollama model)
 
 ---
@@ -67,9 +67,11 @@ This project is structured as a progressive tutorial. Each script builds on conc
 
 ### 1. Start the Stack
 
-```bash
-cd langfuse-hello-world
+From the repository root, copy `.env.example` to `.env` on your first run.
 
+For an existing Langfuse v3 deployment, complete the [migration prerequisites](docs/framework-upgrade.md#existing-langfuse-v3-volumes) before starting the v4 containers.
+
+```bash
 # Start all services (Langfuse + Ollama + MongoDB + MCP Server + infra)
 docker compose up -d
 
@@ -91,59 +93,47 @@ docker compose pull ollama; docker compose up -d ollama      # PowerShell
 ### 2. Install Python Dependencies
 
 ```bash
-uv sync
+uv sync --locked
 ```
 
 This creates a `.venv` and installs all dependencies from `pyproject.toml`. If you don't have `uv`, install it first: `pip install uv` or see [uv docs](https://docs.astral.sh/uv/getting-started/installation/).
 
-### 3. Fix ClickHouse Missing Tables
-
-Langfuse v3 has a known bug where dashboard tables are missing from production migrations ([#11924](https://github.com/langfuse/langfuse/issues/11924)). Run the fix script once after first startup:
+### 3. Run Setup (Pull Model + Verify)
 
 ```bash
-# Bash (Linux/macOS/WSL/Git Bash)
-bash scripts/fix_clickhouse_events_tables.sh
-
-# PowerShell (Windows)
-.\scripts\fix_clickhouse_events_tables.ps1
-```
-
-### 4. Run Setup (Pull Model + Verify)
-
-```bash
-python scripts/00_setup.py
+uv run scripts/00_setup.py
 ```
 
 This pulls the `gemma4:e2b` model (or whichever `LLM_MODEL` is set in `.env`) into Ollama and verifies both Langfuse and Ollama are ready.
 
-### 5. Run the Demos (in order)
+### 4. Run the Demos (in order)
 
 ```bash
-python scripts/01_tracing_basics.py
-python scripts/02_prompt_management.py
-python scripts/03_sessions_and_users.py
-python scripts/04_datasets_and_experiments.py
-python scripts/05_scores_and_feedback.py
-python scripts/06_llm_as_judge_evals.py
-python scripts/07_cost_tracking.py
+uv run scripts/01_tracing_basics.py
+uv run scripts/02_prompt_management.py
+uv run scripts/03_sessions_and_users.py
+uv run scripts/04_datasets_and_experiments.py
+uv run scripts/05_scores_and_feedback.py
+uv run scripts/06_llm_as_judge_evals.py
+uv run scripts/07_cost_tracking.py
 ```
 
-### 5b. (Optional) Upload Prompts to Langfuse
+### 4b. (Optional) Upload Prompts to Langfuse
 
 All scripts load prompts from `prompts/*.txt` by default. To manage them in the Langfuse UI instead:
 
 ```bash
-python scripts/upload_prompts.py          # upload all prompts with "production" label
+uv run scripts/upload_prompts.py          # upload all prompts with "production" label
 ```
 
 Then set `PROMPT_SOURCE=langfuse` in `.env`. See [Prompt Management: Choosing a Strategy](#prompt-management-choosing-a-strategy) for details.
 
-### 6. Explore the UI
+### 5. Explore the UI
 
 Open **http://localhost:3000** in your browser.
 
-- **Email**: `admin@example.com`
-- **Password**: `admin123`
+- **Email**: `LANGFUSE_INIT_USER_EMAIL` (default `user@example.com`)
+- **Password**: `LANGFUSE_INIT_USER_PASSWORD` (default `changeme`)
 
 ---
 
@@ -218,6 +208,7 @@ How do you know if a prompt change actually improves quality? You need a benchma
 You'll see:
 - **`qa-golden-set`** with 5 test items
 - Each item has an **input** (question), **expected output** (reference answer), and linked **experiment runs**
+- The SDK experiment runner records the answer and its word-overlap score for each item in the low- and high-temperature runs.
 
 **What to notice:**
 - Click an item to see its **linked runs** — each run captures what your pipeline produced for that input
@@ -354,15 +345,11 @@ The **match pattern** is the key — it's a regex that Langfuse applies to the `
 Demo 07 (`scripts/07_cost_tracking.py`) shows the programmatic approach using the Langfuse REST API:
 
 ```python
-from langfuse.api import LangfuseAPI
+from langfuse import get_client
 
-rest_api = LangfuseAPI(
-    base_url="http://localhost:3000",
-    username=LANGFUSE_PUBLIC_KEY,
-    password=LANGFUSE_SECRET_KEY,
-)
+langfuse = get_client()
 
-rest_api.models.create(
+langfuse.api.models.create(
     model_name="gemini-3.1-flash-lite-preview",
     match_pattern=r"gemini-3\.1-flash-lite.*",
     unit="TOKENS",
@@ -544,8 +531,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
-| Traces not showing in Tracing page | Disable the **"fast (preview)"** toggle — it queries `events_core` which is NOT in the live ingestion pipeline. Re-run `bash scripts/fix_clickhouse_events_tables.sh --backfill` to sync. See [known issue #6](docs/known-issues-and-fixes.md#6-langfuse-v3-ui-navigation-reference) |
-| Dashboard empty / "Internal error" | Run `bash scripts/fix_clickhouse_events_tables.sh --backfill` — see [known issue #7](docs/known-issues-and-fixes.md#7-clickhouse-events_core-table-missing--empty-dashboard-langfuse-11924) |
+| Traces or historical data missing after a server upgrade | Check the web and worker logs and review [v3 volume migration](docs/framework-upgrade.md#existing-langfuse-v3-volumes) |
 | Worker logs "Invalid tokenizer config" | Custom model needs chat fields in tokenizerConfig. See [known issue #8](docs/known-issues-and-fixes.md#8-invalid-tokenizer-config-for-custom-chat-models) |
 | Lab 05/09 "Could not connect to MCP server" | Start the MCP infrastructure: `docker compose up -d mcp-tools-server mcp-server mongodb` |
 | Port conflicts | Edit `docker-compose.yml` port mappings if 3000, 11434, etc. are in use |
@@ -777,6 +763,8 @@ After completing the demos, explore 14 hands-on labs that implement real agentic
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
 
+The [durable approval exercise](docs/labs-guide.md#durable-approval-with-langgraph) uses SQLite checkpoints to resume a LangGraph workflow after its Python process exits. It runs without an LLM.
+
 | Lab | Pattern | Use Case | Langfuse Focus | OCR |
 |-----|---------|----------|----------------|-----|
 | 01 | Pipeline Chain | Customer feedback processing (extract → classify → summarize) | Per-stage timing, validation gates | Yes |
@@ -843,6 +831,6 @@ python labs/lab01_pipeline_chain/smolagents_pipeline_ocr.py
 
 - [Langfuse Docs](https://langfuse.com/docs)
 - [Langfuse Self-Hosting Guide](https://langfuse.com/self-hosting)
-- [Langfuse Python SDK v4](https://langfuse.com/docs/observability/sdk/overview)
+- [Langfuse Python SDK v5](https://langfuse.com/docs/observability/sdk/overview)
 - [Ollama Models](https://ollama.com/library)
 - [Langfuse GitHub](https://github.com/langfuse/langfuse)

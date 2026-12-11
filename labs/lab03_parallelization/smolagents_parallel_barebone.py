@@ -145,7 +145,11 @@ from smolagents import ToolCallingAgent, OpenAIServerModel, tool
 
 @tool
 def analyze_sentiment(review: str) -> str:
-    """Analyze the sentiment of a product review. Returns sentiment (positive/negative/mixed), confidence score, and a brief explanation."""
+    """Analyze the sentiment of a product review. Returns sentiment (positive/negative/mixed), confidence score, and a brief explanation.
+
+    Args:
+        review: Product review to analyze.
+    """
     return traced_llm_call([
         {"role": "system", "content": SENTIMENT_PROMPT},
         {"role": "user", "content": review},
@@ -154,7 +158,11 @@ def analyze_sentiment(review: str) -> str:
 
 @tool
 def extract_features(review: str) -> str:
-    """Extract product features mentioned in a review with positive/negative labels. Returns a list of features prefixed with + or -."""
+    """Extract product features mentioned in a review with positive/negative labels. Returns a list of features prefixed with + or -.
+
+    Args:
+        review: Product review to analyze.
+    """
     return traced_llm_call([
         {"role": "system", "content": FEATURE_PROMPT},
         {"role": "user", "content": review},
@@ -163,7 +171,11 @@ def extract_features(review: str) -> str:
 
 @tool
 def generate_recommendations(review: str) -> str:
-    """Generate 2-3 specific improvement recommendations based on a product review."""
+    """Generate 2-3 specific improvement recommendations based on a product review.
+
+    Args:
+        review: Product review to analyze.
+    """
     return traced_llm_call([
         {"role": "system", "content": RECOMMEND_PROMPT},
         {"role": "user", "content": review},

@@ -81,7 +81,7 @@ agent = ToolCallingAgent(
     tools=[research_topic, compare_items, write_summary],
     model=smolagents_model,
     max_steps=12,
-    system_prompt=load_prompt("lab07_planning_smolagents.txt"),
+    instructions=load_prompt("lab07_planning_smolagents.txt"),
 )
 
 

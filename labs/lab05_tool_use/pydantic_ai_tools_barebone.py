@@ -6,7 +6,7 @@ calculator, knowledge_lookup, and text_analyzer. The agent decides which
 tools to call to answer each query.
 
 Self-contained script -- no imports from shared project modules.
-Uses Pydantic AI's native MCP support with MCPServerStreamableHTTP.
+Uses Pydantic AI's native MCP support with MCPToolset.
 
 Requires: docker compose up -d mcp-tools-server
 MCP Server: http://localhost:8002/mcp
@@ -38,7 +38,7 @@ MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM
 
 from pydantic_ai import Agent, ModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 
 # ── Provider-aware model setup ────────────────────────────────────────────
 
@@ -46,7 +46,8 @@ def _get_pydantic_model():
     from pydantic_ai.providers.openai import OpenAIProvider
     if _PROVIDER == "ollama":
         from pydantic_ai.providers.ollama import OllamaProvider
-        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
     elif _PROVIDER == "gcp":
         api_key = os.environ["GEMINI_API_KEY"]
         return OpenAIChatModel(MODEL, provider=OpenAIProvider(
@@ -79,7 +80,7 @@ SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", (
     "is needed - never guess."
 ))
 
-mcp_server = MCPServerStreamableHTTP(url=MCP_URL)
+mcp_server = MCPToolset(MCP_URL)
 agent = Agent(
     model,
     system_prompt=SYSTEM_PROMPT,
@@ -149,7 +150,7 @@ async def main():
     print(f"  MCP Server: {MCP_URL}")
     print("=" * 70)
 
-    async with agent.run_mcp_servers():
+    async with agent:
         for i, query in enumerate(QUERIES, 1):
             print(f"\n{'─' * 60}")
             print(f"  Query {i}/{len(QUERIES)}")

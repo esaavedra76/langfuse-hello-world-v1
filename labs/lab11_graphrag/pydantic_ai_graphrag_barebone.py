@@ -38,7 +38,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 
 if _PROVIDER == "ollama":
     from pydantic_ai.providers.ollama import OllamaProvider
-    _pyd_model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+    _pyd_model = OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{OLLAMA_BASE.rstrip('/')}/v1"))
 elif _PROVIDER == "gcp":
     from pydantic_ai.providers.openai import OpenAIProvider
     _pyd_model = OpenAIChatModel(MODEL, provider=OpenAIProvider(

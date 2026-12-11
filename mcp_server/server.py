@@ -480,7 +480,7 @@ OPENAPI_SPEC = {
             "**Transport:** MCP Streamable HTTP at `/mcp`\n\n"
             "This spec documents the tools available via the Model Context Protocol. "
             "Clients connect using an MCP SDK (e.g. `fastmcp.Client`, `pydantic-ai "
-            "MCPServerStreamableHTTP`) -- the paths below describe each tool's semantics, "
+            "MCPToolset`) -- the paths below describe each tool's semantics, "
             "not REST endpoints."
         ),
     },

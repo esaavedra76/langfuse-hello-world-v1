@@ -1,5 +1,7 @@
 # Agent-to-Agent (A2A) Protocol Deep Dive
 
+Labs 12–14 use an A2A-inspired workshop API with its own agent cards and task endpoints. The examples below describe that API. For interoperable implementations, use the [A2A 1.0 specification](https://a2a-protocol.org/latest/specification/).
+
 ## What is A2A
 
 - **Google's open protocol for agent interoperability** -- A2A defines a standard way for AI agents built on different frameworks, by different vendors, to work together over the network.
@@ -30,7 +32,7 @@ The A2A protocol is organized around four pillars:
 
 An Agent Card is a JSON document describing an agent's identity and capabilities, analogous to an OpenAPI spec for a REST service.
 
-**Standard location:** `/.well-known/agent.json`
+**Workshop endpoint:** `/.well-known/agent.json`
 
 **Key fields:**
 

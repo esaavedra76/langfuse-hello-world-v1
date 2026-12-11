@@ -141,7 +141,7 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 
 # ── Framework setup ──────────────────────────────────────────────────────
 
-model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+model = OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{OLLAMA_BASE.rstrip('/')}/v1"))
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 # ── Remote A2A client ───────────────────────────────────────────────────

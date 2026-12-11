@@ -89,7 +89,7 @@ MCP_TOOLS = _discover_tools()
 
 _TOOL_PARAMS: dict[str, list[str]] = {}
 for _t in MCP_TOOLS:
-    props = (_t.inputSchema or {}).get("properties", {})
+    props = (_t.input_schema or {}).get("properties", {})
     _TOOL_PARAMS[_t.name] = list(props.keys())
 
 _BASE_PROMPT = _load_prompt("lab05_research_assistant_tools", (

@@ -165,7 +165,7 @@ agent = ToolCallingAgent(
     tools=[search_facts, verify_claim],
     model=sm_model,
     max_steps=8,
-    system_prompt=SMOLAGENTS_FACTCHECK_PROMPT,
+    instructions=SMOLAGENTS_FACTCHECK_PROMPT,
 )
 
 

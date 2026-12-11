@@ -7,7 +7,7 @@ knowledge_lookup, and text_analyzer tools over streamable HTTP.
 Requires: docker compose up -d mcp-tools-server
 MCP Server: http://localhost:8002/mcp
 
-Uses Pydantic AI's native MCP support with MCPServerStreamableHTTP.
+Uses Pydantic AI's native MCP support with MCPToolset.
 """
 
 import sys, os, time, asyncio
@@ -20,7 +20,7 @@ from labs._lab_common import (
     score_trace, print_header, print_result, print_footer, Timer,
 )
 from pydantic_ai import Agent
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 from prompt_loader import load_prompt, load_user_inputs
 
 _lab05_data = load_user_inputs("lab05_tool_use.json")
@@ -30,7 +30,7 @@ MCP_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
 FRAMEWORK = "pydantic-ai"
 
 model = get_pydantic_model()
-mcp_server = MCPServerStreamableHTTP(url=MCP_URL)
+mcp_server = MCPToolset(MCP_URL)
 agent = Agent(
     model,
     system_prompt=load_prompt("lab05_research_assistant.txt"),
@@ -79,7 +79,7 @@ async def answer_query(query: str) -> str:
 async def main():
     print_header(5, "Tool-Use Agent", FRAMEWORK)
 
-    async with agent.run_mcp_servers():
+    async with agent:
         for i, query in enumerate(QUERIES, 1):
             print(f"\n{'─' * 60}")
             print(f"  Query {i}/{len(QUERIES)}")
