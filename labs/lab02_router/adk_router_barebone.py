@@ -37,7 +37,7 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-DATA = json.loads((Path(__file__).resolve().parents[2] / "prompts" / "lab02_support_queries.json").read_text(encoding="utf-8"))
+DATA = json.loads((Path(__file__).resolve().parents[2] / "synthetic_data" / "user_inputs" / "lab02_support_queries.json").read_text(encoding="utf-8"))
 SUPPORT_QUERIES = DATA["queries"]
 EXPECTED_ROUTES = DATA["expected_routes"]
 

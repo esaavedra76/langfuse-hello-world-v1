@@ -39,7 +39,7 @@ from google.genai import types
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SYNTHETIC_DIR = PROJECT_ROOT / "synthetic_data" / "ocr_documents"
-DATA = json.loads((PROJECT_ROOT / "prompts" / "lab02_ocr_router.json").read_text(encoding="utf-8"))
+DATA = json.loads((PROJECT_ROOT / "synthetic_data" / "user_inputs" / "lab02_ocr_router.json").read_text(encoding="utf-8"))
 SAMPLES = DATA["samples"]
 
 FRAMEWORK = "google-adk"

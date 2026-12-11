@@ -37,7 +37,7 @@ from google.genai import types
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SYNTHETIC_DIR = PROJECT_ROOT / "synthetic_data" / "ocr_documents"
-OCR_SAMPLES = json.loads((PROJECT_ROOT / "prompts" / "lab04_ocr_eval_opt.json").read_text(encoding="utf-8"))["samples"]
+OCR_SAMPLES = json.loads((PROJECT_ROOT / "synthetic_data" / "user_inputs" / "lab04_ocr_eval_opt.json").read_text(encoding="utf-8"))["samples"]
 
 FRAMEWORK = "google-adk"
 MAX_ITERATIONS = 3

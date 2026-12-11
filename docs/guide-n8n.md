@@ -120,95 +120,16 @@ The `@langfuse/n8n-nodes-langfuse` package provides a **"Get Prompt"** node that
 | Prompt Name | Yes | Name of the prompt in Langfuse |
 | Label | No | Version label (default: `production`) |
 
-### Method 2: HTTP Request Nodes (Full Tracing + Scoring)
+### Method 2: HTTP requests for tracing and scores
 
-This is the primary integration method for observability. Use n8n's built-in HTTP Request node to call the Langfuse Ingestion API directly.
+The imported workflows export telemetry in the **Send All to Langfuse** Code node. Each run sends its root and generation spans as OTLP JSON, then submits its scores against the same trace ID. Use HTTP Basic Auth with your Langfuse public and secret keys.
 
-**Endpoint**: `POST http://langfuse-web:3000/api/public/ingestion`
+| Request | Endpoint on the Compose network |
+| --- | --- |
+| Traces | `POST http://langfuse-web:3000/api/public/otel/v1/traces` |
+| Scores | `POST http://langfuse-web:3000/api/public/scores` |
 
-**Authentication**: Basic Auth with `pk-lf-hello-world:sk-lf-hello-world`
-
-**Supported event types**:
-
-| Event Type | Purpose |
-|------------|---------|
-| `trace-create` | Top-level transaction (one per workflow execution) |
-| `span-create` | Observation/step within a trace |
-| `generation-create` | LLM call with model, tokens, cost |
-| `score-create` | Evaluation metric (numeric, boolean, categorical) |
-| `event-create` | Generic event |
-
-**Example: Create a Trace**
-
-```json
-{
-  "batch": [
-    {
-      "type": "trace-create",
-      "id": "evt-unique-id",
-      "body": {
-        "id": "trace-unique-id",
-        "name": "n8n-lab-01-pipeline",
-        "sessionId": "n8n-session-001",
-        "userId": "n8n-user",
-        "input": "Customer feedback text...",
-        "metadata": {
-          "source": "n8n",
-          "lab": "01",
-          "pattern": "pipeline-chain",
-          "workflowId": "workflow-id"
-        }
-      }
-    }
-  ]
-}
-```
-
-**Example: Log a Generation**
-
-```json
-{
-  "batch": [
-    {
-      "type": "generation-create",
-      "id": "evt-gen-id",
-      "body": {
-        "traceId": "trace-unique-id",
-        "name": "extract-issues",
-        "model": "gemma4:e2b",
-        "input": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}],
-        "output": "LLM response text...",
-        "usage": {
-          "input": 150,
-          "output": 200,
-          "total": 350
-        },
-        "metadata": {"stage": "extract", "framework": "n8n"}
-      }
-    }
-  ]
-}
-```
-
-**Example: Score a Trace**
-
-```json
-{
-  "batch": [
-    {
-      "type": "score-create",
-      "id": "evt-score-id",
-      "body": {
-        "traceId": "trace-unique-id",
-        "name": "pipeline-completeness",
-        "value": 1.0,
-        "dataType": "NUMERIC",
-        "comment": "All stages produced output"
-      }
-    }
-  ]
-}
-```
+For traces, use a 32-digit hex trace ID and 16-digit hex span IDs. Each generation uses the root span ID as its parent. The exporter sends the Langfuse input, output, user, and session attributes and includes the `x-langfuse-ingestion-version: 4` header. The scores endpoint takes a JSON array of score objects. Boolean scores use `0` or `1` with `dataType` set to `BOOLEAN`. [OpenTelemetry attribute mapping](https://langfuse.com/integrations/native/opentelemetry) ? [Scores API reference](https://langfuse.com/docs/evaluation/evaluation-methods/scores-via-sdk)
 
 ### Method 3: Community Nodes for Agent Tracing
 
@@ -311,19 +232,9 @@ return {
 };
 ```
 
-### HTTP Request Node: Langfuse Ingestion
+### Verify Langfuse export
 
-Configure the HTTP Request node:
-
-| Setting | Value |
-|---------|-------|
-| Method | POST |
-| URL | `http://langfuse-web:3000/api/public/ingestion` |
-| Authentication | HTTP Basic Auth |
-| Username | `pk-lf-hello-world` |
-| Password | `sk-lf-hello-world` |
-| Body Type | JSON |
-| Body | Batch array with trace/generation/score events |
+Run the imported workflow and inspect **Send All to Langfuse**. Use its output trace ID to find the root span, child generations, and scores in Langfuse. The Code node reports rejected scores as an error.
 
 ---
 

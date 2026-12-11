@@ -37,7 +37,7 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-REVIEWS = json.loads((Path(__file__).resolve().parents[2] / "prompts" / "lab03_reviews.json").read_text(encoding="utf-8"))
+REVIEWS = json.loads((Path(__file__).resolve().parents[2] / "synthetic_data" / "user_inputs" / "lab03_reviews.json").read_text(encoding="utf-8"))
 FRAMEWORK = "google-adk"
 
 SENTIMENT_PROMPT = _load_prompt("lab03_analyze_sentiment", "Classify the sentiment of the review. Reply: positive, negative, or mixed.")

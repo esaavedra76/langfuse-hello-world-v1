@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-01_tracing_basics.py — Demonstrates basic Langfuse tracing (SDK v4).
+01_tracing_basics.py — Demonstrates basic Langfuse tracing.
 
 This is the most important demo. Tracing is the foundation of LLM observability
 — every other Langfuse feature (scores, evals, cost tracking) attaches to traces.

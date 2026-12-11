@@ -8,6 +8,7 @@ The checked-in PowerPoint decks reflect the earlier workshop release. Use the cu
 | --- | --- |
 | Langfuse server / Python SDK | 4.97.0 / 5.3.0 |
 | Pydantic AI / LangGraph / smolagents | 2.80.0 / 1.3.2 / 1.26.0 |
+| Google ADK / LiteLLM / Deep Agents | 2.16.1 / 1.113.2 / 0.7.49 |
 | OpenAI Python SDK | 3.66.0 |
 | FastMCP lab client / MCP servers | 4.2.5 / 4.2.8 |
 | FastAPI / Uvicorn / PyMongo | 0.167.0 / 0.56.0 / 4.20.3 |
@@ -36,6 +37,6 @@ The legacy `fix_clickhouse_events_tables` scripts document a v3 preview workarou
 
 The workshop already teaches human approval, memory, and multi-agent coordination in its architecture reference. The [durable approval exercise](labs-guide.md#durable-approval-with-langgraph) puts one missing behavior into practice. A workflow can persist its state, let the process exit while a human reviews a draft, then resume by thread ID in a later process. It uses LangGraph's interrupts and a SQLite checkpointer. [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) · [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
-Agent harnesses package planning, context management, memory, and recovery around an agent loop. The workshop already isolates several of those behaviors in individual labs. A full harness would fit a future exercise about long-running agents that maintain a workspace and manage their context over time. [Pydantic AI Harness](https://pydantic.dev/docs/ai/harness/)
+Agent harnesses package planning, context management, memory, and recovery around an agent loop. Lab 15 uses Deep Agents to demonstrate planning, a virtual filesystem, and subagent delegation. The durable approval exercise isolates checkpointing and restart behavior. [Pydantic AI Harness](https://pydantic.dev/docs/ai/harness/)
 
 MCP's July 2026 revision adds a stateless protocol core and a formal extensions framework. Labs 05 and 09 focus on discovery and synchronous tool calls. Labs 12–14 use the repository's small A2A-inspired service to demonstrate routing, orchestration, and debate. Integrating standards-compliant remote agents would require a separate migration of that service and its clients to A2A 1.0. [MCP 2026-07-28 specification announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28/) · [A2A specification](https://a2a-protocol.org/latest/specification/)

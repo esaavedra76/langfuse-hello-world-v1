@@ -35,7 +35,7 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-QUESTIONS = json.loads((Path(__file__).resolve().parents[2] / "prompts" / "lab04_questions.json").read_text(encoding="utf-8"))
+QUESTIONS = json.loads((Path(__file__).resolve().parents[2] / "synthetic_data" / "user_inputs" / "lab04_questions.json").read_text(encoding="utf-8"))
 
 FRAMEWORK = "google-adk"
 MAX_ITERATIONS = 3

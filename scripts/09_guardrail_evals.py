@@ -270,8 +270,12 @@ def main():
 
     # Fetch recent traces
     print(f"\n  Fetching up to {MAX_TRACES} recent traces...")
-    traces = langfuse.fetch_traces(limit=MAX_TRACES, order_by="timestamp.desc")
-    trace_list = traces.data if traces and traces.data else []
+    trace_list = langfuse.api.observations.get_many(
+        fields="core,io",
+        is_root_observation=True,
+        parse_io_as_json=True,
+        limit=MAX_TRACES,
+    ).data
     print(f"  Found {len(trace_list)} traces")
 
     if not trace_list:
@@ -288,7 +292,7 @@ def main():
             input_val = t.input if hasattr(t, "input") else None
             context = input_val if isinstance(input_val, str) else json.dumps(input_val)[:2000] if input_val else ""
             if len(text) > 10:
-                evaluatable.append({"trace_id": t.id, "text": text, "context": context})
+                evaluatable.append({"trace_id": t.trace_id, "text": text, "context": context})
 
     print(f"  Evaluatable traces: {len(evaluatable)}")
 

@@ -39,7 +39,7 @@ from google.genai import types
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SYNTHETIC_DIR = PROJECT_ROOT / "synthetic_data" / "ocr_documents"
-OCR_SAMPLES = json.loads((PROJECT_ROOT / "prompts" / "lab03_ocr_parallel.json").read_text(encoding="utf-8"))["samples"]
+OCR_SAMPLES = json.loads((PROJECT_ROOT / "synthetic_data" / "user_inputs" / "lab03_ocr_parallel.json").read_text(encoding="utf-8"))["samples"]
 
 FRAMEWORK = "google-adk"
 model = LiteLlm(model=f"ollama_chat/{MODEL}", api_base=OLLAMA_BASE)

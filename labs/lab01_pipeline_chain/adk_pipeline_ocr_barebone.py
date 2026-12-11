@@ -41,7 +41,7 @@ from google.genai import types
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SYNTHETIC_DIR = PROJECT_ROOT / "synthetic_data" / "ocr_documents"
-DATA_FILE = PROJECT_ROOT / "prompts" / "lab01_ocr_pipeline.json"
+DATA_FILE = PROJECT_ROOT / "synthetic_data" / "user_inputs" / "lab01_ocr_pipeline.json"
 OCR_SAMPLES = json.loads(DATA_FILE.read_text(encoding="utf-8"))["samples"]
 
 FRAMEWORK = "google-adk"

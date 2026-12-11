@@ -109,14 +109,16 @@ def evaluate_trace(trace_id: str, question: str, answer: str) -> dict:
 
 # ── Main ─────────────────────────────────────────────────────────────
 
-def fetch_recent_traces() -> list[dict]:
-    """Fetch recent traces from Langfuse API."""
-    # Use the REST API client
-    traces = langfuse.fetch_traces(
+def fetch_recent_traces():
+    """Fetch root observations within the configured lookback window."""
+    observations = langfuse.api.observations.get_many(
+        fields="core,io",
+        is_root_observation=True,
+        parse_io_as_json=True,
+        from_start_time=datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS),
         limit=MAX_TRACES,
-        order_by="timestamp.desc",
     )
-    return traces.data if traces and traces.data else []
+    return observations.data
 
 
 def main():
@@ -138,7 +140,6 @@ def main():
 
     # Filter traces with both input and output
     evaluatable = []
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS)
     for t in traces:
         # Check if trace has input/output we can evaluate
         input_val = t.input if hasattr(t, "input") else None
@@ -148,7 +149,7 @@ def main():
             question = input_val if isinstance(input_val, str) else json.dumps(input_val)[:500]
             answer = output_val if isinstance(output_val, str) else json.dumps(output_val)[:500]
             if len(question) > 10 and len(answer) > 10:
-                evaluatable.append({"trace_id": t.id, "question": question, "answer": answer})
+                evaluatable.append({"trace_id": t.trace_id, "question": question, "answer": answer})
 
     print(f"  Evaluatable traces (with input+output): {len(evaluatable)}")
 
