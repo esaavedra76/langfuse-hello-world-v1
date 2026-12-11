@@ -208,7 +208,10 @@
       "WebFetch(domain:www.npmjs.com)",
       "WebFetch(domain:deepwiki.com)",
       "WebFetch(domain:n8n.io)",
-      "Bash(docker restart:*)"
+      "Bash(docker restart:*)",
+      "WebFetch(domain:docs.langflow.org)",
+      "WebFetch(domain:hub.docker.com)",
+      "Bash(docker restart langflow:*)"
     ]
   }
 }

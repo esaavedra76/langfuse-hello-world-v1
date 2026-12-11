@@ -13,6 +13,8 @@
 # MCP Server (IoT):   http://localhost:8001/mcp  (streamable HTTP)
 # MCP Tools Server:   http://localhost:8002/mcp  (streamable HTTP)
 # A2A Agent Server:   http://localhost:8003      (REST API + Swagger at /docs)
+# Langflow:   http://localhost:7860
+# n8n:        http://localhost:5678
 # =============================================================================
 
 services:
@@ -117,6 +119,36 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  # ---------------------------------------------------------------------------
+  # Langflow — Visual AI workflow builder with Langfuse observability
+  # ---------------------------------------------------------------------------
+  langflow:
+    image: langflowai/langflow:1.8.4
+    container_name: langflow
+    restart: always
+    user: root
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "7860:7860"
+    environment:
+      # Langflow core
+      LANGFLOW_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/langflow
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_AUTO_LOGIN: "true"
+      LANGFLOW_SECRET_KEY: langflow-dev-secret-key
+
+      # Langfuse observability — traces flow executions to the local Langfuse instance
+      LANGFUSE_SECRET_KEY: sk-lf-hello-world
+      LANGFUSE_PUBLIC_KEY: pk-lf-hello-world
+      LANGFUSE_HOST: http://langfuse-web:3000
+
+      # Ollama — makes local models available inside Langflow components
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - langflow_data:/app/langflow
 
   # ---------------------------------------------------------------------------
   # Langfuse Worker — async event processing
@@ -408,7 +440,8 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - langfuse_postgres_data:/var/lib/postgresql/data
-      - ./init-n8n-db.sh:/docker-entrypoint-initdb.d/init-n8n-db.sh
+      - ./init-n8n-db.sh:/docker-entrypoint-initdb.d/init-n8n-db.sh:ro
+      - ./docker/postgres/init-langflow-db.sh:/docker-entrypoint-initdb.d/init-langflow-db.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 3s
@@ -462,6 +495,7 @@ volumes:
   langfuse_clickhouse_logs:
   langfuse_minio_data:
   langfuse_redis_data:
+  langflow_data:
   ollama_data:
   mongodb_data:
   prometheus_data:
