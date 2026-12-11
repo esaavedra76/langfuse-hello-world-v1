@@ -3,6 +3,7 @@
 > **Date:** March 31, 2026
 > **Scope:** Comprehensive taxonomy of 15 agentic AI architecture patterns, observability strategies, and hands-on lab guides for testing each with Langfuse.
 > **SDK:** Langfuse Python SDK v4 (OpenTelemetry-native) | Server: Self-hosted v3.163.0
+> For current workshop versions and the runnable durable approval example, see the [framework upgrade guide](framework-upgrade.md).
 > **Companion research:** [`agentic-architectures-reference.md`](agentic-architectures-reference.md) (full architecture deep-dive) | [`langfuse-agentic-observability-research.md`](langfuse-agentic-observability-research.md) (full Langfuse tracing reference)
 
 ---

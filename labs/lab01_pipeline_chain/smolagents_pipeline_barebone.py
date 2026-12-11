@@ -121,7 +121,11 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 
 @tool
 def extract_issues(feedback: str) -> str:
-    """Extract key issues from customer feedback text. Call this tool first with the raw feedback."""
+    """Extract key issues from customer feedback text. Call this tool first with the raw feedback.
+
+    Args:
+        feedback: Original customer feedback.
+    """
     return traced_llm_call([
         {"role": "system", "content": EXTRACT_PROMPT},
         {"role": "user", "content": feedback},
@@ -130,7 +134,12 @@ def extract_issues(feedback: str) -> str:
 
 @tool
 def classify_feedback(feedback: str, issues: str) -> str:
-    """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues."""
+    """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues.
+
+    Args:
+        feedback: Original customer feedback.
+        issues: Issues extracted from the feedback.
+    """
     return traced_llm_call([
         {"role": "system", "content": CLASSIFY_PROMPT},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}"},
@@ -139,7 +148,13 @@ def classify_feedback(feedback: str, issues: str) -> str:
 
 @tool
 def summarize_actions(feedback: str, issues: str, classification: str) -> str:
-    """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs."""
+    """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs.
+
+    Args:
+        feedback: Original customer feedback.
+        issues: Issues extracted from the feedback.
+        classification: The sentiment and urgency classification.
+    """
     return traced_llm_call([
         {"role": "system", "content": SUMMARIZE_PROMPT},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}\nClassification: {classification}"},

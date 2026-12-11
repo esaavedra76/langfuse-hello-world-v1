@@ -1,6 +1,6 @@
 # Agentic Architecture Labs
 
-Hands-on labs implementing 14 agentic architecture patterns across 3 frameworks with Langfuse observability. 109 runnable scripts total (42 standard + 42 barebone + 12 OCR standard + 12 OCR barebone + 1 MCP server).
+Hands-on labs implementing 14 agentic architecture patterns across 3 frameworks with Langfuse observability, plus a [durable approval exercise](#durable-approval-with-langgraph).
 
 ## Overview
 
@@ -8,7 +8,7 @@ These labs build on demos 01-07 by implementing real agentic patterns -- pipelin
 
 > **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
 
-All lab scripts share a common module (`labs/_lab_common.py`) that provides model configuration, Langfuse initialization, tracing helpers (`@observe`, `traced_llm_call`), scoring utilities (`score_trace`), and display/timing utilities. This means every script works with whatever LLM provider you have configured (OpenAI, Ollama, Azure, GCP) without code changes.
+Standard lab scripts share `labs/_lab_common.py` for provider configuration, Langfuse initialization, tracing helpers, scoring, and display utilities.
 
 ### Barebone Variants
 
@@ -49,9 +49,9 @@ OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard 
 
 | Framework | Version | Role | Langfuse Integration |
 |-----------|---------|------|---------------------|
-| Pydantic AI | 1.76+ | Primary (most labs) | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
-| LangGraph | 1.1+ | Stateful graph patterns | Manual via `@observe` on each node + `traced_llm_call()` |
-| smolagents | 1.22+ | Agent-native patterns | OTEL-native — auto-traced when Langfuse SDK v4 is initialized |
+| Pydantic AI | 2.80.0 | Typed agents and native MCP toolsets | Workshop spans via `@observe`, with optional [Pydantic AI OpenTelemetry instrumentation](https://langfuse.com/integrations/frameworks/pydantic-ai) |
+| LangGraph | 1.3.2 | Stateful graph patterns | Manual via `@observe` on each node and `traced_llm_call()` |
+| smolagents | 1.26.0 | Tool-calling agent patterns | Workshop spans via `@observe` and `traced_llm_call()` |
 
 ### Prerequisites
 
@@ -177,7 +177,7 @@ Each framework integrates with Langfuse differently. The shared module `labs/_la
 
 ### Pydantic AI + Langfuse
 
-Pydantic AI is OpenTelemetry-native. Langfuse's SDK v4 is also OTEL-native, so they work together seamlessly. The key pieces:
+The workshop uses Langfuse SDK v5 decorators and explicit spans. To capture framework-level model and tool spans, [enable Pydantic AI instrumentation](https://langfuse.com/integrations/frameworks/pydantic-ai).
 
 ```python
 from pydantic_ai import Agent
@@ -213,7 +213,7 @@ langfuse.flush()
 
 **Key points:**
 - `OllamaProvider()` uses the OpenAI-compatible endpoint — set `max_tokens=2048+` to handle thinking models (or set `OLLAMA_THINK=false` in `.env` when using `get_llm_client()` which calls the native API)
-- `@observe` creates parent spans; Pydantic AI auto-traces agent internals via OTEL
+- `@observe` creates workflow spans. Framework-level spans require Pydantic AI instrumentation.
 - Use `propagate_attributes()` at the call site for tags, user_id, session_id
 
 ### LangGraph + Langfuse
@@ -302,7 +302,7 @@ def run(query: str) -> str:
 
 **Key points:**
 - `@tool` docstrings **must** include an `Args:` section or agent creation fails with `TypeError`
-- smolagents auto-traces via OTEL; `@observe` adds your own parent spans on top
+- `@observe` wraps the agent run. The labs inspect `agent.memory.steps` to report tool activity.
 - Use `traced_llm_call()` inside tools when you need a sub-LLM-call (e.g., for verification)
 - `agent.memory.steps` gives post-run access to tool calls, steps, and reasoning
 
@@ -329,6 +329,22 @@ uv run python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py
 ```
 
 After each run, open Langfuse at `http://localhost:3000` and navigate to **Tracing** to inspect the generated traces, spans, and scores.
+
+## Durable approval with LangGraph
+
+From the repository root, submit a draft for review, then approve it in a separate invocation. The exercise uses SQLite and can run without Docker or a model. Configure Langfuse in `.env` to see the traces.
+
+```bash
+uv run labs/durable_approval.py start release-1 "Publish the workshop release notes"
+uv run labs/durable_approval.py resume release-1 approve
+
+uv run labs/durable_approval.py start release-2 "Publish an unfinished draft"
+uv run labs/durable_approval.py resume release-2 reject
+```
+
+The first command returns `awaiting_review` with the draft and the available decisions. It saves the workflow in `.cache/durable-approval.sqlite3` and exits. The second command reopens the same database, finds the checkpoint by thread ID, and uses `Command(resume=...)` to give LangGraph the decision. Approval records a simulated publication in the graph state. Rejection terminates the graph at the review node. Use a fresh thread ID for a new draft, or pass `--db PATH` before the subcommand to choose another database.
+
+Langfuse records the two invocations as separate traces within the session named by the thread ID. Look for the `simulate-publication` span on the approval path. When adapting this pattern to a real external write, use a stable idempotency key because a resumed graph can retry work after a failure. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 ## Lab Overview Table
 
@@ -394,7 +410,7 @@ Four customer feedback samples covering different scenarios:
 |--------|-------------|-----------|------------|
 | Approach | 3 separate `Agent` instances, called sequentially via `run_sync` | `StateGraph` with 3 nodes (`extract` -> `classify` -> `summarize`) connected by edges | `ToolCallingAgent` with 3 tools (`extract_issues`, `classify_feedback`, `summarize_actions`) |
 | State passing | Each agent receives the previous agent's output as input string | Typed `PipelineState` dict flows through the graph | Agent orchestrates tool calls, passing outputs between them |
-| Tracing | Agent auto-traces via OTEL; root `@observe("pipeline-chain")` wraps all | `@observe` on each node + `traced_llm_call` inside | Agent auto-traces; `traced_llm_call` inside each tool |
+| Tracing | Root `@observe("pipeline-chain")` wraps the agent calls | `@observe` on each node + `traced_llm_call` inside | `traced_llm_call` records model generations inside each tool |
 | Key insight | Simplest and most readable; explicit sequential flow | Graph structure makes the flow explicit and visual | Agent decides tool order (may not always follow the intended sequence) |
 
 ### Running
@@ -475,7 +491,7 @@ Six support queries with expected routing labels:
 |--------|-------------|-----------|------------|
 | Approach | `router_agent` classifies, then dispatches to `technical_agent` / `billing_agent` / `general_agent` | `StateGraph` with `classify` node + conditional edges to 3 handler nodes | `ToolCallingAgent` with 3 handler tools (`handle_technical_issue`, `handle_billing_issue`, `handle_general_inquiry`) |
 | Routing mechanism | String matching on router agent output to select handler agent | `add_conditional_edges` on graph based on `route_decision` function | Agent natively picks the right tool based on tool descriptions |
-| Tracing | 2 agent runs: router + handler, each auto-traced | `@observe` on classify + each handler node; `traced_llm_call` inside | Agent auto-traces; route detected by inspecting `memory.steps` for tool name |
+| Tracing | Workflow span wraps the router and handler | `@observe` on classify + each handler node; `traced_llm_call` inside | Route detected by inspecting `memory.steps` for tool name |
 | Key insight | Two explicit LLM calls make routing decision transparent | Conditional edges model routing naturally as a graph | Agent's tool selection IS the routing -- most natural for this pattern |
 
 ### Running
@@ -552,7 +568,7 @@ Three inputs for multi-analysis:
 | Approach | `asyncio.gather()` on 3 async agent `run()` calls | Fan-out from `START` to 3 parallel nodes, fan-in to `aggregate` node | `ToolCallingAgent` calls 3 tools sequentially (no native parallel support) |
 | Parallelism | True parallel via Python `asyncio` | Graph-level parallelism via fan-out edges from START | Sequential -- agent calls tools one at a time |
 | Aggregation | Separate `aggregator_agent.run()` after gather | Dedicated `aggregate` node with edges from all 3 analysis nodes | Agent synthesizes in its final reasoning step |
-| Tracing | 3 parallel agent traces + 1 aggregator trace | `@observe` on each of 4 nodes | Agent auto-traces; completeness checked via output text heuristics |
+| Tracing | Workflow span wraps the parallel analyses and aggregation | `@observe` on each of 4 nodes | Completeness checked via output text heuristics |
 | Key insight | True async parallelism, most efficient | Graph fan-out/fan-in makes parallelism structural | Agent decides tool order -- no parallelism guarantee |
 
 ### Running
@@ -633,7 +649,7 @@ Six technical questions (easy → hard, so later questions are more likely to re
 | Approach | 3 separate `Agent` instances (generator, evaluator, optimizer) in a Python `for` loop | Cyclic `StateGraph`: `generate` -> `evaluate` -> conditional edge to `optimize` or `END` | `ToolCallingAgent` with `generate_answer`, `evaluate_answer`, `optimize_answer` tools |
 | Loop control | Python `for` loop with `break` on convergence | `should_continue` function returns `"optimize"` or `"done"` | Agent prompt instructs the loop; `max_steps=10` as safety limit |
 | State management | Local variables accumulate between iterations | Typed `EvalOptState` tracks question, answer, evaluation, score, iteration, converged | Agent manages state internally; scores extracted from `memory.steps` observations |
-| Tracing | Each agent call auto-traced; scores attached per iteration | `@observe` on each node; cyclic graph visible in trace tree | Agent auto-traces; evaluation scores parsed from tool observations |
+| Tracing | Scores attached per iteration | `@observe` on each node; cyclic graph visible in trace tree | Evaluation scores parsed from tool observations |
 | Key insight | Simplest to understand; loop is explicit Python | Graph cycles model the pattern structurally; `should_continue` is clean | Agent autonomously decides when to stop -- most "agentic" but least predictable |
 
 ### Running
@@ -725,7 +741,7 @@ Lab script (host) --HTTP--> mcp-tools-server:8002 (Docker)
 
 | Aspect | Pydantic AI | LangGraph | smolagents |
 |--------|-------------|-----------|------------|
-| MCP integration | Native (`MCPServerStreamableHTTP`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
+| MCP integration | Native (`MCPToolset`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
 | Tool discovery | Automatic via MCP protocol | Dynamic at startup (`list_tools`) | Manual wrappers mirroring MCP schema |
 | Tool execution | Agent calls MCP directly | TOOL: parsed, dispatched to MCP | smolagents calls wrapper, wrapper calls MCP |
 | Async/sync | Async (`agent.run()`) | Sync (`asyncio.run()` per MCP call) | Sync (`asyncio.run()` per MCP call) |
@@ -869,7 +885,7 @@ Research database includes entries for: postgresql, mongodb, redis, fastapi, dja
 | Plan generation | Separate `planner` agent with specialized system prompt | `plan_node` with `traced_llm_call` | Agent generates plan as its first reasoning step |
 | Step execution | `executor` Agent called in a Python loop for each step, with 3 `@executor.tool_plain` tools | `execute_node` dispatches steps via regex-matching (RESEARCH, COMPARE, SUMMARIZE) with `should_continue` for looping | Agent calls tools based on its plan; `max_steps=12` as limit |
 | Plan-execution separation | Fully separated -- two distinct agents | Structurally separated -- plan and execute are distinct graph nodes | Blended -- agent both plans and executes in one run |
-| Tracing | Planner trace + N executor traces; each step scored | `@observe` on plan/execute/summarize nodes; cyclic execution visible | Agent auto-traces; tools_used extracted from memory.steps |
+| Tracing | Workflow span wraps planning and execution. Each step is scored. | `@observe` on plan/execute/summarize nodes; cyclic execution visible | Tool usage extracted from `agent.memory.steps` |
 | Key insight | Clearest separation of planning vs. execution | Graph structure models plan-execute-summarize naturally with loops | Least code, but plan quality depends on prompt engineering |
 
 ### Running
@@ -1016,7 +1032,7 @@ Lab script (host) --HTTP--> mcp-server:8001 (Docker) --pymongo--> mongodb:27017 
 
 | Aspect | Pydantic AI | LangGraph | smolagents |
 |--------|-------------|-----------|------------|
-| MCP integration | Native (`MCPServerStreamableHTTP`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
+| MCP integration | Native (`MCPToolset`) | `fastmcp.Client` + text parsing | `@tool` wrappers over `fastmcp.Client` |
 | Tool discovery | Automatic via MCP protocol | Dynamic at startup (`list_tools`) | Manual wrappers mirroring MCP schema |
 | Tool execution | Agent calls MCP directly | TOOL: parsed, dispatched to MCP | smolagents calls wrapper, wrapper calls MCP |
 | Async/sync | Async (`agent.run()`) | Sync (`asyncio.run()` per MCP call) | Sync (`asyncio.run()` per MCP call) |
@@ -1436,7 +1452,7 @@ Labs use specialized Langfuse observation types via the `as_type` parameter on `
 
 3. **Compare latency** -- Which framework adds the least overhead? Pydantic AI and smolagents have thinner wrappers; LangGraph's graph compilation adds a small cost but provides structural benefits.
 
-4. **Compare trace depth** -- Which creates the most useful trace trees? LangGraph tends to produce the deepest traces because each graph node is explicitly traced. Pydantic AI auto-traces agent runs. smolagents auto-traces but may combine steps.
+4. **Compare trace depth** -- Which creates the most useful trace trees? LangGraph tends to produce the deepest traces because each graph node is explicitly traced. Pydantic AI and smolagents can add framework-level spans with their respective instrumentation.
 
 5. **Compare token usage** -- smolagents' agent needs extra tokens for its reasoning about which tools to call. LangGraph's manual tool dispatch avoids this overhead. Pydantic AI uses native function calling which is token-efficient.
 

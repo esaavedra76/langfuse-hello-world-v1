@@ -64,7 +64,7 @@ SUMMARY_PROMPT = _load_prompt("lab07_write_summary", "Write a clear, structured 
 
 FRAMEWORK = "pydantic-ai"
 
-model = OpenAIChatModel(MODEL, provider=OllamaProvider())
+model = OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{OLLAMA_BASE.rstrip('/')}/v1"))
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 planner = Agent(model, system_prompt=PLANNER_PROMPT)

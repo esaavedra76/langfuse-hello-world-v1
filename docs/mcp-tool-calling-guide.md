@@ -106,7 +106,7 @@ Each framework connects to the MCP server differently:
 
 | Framework | MCP Integration | How It Works |
 |-----------|----------------|--------------|
-| **Pydantic AI** | Native (`MCPServerStreamableHTTP`) | Tools auto-discovered; agent calls them via MCP protocol |
+| **Pydantic AI** | Native (`MCPToolset`) | Tools auto-discovered; agent calls them via MCP protocol |
 | **LangGraph** | `fastmcp.Client` + text parsing | Tools discovered at startup; TOOL: calls dispatched to MCP |
 | **smolagents** | `@tool` wrappers over `fastmcp.Client` | Thin wrappers route each call to MCP over HTTP |
 
@@ -116,12 +116,12 @@ Pydantic AI has native MCP support. The agent discovers tools automatically:
 
 ```python
 from pydantic_ai import Agent
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 
-server = MCPServerStreamableHTTP(url="http://localhost:8001/mcp")
+server = MCPToolset("http://localhost:8001/mcp")
 agent = Agent(model, system_prompt=SYSTEM_PROMPT, toolsets=[server])
 
-async with agent.run_mcp_servers():
+async with agent:
     result = await agent.run("What sensors are in the greenhouse?")
 ```
 

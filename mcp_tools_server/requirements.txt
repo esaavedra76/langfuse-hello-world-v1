@@ -1,1 +1,1 @@
-fastmcp>=3.4.2,<4
+fastmcp==4.2.8

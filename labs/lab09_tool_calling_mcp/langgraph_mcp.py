@@ -66,7 +66,7 @@ MCP_TOOLS = _discover_tools()
 # Build tool schema lookup for positional arg mapping
 _TOOL_PARAMS: dict[str, list[str]] = {}
 for _t in MCP_TOOLS:
-    props = (_t.inputSchema or {}).get("properties", {})
+    props = (_t.input_schema or {}).get("properties", {})
     _TOOL_PARAMS[_t.name] = list(props.keys())
 
 # Build system prompt with tool-calling instructions

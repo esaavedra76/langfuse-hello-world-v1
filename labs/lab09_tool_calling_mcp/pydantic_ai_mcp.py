@@ -8,7 +8,7 @@ sensor data stored in MongoDB.
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
 
-Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
+Uses Pydantic AI's native MCP support with MCPToolset.
 """
 
 import sys, os, time, asyncio

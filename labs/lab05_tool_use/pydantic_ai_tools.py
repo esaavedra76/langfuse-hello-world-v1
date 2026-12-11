@@ -7,7 +7,7 @@ knowledge_lookup, and text_analyzer tools over streamable HTTP.
 Requires: docker compose up -d mcp-tools-server
 MCP Server: http://localhost:8002/mcp
 
-Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
+Uses Pydantic AI's native MCP support with MCPToolset.
 """
 
 import sys, os, time, asyncio

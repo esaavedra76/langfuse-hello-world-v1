@@ -1,2 +1,2 @@
-fastmcp>=3.4.2,<4
-pymongo>=4.17.0
+fastmcp==4.2.8
+pymongo==4.20.3

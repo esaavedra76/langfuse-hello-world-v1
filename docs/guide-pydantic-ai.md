@@ -2,11 +2,11 @@
 
 ## Overview
 
-[Pydantic AI](https://ai.pydantic.dev/) is the primary agentic framework used across all 11 labs in this project. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
+[Pydantic AI](https://pydantic.dev/docs/ai/overview/) is used across all 14 numbered labs. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
 
 - **Type-safe by design** -- Pydantic models validate agent inputs and outputs at runtime, catching schema mismatches early.
 - **Transparent agent loop** -- The reasoning-action cycle is explicit and inspectable via `result.all_messages()`.
-- **Excellent Langfuse integration** -- Both Pydantic AI and Langfuse SDK v4 are OpenTelemetry-native, so agent runs automatically produce OTEL spans that Langfuse captures with zero glue code.
+- **OpenTelemetry instrumentation** -- Pydantic AI can emit agent, model, and tool spans to Langfuse SDK v5.
 - **Multi-provider support** -- First-class providers for Ollama, OpenAI, Azure, Google Gemini, and more.
 
 This guide covers installation, model configuration, core concepts, Langfuse integration, and pattern examples drawn directly from the lab scripts.
@@ -16,15 +16,15 @@ This guide covers installation, model configuration, core concepts, Langfuse int
 ## Installation & Setup
 
 ```bash
-uv add "pydantic-ai>=1.74.0,<2"
+uv add "pydantic-ai-slim[mcp,openai]>=2.80.0,<3"
 ```
 
 Already included in this project's `pyproject.toml`:
 
 ```toml
 dependencies = [
-    "pydantic-ai>=1.74.0,<2",
-    "langfuse>=4.0.6,<5",
+    "pydantic-ai-slim[mcp,openai]>=2.80.0,<3",
+    "langfuse>=5.3.0,<6",
     # ...
 ]
 ```
@@ -40,13 +40,16 @@ Pydantic AI uses a provider-based architecture. You create an `OpenAIChatModel` 
 ### With Ollama (local)
 
 ```python
+import os
+
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.ollama import OllamaProvider
 
-model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
+base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider(base_url=f"{base_url}/v1"))
 ```
 
-`OllamaProvider()` reads `OLLAMA_BASE_URL` from the environment (defaults to `http://localhost:11434`). Under the hood it uses Ollama's OpenAI-compatible endpoint.
+The workshop uses `OLLAMA_BASE_URL` for the native API and appends `/v1` for Pydantic AI's OpenAI-compatible chat endpoint.
 
 ### With Azure OpenAI
 
@@ -352,17 +355,17 @@ Notice that `verify_claim` itself calls an LLM (via `traced_llm_call`) -- tools 
 
 ### How It Works
 
-Pydantic AI is **OpenTelemetry-native** -- every agent run emits OTEL spans for the agent loop, each LLM call, and each tool invocation. Langfuse SDK v4 is also OTEL-native. When both are initialized in the same process, Pydantic AI's spans are automatically captured by Langfuse with zero additional configuration.
-
-The setup happens automatically when `labs/_lab_common.py` is imported:
+The labs use Langfuse spans for workflow steps. To include Pydantic AI's own agent, model, and tool spans, initialize Langfuse and enable instrumentation before running your agents:
 
 ```python
 from langfuse import get_client, observe, propagate_attributes
+from pydantic_ai import Agent
 
 langfuse = get_client()  # reads LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+Agent.instrument_all()
 ```
 
-That is it. No explicit `Agent.instrument_all()` call is needed when Langfuse SDK v4 is active -- the OTEL bridge handles everything.
+[Langfuse Pydantic AI integration](https://langfuse.com/integrations/frameworks/pydantic-ai)
 
 ### Manual Tracing with `@observe`
 

@@ -7,7 +7,7 @@ streamable HTTP. Self-contained script — no imports from shared modules.
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
 
-Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
+Uses Pydantic AI's native MCP support with MCPToolset.
 """
 
 import os, sys, time, asyncio
@@ -43,7 +43,8 @@ def _get_pydantic_model():
     from pydantic_ai.providers.openai import OpenAIProvider
     if _PROVIDER == "ollama":
         from pydantic_ai.providers.ollama import OllamaProvider
-        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
     elif _PROVIDER == "gcp":
         api_key = os.environ["GEMINI_API_KEY"]
         return OpenAIChatModel(MODEL, provider=OpenAIProvider(

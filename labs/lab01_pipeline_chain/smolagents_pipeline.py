@@ -32,7 +32,11 @@ model = get_smolagents_model()
 
 @tool
 def extract_issues(feedback: str) -> str:
-    """Extract key issues from customer feedback text. Call this tool first with the raw feedback."""
+    """Extract key issues from customer feedback text. Call this tool first with the raw feedback.
+
+    Args:
+        feedback: Original customer feedback.
+    """
     content = traced_llm_call([
         {"role": "system", "content": load_prompt("lab01_extract_issues_brief.txt")},
         {"role": "user", "content": feedback},
@@ -42,7 +46,12 @@ def extract_issues(feedback: str) -> str:
 
 @tool
 def classify_feedback(feedback: str, issues: str) -> str:
-    """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues."""
+    """Classify feedback sentiment and urgency. Call this after extract_issues with both the original feedback and extracted issues.
+
+    Args:
+        feedback: Original customer feedback.
+        issues: Issues extracted from the feedback.
+    """
     content = traced_llm_call([
         {"role": "system", "content": load_prompt("lab01_classify_feedback.txt")},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}"},
@@ -52,7 +61,13 @@ def classify_feedback(feedback: str, issues: str) -> str:
 
 @tool
 def summarize_actions(feedback: str, issues: str, classification: str) -> str:
-    """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs."""
+    """Generate an action summary with recommendations. Call this last after classify_feedback with all previous outputs.
+
+    Args:
+        feedback: Original customer feedback.
+        issues: Issues extracted from the feedback.
+        classification: The sentiment and urgency classification.
+    """
     content = traced_llm_call([
         {"role": "system", "content": load_prompt("lab01_summarize_actions_brief.txt")},
         {"role": "user", "content": f"Feedback: {feedback}\nIssues: {issues}\nClassification: {classification}"},

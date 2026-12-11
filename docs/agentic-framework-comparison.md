@@ -1,6 +1,7 @@
 # Agentic AI Framework Comparison for Educational Labs
 
 > **Research Date:** April 2, 2026
+> See the [framework upgrade guide](framework-upgrade.md) for the current workshop versions.
 > **Purpose:** Comprehensive framework comparison for building educational labs that demonstrate agentic architecture patterns
 > **Companion documents:** [`agentic-architectures-report.md`](agentic-architectures-report.md) | [`agentic-architectures-reference.md`](agentic-architectures-reference.md) | [`langfuse-agentic-observability-research.md`](langfuse-agentic-observability-research.md)
 

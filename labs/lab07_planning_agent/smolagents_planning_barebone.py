@@ -188,7 +188,7 @@ agent = ToolCallingAgent(
     tools=[research_topic, compare_items, write_summary],
     model=sm_model,
     max_steps=12,
-    system_prompt=SMOLAGENTS_PLANNING_PROMPT,
+    instructions=SMOLAGENTS_PLANNING_PROMPT,
 )
 
 

@@ -9,24 +9,21 @@ pipeline against the dataset and link each trace to the corresponding item.
 Shows:
   - Creating a dataset with test items (golden test set)
   - Running the pipeline against each item
-  - Linking traces to dataset items as experiment runs
-  - Attaching word-overlap scores to each trace
+  - Recording dataset-linked experiment items through the SDK runner
+  - Scoring answers with a word-overlap evaluator
   - Comparing two experiments (low temp vs high temp)
 
 UI: After running, go to Datasets (sidebar) → qa-golden-set → Runs tab.
 
-Note: Experiment runs require explicit linking via dataset_run_items.create()
-on the LangfuseAPI REST client.
 """
 
-import os, sys
+import sys
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from langfuse import get_client, observe
-from langfuse.api import LangfuseAPI
+from langfuse import Evaluation, get_client, observe
 from llm_client import get_llm_client, get_model
 from prompt_loader import load_prompt, load_json
 
@@ -34,14 +31,6 @@ langfuse = get_client()
 MODEL = get_model()
 
 openai_client = get_llm_client()
-
-# Low-level REST API client for operations not exposed on the high-level SDK
-# (e.g., linking dataset run items).
-rest_api = LangfuseAPI(
-    base_url=os.getenv("LANGFUSE_HOST", "http://localhost:3000"),
-    username=os.getenv("LANGFUSE_PUBLIC_KEY", ""),
-    password=os.getenv("LANGFUSE_SECRET_KEY", ""),
-)
 
 # ---------------------------------------------------------------------------
 # Step 1: Create a dataset
@@ -84,15 +73,8 @@ def create_dataset():
 # ---------------------------------------------------------------------------
 
 @observe(as_type="generation", name="qa-generation")
-def answer_question(question: str, temperature: float = 0.3) -> tuple[str, str]:
-    """Run the QA pipeline and return (answer, trace_id).
-
-    We capture trace_id INSIDE the @observe context because
-    get_current_trace_id() returns None after the function returns.
-    See docs/known-issues-and-fixes.md, issue #5h.
-    """
-    trace_id = langfuse.get_current_trace_id()
-
+def answer_question(question: str, temperature: float = 0.3) -> str:
+    """Run the QA pipeline inside the experiment item's trace."""
     messages = [
         {"role": "system", "content": load_prompt("04_qa_experiment_system.txt")},
         {"role": "user", "content": question},
@@ -107,7 +89,7 @@ def answer_question(question: str, temperature: float = 0.3) -> tuple[str, str]:
         temperature=temperature,
     )
 
-    answer = response.choices[0].message.content
+    answer = response.choices[0].message.content or ""
     langfuse.update_current_generation(
         output=answer,
         usage_details={
@@ -115,65 +97,36 @@ def answer_question(question: str, temperature: float = 0.3) -> tuple[str, str]:
             "output": response.usage.completion_tokens if response.usage else 0,
         },
     )
-    return answer, trace_id
+    return answer
 
 
 # ---------------------------------------------------------------------------
 # Step 3: Run experiments
 # ---------------------------------------------------------------------------
 
-def run_experiment(run_name: str, temperature: float):
-    """Run the pipeline against every dataset item and link results.
+def word_overlap(*, output: str, expected_output: str, **_kwargs) -> Evaluation:
+    """Score the fraction of reference words that appear in the answer."""
+    expected_words = set(expected_output.lower().split())
+    output_words = set(output.lower().split())
+    overlap = len(expected_words & output_words) / max(len(expected_words), 1)
+    return Evaluation(name="word-overlap", value=round(overlap, 2), data_type="NUMERIC")
 
-    For each item:
-      1. Run the pipeline → get (answer, trace_id)
-      2. Flush so the trace is persisted in Langfuse
-      3. Link the trace to the dataset item via dataset_run_items.create()
-      4. Compute a simple word-overlap score and attach it to the trace
-    """
+
+def run_experiment(run_name: str, temperature: float):
+    """Run and score every dataset item at the given temperature."""
     print(f"🧪 Running experiment '{run_name}' (temp={temperature}) ...")
 
-    dataset = langfuse.get_dataset(DATASET_NAME)
-    items = dataset.items
+    def task(*, item, **_kwargs):
+        return answer_question(item.input["question"], temperature=temperature)
 
-    for item in items:
-        question = item.input["question"]
-        expected = item.expected_output
-
-        # Run the pipeline (creates a trace)
-        output, trace_id = answer_question(question, temperature=temperature)
-
-        # Flush so the trace is persisted before we try to link it
-        langfuse.flush()
-
-        # Link this trace to the dataset item as an experiment run.
-        # This is what makes the run appear in Datasets → Runs tab.
-        rest_api.dataset_run_items.create(
-            run_name=run_name,
-            dataset_item_id=item.id,
-            trace_id=trace_id,
-        )
-
-        # Compute a simple word-overlap score as a quality heuristic
-        expected_words = set(expected.lower().split())
-        output_words = set(output.lower().split())
-        overlap = len(expected_words & output_words) / max(len(expected_words), 1)
-        score = round(overlap, 2)
-
-        # Attach the score to the trace so it's visible in Langfuse
-        langfuse.create_score(
-            trace_id=trace_id,
-            name="word-overlap",
-            value=score,
-            data_type="NUMERIC",
-            comment=f"Word overlap with expected output: {score}",
-        )
-
-        print(f"   Q: {question}")
-        print(f"   A: {output[:120]}...")
-        print(f"   Score (word overlap): {score}\n")
-
-    print(f"✅ Experiment '{run_name}' complete.\n")
+    result = langfuse.get_dataset(DATASET_NAME).run_experiment(
+        name=run_name,
+        task=task,
+        evaluators=[word_overlap],
+        max_concurrency=1,
+        metadata={"temperature": temperature},
+    )
+    print(result.format(include_item_results=True))
 
 
 # ---------------------------------------------------------------------------

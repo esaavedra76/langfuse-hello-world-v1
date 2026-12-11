@@ -6,7 +6,7 @@ calculator, knowledge_lookup, and text_analyzer. The agent decides which
 tools to call to answer each query.
 
 Self-contained script -- no imports from shared project modules.
-Uses Pydantic AI's native MCP support with MCPToolset (streamable HTTP).
+Uses Pydantic AI's native MCP support with MCPToolset.
 
 Requires: docker compose up -d mcp-tools-server
 MCP Server: http://localhost:8002/mcp
@@ -46,7 +46,8 @@ def _get_pydantic_model():
     from pydantic_ai.providers.openai import OpenAIProvider
     if _PROVIDER == "ollama":
         from pydantic_ai.providers.ollama import OllamaProvider
-        return OpenAIChatModel(MODEL, provider=OllamaProvider())
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
     elif _PROVIDER == "gcp":
         api_key = os.environ["GEMINI_API_KEY"]
         return OpenAIChatModel(MODEL, provider=OpenAIProvider(

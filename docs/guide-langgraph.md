@@ -8,7 +8,7 @@ applications. Built on top of `langchain-core`, it models workflows as directed 
 pipelines, LangGraph supports **cyclic graphs** -- enabling evaluate-optimize loops, ReAct
 reasoning cycles, and plan-execute patterns that revisit nodes until a condition is met.
 
-This project uses **LangGraph 1.1.4** with **Langfuse 4.0.6** for observability.
+This project uses **LangGraph 1.3.2** with **Langfuse 5.3.0** for observability. The [durable approval exercise](labs-guide.md#durable-approval-with-langgraph) also uses the SQLite checkpointer.
 
 **Key distinction:** Although LangGraph depends on `langchain-core`, this project does **not**
 install `langchain-openai`. All LLM calls go through the project's unified `llm_client.py`
@@ -19,7 +19,7 @@ GCP client that every other lab script uses.
 ## Installation & Setup
 
 ```bash
-uv add "langgraph>=1.1.4,<2"
+uv add "langgraph>=1.3.2,<2"
 ```
 
 This installs `langchain-core` as a transitive dependency. We do **not** install
@@ -30,7 +30,7 @@ The project's `pyproject.toml` already includes the dependency:
 
 ```toml
 dependencies = [
-    "langgraph>=1.1.4,<2",
+    "langgraph>=1.3.2,<2",
     # ...
 ]
 ```

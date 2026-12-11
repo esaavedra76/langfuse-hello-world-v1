@@ -1,5 +1,5 @@
 # =============================================================================
-# Langfuse v3 Hello World — Full Stack + Ollama
+# Langfuse v4 Hello World — Full Stack + Ollama
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
 #           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools),
@@ -122,7 +122,7 @@ services:
   # Langfuse Worker — async event processing
   # ---------------------------------------------------------------------------
   langfuse-worker:
-    image: docker.io/langfuse/langfuse-worker:3.201.1
+    image: docker.langfuse.com/langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-4.97.0}
     container_name: langfuse-worker
     restart: always
     depends_on: &langfuse-depends-on
@@ -143,6 +143,10 @@ services:
       ENCRYPTION_KEY: 0d30a66d57d49522d8e2a2a207141862b07cd2fcb30b87b1b7877333cd75a270
       TELEMETRY_ENABLED: "false"
       LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "true"
+      LANGFUSE_MIGRATION_V4_WRITE_MODE: ${LANGFUSE_MIGRATION_V4_WRITE_MODE:-events_only}
+      LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR: ${LANGFUSE_MIGRATION_V4_NATIVE_OTEL_BEHAVIOUR:-direct}
+      LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN: ${LANGFUSE_MIGRATION_V4_ALLOW_PREVIEW_OPT_IN:-true}
+      LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL: ${LANGFUSE_BACKGROUND_MIGRATION_V4_ENABLE_HISTORIC_BACKFILL:-true}
 
       # ClickHouse
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
@@ -191,7 +195,7 @@ services:
   # Langfuse Web — UI + API
   # ---------------------------------------------------------------------------
   langfuse-web:
-    image: docker.io/langfuse/langfuse:3.201.1
+    image: docker.langfuse.com/langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-4.97.0}
     container_name: langfuse-web
     restart: always
     depends_on: *langfuse-depends-on
@@ -217,7 +221,7 @@ services:
   # ClickHouse — OLAP for traces, observations, scores
   # ---------------------------------------------------------------------------
   clickhouse:
-    image: docker.io/clickhouse/clickhouse-server:25.3
+    image: docker.io/clickhouse/clickhouse-server:${CLICKHOUSE_VERSION:-26.3.62.3}
     container_name: clickhouse
     restart: always
     user: "101:101"
@@ -287,7 +291,7 @@ services:
   # Blackbox Exporter — HTTP health probes for MCP & A2A servers
   # ---------------------------------------------------------------------------
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.28.0
+    image: prom/blackbox-exporter:v0.30.0
     container_name: blackbox-exporter
     restart: always
     ports:
@@ -314,7 +318,7 @@ services:
   # Prometheus — metrics collection + alerting
   # ---------------------------------------------------------------------------
   prometheus:
-    image: prom/prometheus:v3.12.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     restart: always
     ports:
@@ -335,7 +339,7 @@ services:
   # Loki — log aggregation
   # ---------------------------------------------------------------------------
   loki:
-    image: grafana/loki:3.7.3
+    image: grafana/loki:3.7.11
     container_name: loki
     restart: always
     user: "0"
@@ -370,7 +374,7 @@ services:
   # Grafana — dashboards & visualization
   # ---------------------------------------------------------------------------
   grafana:
-    image: grafana/grafana:13.0.3
+    image: grafana/grafana:13.4.0
     container_name: grafana
     restart: always
     ports:

@@ -17,28 +17,26 @@ Key characteristics:
 - **OpenAI-compatible** -- uses `OpenAIServerModel` to talk to any provider that
   exposes an OpenAI-compatible `/v1/chat/completions` endpoint (Ollama, Azure, GCP
   Gemini via OpenAI shim, vanilla OpenAI, etc.).
-- **OTEL-native** -- when a Langfuse client is initialised (via environment variables),
-  smolagents automatically produces OpenTelemetry spans for the agent loop, tool calls,
-  and LLM generations.
+- **Observability** -- the workshop uses Langfuse spans and smolagents' `agent.memory.steps`.
+  Optional OpenTelemetry instrumentation captures the framework's internal spans.
 
-This project uses **smolagents 1.22.0** with **Langfuse SDK 4.0.6**. All eleven labs
-(lab01 through lab11) include a smolagents implementation.
+This project uses **smolagents 1.26.0** with **Langfuse SDK 5.3.0**. All 14 numbered labs include a smolagents implementation.
 
 ---
 
 ## Installation & Setup
 
 ```bash
-uv add "smolagents>=1.22.0,<2"
+uv add "smolagents>=1.26.0,<2"
 ```
 
 The project's `pyproject.toml` already includes it:
 
 ```toml
 dependencies = [
-    "langfuse>=4.0.6,<5",
-    "openai>=2.30.0,<3",
-    "smolagents>=1.22.0,<2",
+    "langfuse>=5.3.0,<6",
+    "openai>=3.66.0,<4",
+    "smolagents>=1.26.0,<2",
     # ...
 ]
 ```
@@ -270,7 +268,7 @@ agent = ToolCallingAgent(
     tools=[search_facts, verify_claim],
     model=model,
     max_steps=8,
-    system_prompt="You are a fact-checking agent. For each claim: "
+    instructions="You are a fact-checking agent. For each claim: "
                   "1) Search for relevant facts, "
                   "2) Verify the claim against the evidence.",
 )
@@ -286,7 +284,7 @@ agent = ToolCallingAgent(
     tools=[research_topic, compare_items, write_summary],
     model=smolagents_model,
     max_steps=12,
-    system_prompt=load_prompt("lab07_planning_smolagents.txt"),
+    instructions=load_prompt("lab07_planning_smolagents.txt"),
 )
 ```
 
@@ -296,16 +294,11 @@ agent = ToolCallingAgent(
 
 ### How It Works
 
-smolagents is **OTEL-native**. When Langfuse is initialised (via `LANGFUSE_PUBLIC_KEY`,
-`LANGFUSE_SECRET_KEY`, and `LANGFUSE_HOST` environment variables), the agent loop
-automatically produces OpenTelemetry spans. No special wiring is needed -- the spans
-appear in Langfuse as soon as the agent runs.
+The labs wrap agent calls with Langfuse spans and record tool usage from `agent.memory.steps`. To export internal agent loop, tool-call, and model spans, configure the [OpenInference smolagents integration](https://langfuse.com/integrations/frameworks/smolagents).
 
 ### Adding Custom Traces with `@observe`
 
-On top of the automatic OTEL traces, you can add your own trace hierarchy using
-Langfuse's `@observe` decorator. This gives you a root span that wraps the entire
-operation, onto which you can attach scores, metadata, and inputs/outputs.
+Langfuse's `@observe` decorator wraps the operation in a root span, where the labs attach scores, metadata, inputs, and outputs.
 
 From Lab 05 (`labs/lab05_tool_use/smolagents_tools.py`):
 
@@ -407,7 +400,7 @@ def traced_llm_call(
 
 ### What Shows Up in Langfuse
 
-A typical smolagents trace in Langfuse looks like this:
+With optional OpenInference instrumentation, a smolagents trace can include the agent loop, tool calls, and model generations:
 
 ![smolagents Trace Tree](images/guide-smolagents-trace-tree.svg)
 
@@ -620,7 +613,7 @@ agent = ToolCallingAgent(
     tools=[search_facts, verify_claim],
     model=smolagents_model,
     max_steps=8,
-    system_prompt=load_prompt("lab06_react_factcheck_smolagents.txt"),
+    instructions=load_prompt("lab06_react_factcheck_smolagents.txt"),
 )
 ```
 
@@ -715,7 +708,7 @@ agent = ToolCallingAgent(
     tools=[research_topic, compare_items, write_summary],
     model=smolagents_model,
     max_steps=12,
-    system_prompt=load_prompt("lab07_planning_smolagents.txt"),
+    instructions=load_prompt("lab07_planning_smolagents.txt"),
 )
 ```
 
@@ -1177,7 +1170,7 @@ agent = ToolCallingAgent(
     tools=[search_docs, search_faq],
     model=model,
     max_steps=4,
-    system_prompt=(
+    instructions=(
         "Use search_faq for common questions about pricing, rate limits, "
         "and account setup. Use search_docs for technical implementation details."
     ),

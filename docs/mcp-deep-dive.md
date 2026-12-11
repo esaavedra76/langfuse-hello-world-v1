@@ -31,6 +31,8 @@ All communication uses **JSON-RPC 2.0** as the message format. Every request is 
 
 ### Capability Negotiation
 
+The following handshake applies to legacy protocol versions. MCP 2026-07-28 uses stateless HTTP requests with an `MCP-Protocol-Version` header. FastMCP handles protocol negotiation for the labs. [MCP 2026-07-28 specification announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
+
 During initialization, client and server exchange capability declarations:
 
 1. Client sends `initialize` with its supported capabilities
@@ -195,19 +197,19 @@ Each of the three agent frameworks in this project integrates with MCP different
 Pydantic AI has first-class MCP support. The framework handles discovery, invocation, and tracing automatically.
 
 ```python
-from pydantic_ai.mcp import MCPServerStreamableHTTP
+from pydantic_ai.mcp import MCPToolset
 
-mcp_server = MCPServerStreamableHTTP(url="http://localhost:8001/mcp")
+mcp_server = MCPToolset("http://localhost:8001/mcp")
 agent = Agent(model, toolsets=[mcp_server])
 
-async with agent.run_mcp_servers():
+async with agent:
     result = await agent.run(query)
 ```
 
 How it works:
 
-1. `MCPServerStreamableHTTP` creates a client pointing at the server URL
-2. `agent.run_mcp_servers()` connects to the server and calls `tools/list` to discover available tools
+1. `MCPToolset` creates a client pointing at the server URL
+2. `async with agent` connects to the server and calls `tools/list` to discover available tools
 3. Discovered tools appear as native Pydantic AI tools — the agent sees them alongside any locally defined tools
 4. When the agent calls a tool, Pydantic AI routes the call to the MCP server via JSON-RPC
 5. OTEL auto-traces each tool call as a span with input/output
