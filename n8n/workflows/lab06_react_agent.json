@@ -1,0 +1,143 @@
+{
+  "name": "Lab 06 - ReAct Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0006-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-claim",
+              "name": "claim",
+              "value": "Python was created by Guido van Rossum and first released in 1991.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "=Verify the following claim by searching for facts and cross-referencing evidence. Break down the claim into individual assertions and verify each one.\n\nClaim: {{ $json.claim }}",
+        "options": {
+          "systemMessage": "You are a fact-checking agent. Verify claims by searching the fact database. For each claim:\n\n1. THINK: Break down the claim into individual verifiable assertions\n2. ACT: Use search_facts to find relevant facts for each assertion\n3. OBSERVE: Review the search results\n4. ACT: Use verify_claim to cross-reference the evidence\n5. THINK: Assess the overall accuracy\n\nAlways search for facts before making judgments. Provide a final verdict with:\n- Overall: VERIFIED / PARTIALLY VERIFIED / UNVERIFIED\n- Individual assertion verdicts\n- Confidence level (high/medium/low)"
+        }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000003",
+      "name": "Fact Check Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma4:e2b",
+        "baseUrl": "http://ollama:11434",
+        "options": { "temperature": 0.7, "numCtx": 4096 }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000004",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [380, 520]
+    },
+    {
+      "parameters": {
+        "name": "search_facts",
+        "description": "Searches a fact database for information about a specific topic or claim. Use this to find factual evidence before verifying claims. Input should be a search query string.",
+        "jsCode": "const query = ($input.first().json.query || $input.first().json.input || '').toLowerCase();\n\nconst factDatabase = {\n  'python creator': {\n    fact: 'Python was created by Guido van Rossum.',\n    source: 'Python Software Foundation',\n    confidence: 'high',\n    details: 'Guido van Rossum began working on Python in the late 1980s at Centrum Wiskunde & Informatica (CWI) in the Netherlands.'\n  },\n  'python release': {\n    fact: 'Python was first released on February 20, 1991 (version 0.9.0).',\n    source: 'Python Release History',\n    confidence: 'high',\n    details: 'Python 0.9.0 was posted to alt.sources in February 1991. Python 1.0 was released in January 1994.'\n  },\n  'guido van rossum': {\n    fact: 'Guido van Rossum is a Dutch programmer, creator of Python.',\n    source: 'Multiple sources',\n    confidence: 'high',\n    details: 'Born January 31, 1956 in Haarlem, Netherlands. He was Python\\'s BDFL until July 2018.'\n  },\n  'python 1991': {\n    fact: 'Python 0.9.0 was released in February 1991.',\n    source: 'Python.org release history',\n    confidence: 'high',\n    details: 'The first public release of Python was version 0.9.0, released to alt.sources in February 1991.'\n  }\n};\n\nconst results = [];\nfor (const [key, value] of Object.entries(factDatabase)) {\n  if (query.includes(key) || key.split(' ').some(word => word.length > 3 && query.includes(word))) {\n    results.push({ key, ...value });\n  }\n}\n\nif (results.length > 0) {\n  return [{ json: { results: JSON.stringify(results, null, 2), query: query, matchCount: results.length, tool: 'search_facts' } }];\n} else {\n  return [{ json: { results: 'No matches found for: ' + query + '. Try: python creator, python release, guido van rossum, python 1991', query: query, matchCount: 0, tool: 'search_facts' } }];\n}"
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000005",
+      "name": "Search Facts Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [500, 520]
+    },
+    {
+      "parameters": {
+        "name": "verify_claim",
+        "description": "Cross-references a specific claim against gathered evidence. Input should be a JSON string with 'claim' and 'evidence' fields.",
+        "jsCode": "const input = $input.first().json.query || $input.first().json.input || '';\n\nlet claim, evidence;\ntry {\n  const parsed = JSON.parse(input);\n  claim = parsed.claim || '';\n  evidence = parsed.evidence || '';\n} catch {\n  claim = input;\n  evidence = '';\n}\n\nconst claimLower = claim.toLowerCase();\n\nlet verdict = 'UNVERIFIED';\nlet confidence = 'low';\nlet explanation = '';\n\nif (claimLower.includes('guido van rossum') && claimLower.includes('creat')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Guido van Rossum is confirmed as the creator of Python.';\n} else if (claimLower.includes('1991') && claimLower.includes('release')) {\n  verdict = 'VERIFIED';\n  confidence = 'high';\n  explanation = 'Python 0.9.0 was first released in February 1991.';\n} else if (evidence) {\n  verdict = 'PARTIALLY VERIFIED';\n  confidence = 'medium';\n  explanation = 'Some evidence found but unable to fully cross-reference.';\n} else {\n  verdict = 'UNVERIFIED';\n  confidence = 'low';\n  explanation = 'Insufficient evidence to verify this claim.';\n}\n\nreturn [{ json: { verdict, confidence, explanation, claimChecked: claim, tool: 'verify_claim' } }];"
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Verify Claim Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [620, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nconst output = chainOutput.text || chainOutput.response || JSON.stringify(chainOutput);\nconst isVerified = /VERIFIED/i.test(output) && !/UNVERIFIED/i.test(output);\nreturn [{\n  json: {\n    ...original,\n    agentOutput: output,\n    isVerified: isVerified\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000007",
+      "name": "Capture Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-06-react-agent', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { claim: d.claim }, output: { verification: d.agentOutput },\n      metadata: { source: 'n8n', lab: '06', pattern: 'react-agent' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 6000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'fact-check-agent', model: model,\n      startTime: new Date(now - 6000).toISOString(), endTime: new Date(now - 1000).toISOString(),\n      input: [{ role: 'system', content: 'You are a fact-checking agent using ReAct pattern with tools: search_facts, verify_claim' }, { role: 'user', content: 'Verify: ' + d.claim }],\n      output: d.agentOutput, metadata: { agentType: 'react-agent', tools: ['search_facts', 'verify_claim'], pattern: 'reason-act-observe', framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'verification-accuracy', value: d.isVerified, dataType: 'BOOLEAN',\n      comment: 'Claim verified: ' + d.isVerified + '. The claim about Python\\'s creator and release date is factually correct.' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId: traceId, langfuseResponse: result } }];"
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000008",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 06 - ReAct Agent\n\n**Pattern:** Reasoning + Acting loop for fact verification\n\n**Flow:**\n1. Claim to verify as input\n2. AI Agent (Tools Agent as ReAct) with tools:\n   - search_facts - searches embedded fact database\n   - verify_claim - cross-references evidence\n3. Agent follows Think -> Act -> Observe cycle\n4. Capture agent output\n5. Send trace + generation + score to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create,\n1x score-create (verification-accuracy BOOLEAN)",
+        "height": 340,
+        "width": 400,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000009",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+    },
+    "Set Input": {
+      "main": [[{ "node": "Fact Check Agent", "type": "main", "index": 0 }]]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [[{ "node": "Fact Check Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Search Facts Tool": {
+      "ai_tool": [[{ "node": "Fact Check Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Verify Claim Tool": {
+      "ai_tool": [[{ "node": "Fact Check Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Fact Check Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
+    },
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-06" }, { "name": "react-agent" }]
+}

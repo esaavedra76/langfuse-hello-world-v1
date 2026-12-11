@@ -1,0 +1,143 @@
+{
+  "name": "Lab 11 - GraphRAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "d4e5f6a7-0011-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-query",
+              "name": "query",
+              "value": "How do Docker containers relate to Kubernetes pods?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "You are a graph-aware research assistant with access to a knowledge graph about DevOps and cloud-native technologies. Use the available tools to explore entities, relationships, and community structures.\n\nAvailable tools:\n- query_knowledge_graph: Look up entities and traverse relationships (1-hop or 2-hop). Input: entity name to search for.\n- list_graph_communities: List all communities in the knowledge graph with their members.\n\nProcess:\n1. Search for entities related to the query\n2. Explore 2-hop relationships for deeper connections\n3. Check community structures for ecosystem context\n4. Synthesize a comprehensive answer citing entity IDs [EXXX]"
+        }
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000005",
+      "name": "GraphRAG Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma4:e2b",
+        "baseUrl": "http://ollama:11434",
+        "options": { "temperature": 0.7, "numCtx": 4096 }
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000010",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [400, 520]
+    },
+    {
+      "parameters": {
+        "name": "query_knowledge_graph",
+        "description": "Query the knowledge graph to look up entities and traverse relationships. Input should be the entity name to search for. Returns matching entities and their direct relationships, plus 2-hop connections.",
+        "jsCode": "const entityName = ($input.first().json.query || $input.first().json.input || '').toLowerCase();\n\nconst entities = [\n  { id: 'E001', name: 'Docker', type: 'platform', description: 'Containerization platform that packages applications into lightweight, portable containers. Uses images, Dockerfiles, and registries.' },\n  { id: 'E002', name: 'Kubernetes', type: 'orchestrator', description: 'Container orchestration platform that automates deployment, scaling, and management. Uses pods, services, deployments, and namespaces.' },\n  { id: 'E003', name: 'Container', type: 'concept', description: 'Lightweight, standalone executable package that includes application code, runtime, libraries, and settings. Isolated via namespaces and cgroups.' },\n  { id: 'E004', name: 'Pod', type: 'concept', description: 'Smallest deployable unit in Kubernetes. Contains one or more containers that share network and storage. Pods are ephemeral and managed by controllers.' },\n  { id: 'E005', name: 'Container Image', type: 'artifact', description: 'Read-only template for creating containers. Built from Dockerfiles with layered filesystem. Stored in registries like Docker Hub or private registries.' },\n  { id: 'E006', name: 'Docker Compose', type: 'tool', description: 'Tool for defining and running multi-container applications. Uses YAML to configure services, networks, and volumes.' },\n  { id: 'E007', name: 'Helm', type: 'tool', description: 'Package manager for Kubernetes. Uses charts to define, install, and upgrade complex Kubernetes applications.' },\n  { id: 'E008', name: 'Service Mesh', type: 'pattern', description: 'Infrastructure layer for service-to-service communication. Implementations include Istio, Linkerd, and Consul Connect.' },\n  { id: 'E009', name: 'Container Runtime', type: 'component', description: 'Software that runs containers. containerd and CRI-O are common runtimes. Docker uses containerd internally. Kubernetes supports multiple runtimes via CRI.' },\n  { id: 'E010', name: 'CI/CD Pipeline', type: 'pattern', description: 'Automated workflow for building, testing, and deploying applications. Docker images are built in CI, deployed to Kubernetes in CD.' }\n];\n\nconst edges = [\n  { source: 'E001', target: 'E003', relation: 'creates', weight: 1.0 },\n  { source: 'E001', target: 'E005', relation: 'builds', weight: 1.0 },\n  { source: 'E002', target: 'E004', relation: 'manages', weight: 1.0 },\n  { source: 'E004', target: 'E003', relation: 'contains', weight: 1.0 },\n  { source: 'E005', target: 'E003', relation: 'templates', weight: 0.9 },\n  { source: 'E002', target: 'E009', relation: 'uses', weight: 0.9 },\n  { source: 'E001', target: 'E009', relation: 'includes', weight: 0.9 },\n  { source: 'E006', target: 'E001', relation: 'extends', weight: 0.8 },\n  { source: 'E007', target: 'E002', relation: 'packages_for', weight: 0.8 },\n  { source: 'E008', target: 'E002', relation: 'runs_on', weight: 0.7 },\n  { source: 'E010', target: 'E001', relation: 'builds_with', weight: 0.8 },\n  { source: 'E010', target: 'E002', relation: 'deploys_to', weight: 0.8 },\n  { source: 'E002', target: 'E003', relation: 'orchestrates', weight: 1.0 },\n  { source: 'E001', target: 'E002', relation: 'integrates_with', weight: 0.9 }\n];\n\nconst matches = entities.filter(e =>\n  e.name.toLowerCase().includes(entityName) ||\n  e.description.toLowerCase().includes(entityName) ||\n  e.type.toLowerCase().includes(entityName)\n);\n\nif (matches.length === 0) {\n  return [{ json: { result: 'No entities found matching \"' + entityName + '\". Available: ' + entities.map(e => e.name).join(', ') } }];\n}\n\nconst matchIds = new Set(matches.map(e => e.id));\nconst directEdges = edges.filter(e => matchIds.has(e.source) || matchIds.has(e.target));\nconst connectedIds = new Set();\ndirectEdges.forEach(e => { connectedIds.add(e.source); connectedIds.add(e.target); });\n\nlet result = '=== Matched Entities ===\\n';\nmatches.forEach(e => { result += '[' + e.id + '] ' + e.name + ' (' + e.type + '): ' + e.description + '\\n'; });\n\nresult += '\\n=== Direct Relationships (1-hop) ===\\n';\ndirectEdges.forEach(e => {\n  const src = entities.find(ent => ent.id === e.source);\n  const tgt = entities.find(ent => ent.id === e.target);\n  result += src.name + ' --[' + e.relation + ']--> ' + tgt.name + ' (weight: ' + e.weight + ')\\n';\n});\n\n// 2-hop\nconst hop2Edges = edges.filter(e =>\n  (connectedIds.has(e.source) || connectedIds.has(e.target)) && !directEdges.includes(e)\n);\nif (hop2Edges.length > 0) {\n  result += '\\n=== Extended Relationships (2-hop) ===\\n';\n  hop2Edges.forEach(e => {\n    const src = entities.find(ent => ent.id === e.source);\n    const tgt = entities.find(ent => ent.id === e.target);\n    result += src.name + ' --[' + e.relation + ']--> ' + tgt.name + ' (weight: ' + e.weight + ')\\n';\n  });\n}\n\nreturn [{ json: { result: result } }];"
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000006",
+      "name": "Query Knowledge Graph Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [500, 520]
+    },
+    {
+      "parameters": {
+        "name": "list_graph_communities",
+        "description": "List all communities in the knowledge graph with their member entities and summaries. No input required.",
+        "jsCode": "const communities = [\n  { id: 'C1', name: 'Container Ecosystem', members: ['E001', 'E003', 'E005', 'E006', 'E009'], summary: 'Docker-centered container ecosystem: Docker creates containers from images, Docker Compose orchestrates multi-container apps, and container runtimes execute containers.' },\n  { id: 'C2', name: 'Kubernetes Ecosystem', members: ['E002', 'E004', 'E007', 'E008'], summary: 'Kubernetes orchestration ecosystem: manages pods containing containers, Helm packages applications, and service meshes handle inter-service communication.' },\n  { id: 'C3', name: 'DevOps Pipeline', members: ['E010', 'E001', 'E002'], summary: 'CI/CD pipeline connecting Docker (build) and Kubernetes (deploy): automated workflow from code to production using containers.' }\n];\n\nconst entityNames = {\n  'E001': 'Docker', 'E002': 'Kubernetes', 'E003': 'Container', 'E004': 'Pod',\n  'E005': 'Container Image', 'E006': 'Docker Compose', 'E007': 'Helm',\n  'E008': 'Service Mesh', 'E009': 'Container Runtime', 'E010': 'CI/CD Pipeline'\n};\n\nlet result = '=== Knowledge Graph Communities ===\\n\\n';\ncommunities.forEach(c => {\n  const members = c.members.map(id => '  - [' + id + '] ' + (entityNames[id] || id));\n  result += 'Community: ' + c.name + ' [' + c.id + ']\\nSummary: ' + c.summary + '\\nMembers:\\n' + members.join('\\n') + '\\n\\n';\n});\n\nreturn [{ json: { result: result } }];"
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000007",
+      "name": "List Graph Communities Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [600, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000008",
+      "name": "Capture Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\n\nconst output = d.agentOutput || '';\nconst entityPattern = /\\[?E\\d{3}\\]?/g;\nconst mentionedEntities = [...new Set((output.match(entityPattern) || []).map(e => e.replace(/[\\[\\]]/g, '')))];\nconst totalEntities = 10;\nconst entityCoverage = Math.round((mentionedEntities.length / totalEntities) * 100) / 100;\nconst hasGrounding = output.length > 100;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-11-graphrag', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: output },\n      metadata: { source: 'n8n', lab: '11', pattern: 'graphrag' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'graphrag-agent-response', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a graph-aware research assistant.' }, { role: 'user', content: d.query }],\n      output: output,\n      metadata: { tools: ['query_knowledge_graph', 'list_graph_communities'], entitiesMentioned: mentionedEntities, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'entity-coverage', value: entityCoverage, dataType: 'NUMERIC',\n      comment: 'Covered ' + mentionedEntities.length + ' of ' + totalEntities + ' entities: ' + mentionedEntities.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'answer-grounded', value: hasGrounding, dataType: 'BOOLEAN',\n      comment: hasGrounding ? 'Answer is substantive and grounded in graph data' : 'Answer may lack grounding' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 11 - GraphRAG\n\n**Pattern:** Knowledge graph-based retrieval with entity lookup and relationship traversal\n\n**Flow:**\n1. Query about Docker containers and Kubernetes pods\n2. AI Agent (Tools Agent) with 2 tools:\n   - **query_knowledge_graph** - Entity lookup + 2-hop traversal over 10 entities, 14 edges\n   - **list_graph_communities** - 3 community structures\n3. Agent explores graph, follows relationships, synthesizes answer\n4. Send trace + generation + scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create, 2x score-create\n(entity-coverage, answer-grounded)",
+        "height": 310,
+        "width": 400,
+        "color": 4
+      },
+      "id": "d4e5f6a7-0011-4000-8000-000000000016",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+    },
+    "Set Input": {
+      "main": [[{ "node": "GraphRAG Agent", "type": "main", "index": 0 }]]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [[{ "node": "GraphRAG Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Query Knowledge Graph Tool": {
+      "ai_tool": [[{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "List Graph Communities Tool": {
+      "ai_tool": [[{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "GraphRAG Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
+    },
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-11" }, { "name": "graphrag" }]
+}

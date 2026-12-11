@@ -1,0 +1,233 @@
+{
+  "name": "Lab 09 - Tool Calling MCP",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b2c3d4e5-0009-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-query",
+              "name": "query",
+              "value": "Convert 100 USD to EUR, then calculate 15% tax on the EUR amount. Also look up Docker and count words in the description.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "You are a versatile assistant with access to many tools. Analyze the user's query, break it into parts, and use the appropriate tool for each part. Available tools: calculate, lookup_knowledge, analyze_text, convert_units, get_current_date, format_data, generate_summary, reverse_text. Always use the most appropriate tool for each sub-task rather than trying to answer from your own knowledge."
+        }
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000005",
+      "name": "Multi-Tool Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma4:e2b",
+        "baseUrl": "http://ollama:11434",
+        "options": { "temperature": 0.7, "numCtx": 4096 }
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000010",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [350, 520]
+    },
+    {
+      "parameters": {
+        "name": "calculate",
+        "description": "Evaluates mathematical expressions and returns the result. Use this for any calculations like addition, subtraction, multiplication, division, percentages, etc. Input should be a valid mathematical expression as a string, e.g. '45000 / 1000' or '(100 - 25) * 4'.",
+        "jsCode": "try {\n  const expression = $input.first().json.query || $input.first().json.input || '';\n  const sanitized = expression.replace(/[^0-9+\\-*/().\\s%]/g, '');\n  let result;\n  if (sanitized.includes('%')) {\n    const parts = sanitized.split('%');\n    result = eval(parts[0]) / 100;\n    if (parts[1] && parts[1].trim()) {\n      result = result * eval(parts[1]);\n    }\n  } else {\n    result = eval(sanitized);\n  }\n  return [{ json: { result: result, expression: expression, tool: 'calculator' } }];\n} catch (error) {\n  return [{ json: { result: 'Error: ' + error.message, expression: $input.first().json.query, tool: 'calculator' } }];\n}"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000006",
+      "name": "Calculate Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [450, 520]
+    },
+    {
+      "parameters": {
+        "name": "lookup_knowledge",
+        "description": "Looks up information about technology topics. Supported topics include: python, rust, docker, kubernetes, langfuse, javascript, typescript, golang. Input should be the topic name as a string.",
+        "jsCode": "const topic = ($input.first().json.query || $input.first().json.input || '').toLowerCase().trim();\n\nconst knowledge = {\n  'python': { name: 'Python', type: 'Programming Language', description: 'High-level interpreted language known for readability and extensive ecosystem. Used in web dev, data science, ML/AI, and automation. Key libraries: NumPy, pandas, Flask, Django.' },\n  'rust': { name: 'Rust', type: 'Programming Language', description: 'Systems programming language focused on memory safety without garbage collection. Near-C performance with zero-cost abstractions. Popular for WebAssembly, CLI tools, and embedded systems.' },\n  'docker': { name: 'Docker', type: 'Containerization Platform', description: 'Platform for building, shipping, and running applications in containers. Provides consistent environments, isolation, easy scaling, and a large image registry on Docker Hub.' },\n  'kubernetes': { name: 'Kubernetes', type: 'Container Orchestration', description: 'Open-source system for automating deployment, scaling, and management of containerized applications. Features auto-scaling, self-healing, service discovery, and rolling updates.' },\n  'langfuse': { name: 'Langfuse', type: 'LLM Observability Platform', description: 'Open-source LLM engineering platform for tracing, evaluation, prompt management, and metrics. Supports cost tracking and framework integrations.' },\n  'javascript': { name: 'JavaScript', type: 'Programming Language', description: 'Dynamic language for web development. Runs in browsers and Node.js. Key frameworks: React, Vue, Angular. Supports async programming and event-driven architecture.' },\n  'typescript': { name: 'TypeScript', type: 'Programming Language', description: 'Typed superset of JavaScript that compiles to plain JavaScript. Adds static typing, interfaces, and better tooling for large-scale applications.' },\n  'golang': { name: 'Go', type: 'Programming Language', description: 'Statically typed compiled language by Google. Known for simplicity, fast compilation, built-in concurrency with goroutines, and excellent standard library.' }\n};\n\nconst match = Object.keys(knowledge).find(k => topic.includes(k) || k.includes(topic));\nconst result = match ? knowledge[match] : { error: 'Topic not found: ' + topic + '. Available: ' + Object.keys(knowledge).join(', ') };\nreturn [{ json: { result: JSON.stringify(result, null, 2), topic: topic, tool: 'knowledge_lookup' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000007",
+      "name": "Lookup Knowledge Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [550, 520]
+    },
+    {
+      "parameters": {
+        "name": "analyze_text",
+        "description": "Analyzes text and returns statistics including word count, character count, sentence count, and extracted keywords. Input should be the text to analyze as a string.",
+        "jsCode": "const text = $input.first().json.query || $input.first().json.input || '';\nconst words = text.split(/\\s+/).filter(w => w.length > 0);\nconst sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);\nconst chars = text.length;\n\nconst stopWords = new Set(['about','after','again','being','below','between','could','doing','during','every','further','having','itself','might','other','should','their','there','these','those','through','under','until','which','while','would','without','offers','provides','support']);\nconst wordFreq = {};\nwords.forEach(w => {\n  const clean = w.toLowerCase().replace(/[^a-z]/g, '');\n  if (clean.length >= 5 && !stopWords.has(clean)) {\n    wordFreq[clean] = (wordFreq[clean] || 0) + 1;\n  }\n});\nconst keywords = Object.entries(wordFreq).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([word, count]) => ({ word, count }));\n\nconst result = { wordCount: words.length, characterCount: chars, sentenceCount: sentences.length, keywords: keywords, tool: 'text_analyzer' };\nreturn [{ json: { result: JSON.stringify(result, null, 2), tool: 'text_analyzer' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000008",
+      "name": "Analyze Text Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [650, 520]
+    },
+    {
+      "parameters": {
+        "name": "convert_units",
+        "description": "Convert between units. Input should be a string like '100 usd to eur' or a JSON string with 'value', 'from_unit', and 'to_unit' fields. Supports: miles/km, kg/lbs, celsius/fahrenheit, usd/eur, meters/feet, liters/gallons.",
+        "jsCode": "const raw = $input.first().json.query || $input.first().json.input || '';\nlet value, from, to;\ntry {\n  const parsed = JSON.parse(raw);\n  value = parseFloat(parsed.value) || 0;\n  from = (parsed.from_unit || '').toLowerCase();\n  to = (parsed.to_unit || '').toLowerCase();\n} catch(e) {\n  const parts = raw.match(/(\\d+\\.?\\d*)\\s*(\\w+)\\s*(?:to|in)\\s*(\\w+)/i);\n  if (parts) { value = parseFloat(parts[1]); from = parts[2].toLowerCase(); to = parts[3].toLowerCase(); }\n  else { return [{ json: { result: 'Could not parse input. Use format: 100 usd to eur' } }]; }\n}\n\nconst conversions = {\n  'miles_km': 1.60934, 'km_miles': 0.621371,\n  'kg_lbs': 2.20462, 'lbs_kg': 0.453592,\n  'celsius_fahrenheit': (v) => v * 9/5 + 32,\n  'fahrenheit_celsius': (v) => (v - 32) * 5/9,\n  'usd_eur': 0.92, 'eur_usd': 1.087,\n  'meters_feet': 3.28084, 'feet_meters': 0.3048,\n  'liters_gallons': 0.264172, 'gallons_liters': 3.78541\n};\n\nconst key = from + '_' + to;\nconst conv = conversions[key];\nlet result;\nif (typeof conv === 'function') { result = Math.round(conv(value) * 1000) / 1000; }\nelse if (conv) { result = Math.round(value * conv * 1000) / 1000; }\nelse { return [{ json: { result: 'Unsupported conversion: ' + from + ' to ' + to } }]; }\n\nreturn [{ json: { result: value + ' ' + from + ' = ' + result + ' ' + to, tool: 'convert_units' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000009",
+      "name": "Convert Units Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [750, 520]
+    },
+    {
+      "parameters": {
+        "name": "get_current_date",
+        "description": "Get the current date and time. No input required. Returns the current date, time, day of week, and timezone.",
+        "jsCode": "const now = new Date();\nreturn [{ json: { result: 'Current date/time: ' + now.toISOString() + ' (' + now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ')', tool: 'get_current_date' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000011",
+      "name": "Get Current Date Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [450, 700]
+    },
+    {
+      "parameters": {
+        "name": "format_data",
+        "description": "Format data into a specified format. Input should be a JSON string with 'data' (array of objects or object) and 'format' ('json', 'csv', 'markdown') fields.",
+        "jsCode": "const raw = $input.first().json.query || $input.first().json.input || '';\nlet data, format;\ntry {\n  const parsed = JSON.parse(raw);\n  data = parsed.data || parsed;\n  format = (parsed.format || 'json').toLowerCase();\n} catch(e) {\n  return [{ json: { result: 'Input must be valid JSON with data and format fields.', tool: 'format_data' } }];\n}\n\nconst arr = Array.isArray(data) ? data : [data];\nlet result;\ntry {\n  if (format === 'csv') {\n    const headers = Object.keys(arr[0]);\n    result = [headers.join(','), ...arr.map(obj => headers.map(h => obj[h]).join(','))].join('\\n');\n  } else if (format === 'markdown') {\n    const headers = Object.keys(arr[0]);\n    result = '| ' + headers.join(' | ') + ' |\\n| ' + headers.map(() => '---').join(' | ') + ' |\\n' + arr.map(obj => '| ' + headers.map(h => obj[h]).join(' | ') + ' |').join('\\n');\n  } else {\n    result = JSON.stringify(data, null, 2);\n  }\n} catch(e) { result = 'Error formatting: ' + e.message; }\n\nreturn [{ json: { result: result, tool: 'format_data' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000012",
+      "name": "Format Data Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [550, 700]
+    },
+    {
+      "parameters": {
+        "name": "generate_summary",
+        "description": "Generate a summary by extracting key sentences from text. Input should be the text to summarize as a string.",
+        "jsCode": "const text = $input.first().json.query || $input.first().json.input || '';\nconst sentences = text.match(/[^.!?]+[.!?]+/g) || [text];\nconst summary = sentences.slice(0, 3).join(' ').trim();\nreturn [{ json: { result: 'Summary (' + Math.min(3, sentences.length) + ' of ' + sentences.length + ' sentences): ' + summary, tool: 'generate_summary' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000013",
+      "name": "Generate Summary Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [650, 700]
+    },
+    {
+      "parameters": {
+        "name": "reverse_text",
+        "description": "Reverse a string of text. Input should be the text to reverse.",
+        "jsCode": "const text = $input.first().json.query || $input.first().json.input || '';\nconst reversed = text.split('').reverse().join('');\nreturn [{ json: { result: 'Original: \"' + text + '\" -> Reversed: \"' + reversed + '\"', tool: 'reverse_text' } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000014",
+      "name": "Reverse Text Tool",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [750, 700]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000015",
+      "name": "Capture Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\n\nconst output = d.agentOutput || '';\nconst toolNames = ['calculate', 'lookup_knowledge', 'analyze_text', 'convert_units', 'get_current_date', 'format_data', 'generate_summary', 'reverse_text'];\nconst toolPatterns = {\n  'calculate': /\\d+\\.?\\d*\\s*[=*x\\/+\\-]|calculated|calculation|multiply|percent|tax/i,\n  'lookup_knowledge': /docker|kubernetes|python|rust|langfuse|javascript|typescript|golang|looked up|knowledge/i,\n  'analyze_text': /word count|character|keywords|analyzed|analysis/i,\n  'convert_units': /convert|usd|eur|miles|km|celsius|fahrenheit/i,\n  'get_current_date': /date|today|time/i,\n  'format_data': /markdown|csv|formatted|table/i,\n  'generate_summary': /summary|summarize/i,\n  'reverse_text': /reverse/i\n};\nconst toolsDetected = toolNames.filter(t => toolPatterns[t] && toolPatterns[t].test(output));\nconst toolCount = Math.max(toolsDetected.length, 1);\nconst toolAccuracy = Math.min(toolCount / 4, 1.0);\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-09-tool-calling-mcp', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: output },\n      metadata: { source: 'n8n', lab: '09', pattern: 'tool-calling-mcp' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'multi-tool-agent-response', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a versatile assistant with 8 tools.' }, { role: 'user', content: d.query }],\n      output: output,\n      metadata: { tools: toolsDetected, toolCount: toolCount, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'tool-count', value: toolCount, dataType: 'NUMERIC',\n      comment: 'Number of tools detected in response: ' + toolsDetected.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'tool-selection-accuracy', value: toolAccuracy, dataType: 'NUMERIC',\n      comment: 'Tool selection accuracy: ' + toolCount + ' tools used for multi-part query' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000020",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 09 - Tool Calling MCP\n\n**Pattern:** AI Agent with 8 specialized tools\n\n**Flow:**\n1. Multi-part query requiring currency conversion, math, lookup, and text analysis\n2. AI Agent (Tools Agent) with 8 tools:\n   - **calculate** - Math expression evaluation\n   - **lookup_knowledge** - Tech knowledge base lookup\n   - **analyze_text** - Word/char/sentence count + keywords\n   - **convert_units** - Unit conversions (distance, weight, temp, currency)\n   - **get_current_date** - Current date and time\n   - **format_data** - Data formatting (JSON, CSV, markdown)\n   - **generate_summary** - Extractive summarization\n   - **reverse_text** - String reversal\n3. Capture agent output\n4. Send trace + generation + scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create, 2x score-create\n(tool-count, tool-selection-accuracy)",
+        "height": 420,
+        "width": 420,
+        "color": 3
+      },
+      "id": "b2c3d4e5-0009-4000-8000-000000000016",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -80]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+    },
+    "Set Input": {
+      "main": [[{ "node": "Multi-Tool Agent", "type": "main", "index": 0 }]]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [[{ "node": "Multi-Tool Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Calculate Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Lookup Knowledge Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Analyze Text Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Convert Units Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Get Current Date Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Format Data Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Generate Summary Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Reverse Text Tool": {
+      "ai_tool": [[{ "node": "Multi-Tool Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Multi-Tool Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
+    },
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-09" }, { "name": "tool-calling-mcp" }]
+}

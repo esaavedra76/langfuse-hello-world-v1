@@ -1,0 +1,143 @@
+{
+  "name": "Lab 14 - A2A Debate",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a7b8c9d0-0014-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-topic",
+              "name": "topic",
+              "value": "Should companies adopt microservices architecture over monolithic?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000002",
+      "name": "Set Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "={{ $json.topic }}",
+        "options": {
+          "systemMessage": "You are a debate moderator. Use submit_argument to get arguments from different perspectives (pro, con, neutral), then use judge_arguments to evaluate them."
+        }
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000005",
+      "name": "Moderator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemma4:e2b",
+        "baseUrl": "http://ollama:11434",
+        "options": { "temperature": 0.5, "numCtx": 4096 }
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000010",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [400, 520]
+    },
+    {
+      "parameters": {
+        "name": "submit_argument",
+        "description": "Generate a debate argument from a specific perspective. Input should be a JSON string with 'perspective' (one of: pro, con, neutral). Returns a mock argument for that perspective.",
+        "jsCode": "const raw = $input.first().json.query || $input.first().json.input || '';\nlet perspectiveId;\ntry {\n  const parsed = JSON.parse(raw);\n  perspectiveId = (parsed.perspective || '').toLowerCase();\n} catch(e) {\n  perspectiveId = raw.toLowerCase().trim();\n}\n\nconst args = {\n  'pro': {\n    label: 'Pro (Microservices Advocate)',\n    argument: '=== Pro: Microservices ===\\n\\n' +\n      '1. **Independent Scalability**: Each service scales independently based on demand, optimizing resource usage and reducing costs by 30-40%.\\n\\n' +\n      '2. **Technology Diversity**: Teams choose the best tech per service. Netflix runs 700+ microservices across multiple languages.\\n\\n' +\n      '3. **Fault Isolation**: A bug in one service does not crash the entire app. Circuit breakers prevent cascading failures.\\n\\n' +\n      '4. **Team Autonomy**: Small teams own services end-to-end, enabling faster development cycles.'\n  },\n  'con': {\n    label: 'Con (Monolithic Advocate)',\n    argument: '=== Con: Monolithic ===\\n\\n' +\n      '1. **Simplicity**: Easier to develop, test, debug, and deploy. No distributed tracing or eventual consistency headaches. Shopify runs one of the largest Rails monoliths.\\n\\n' +\n      '2. **Lower Operational Cost**: No Kubernetes expertise or service mesh needed. Operational overhead of microservices requires 2-3x more DevOps investment.\\n\\n' +\n      '3. **Data Consistency**: ACID transactions across the entire domain are trivial. No saga patterns needed.\\n\\n' +\n      '4. **Faster Initial Development**: Startups ship faster with monoliths. Most companies never reach the scale requiring microservices.'\n  },\n  'neutral': {\n    label: 'Neutral (Pragmatic Analyst)',\n    argument: '=== Neutral: Pragmatic Analysis ===\\n\\n' +\n      '1. **Start Monolith, Extract Later**: Begin with a modular monolith. Extract services only when specific bounded contexts need independent scaling.\\n\\n' +\n      '2. **Team Size Matters**: Fewer than 50 engineers rarely benefit from microservices. Above 100, microservices enable parallel development.\\n\\n' +\n      '3. **Hybrid is Valid**: Core logic in a monolith with satellite microservices for notifications, analytics, integrations.\\n\\n' +\n      '4. **Total Cost of Ownership**: Microservices reduce per-service complexity but increase system complexity. Assess operational maturity honestly.'\n  }\n};\n\nconst match = args[perspectiveId];\nif (!match) {\n  return [{ json: { result: 'Unknown perspective: ' + perspectiveId + '. Available: pro, con, neutral' } }];\n}\n\nreturn [{ json: { result: match.argument } }];"
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000006",
+      "name": "submit_argument",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [500, 520]
+    },
+    {
+      "parameters": {
+        "name": "judge_arguments",
+        "description": "Evaluate all debate arguments and produce a verdict. Input should be a summary or all the arguments collected. Returns the judge's evaluation with scores and a final verdict.",
+        "jsCode": "const input = $input.first().json.query || $input.first().json.input || '';\n\nconst verdict = '=== Judge Verdict ===\\n\\n' +\n  '**Scores (1-10)**:\\n' +\n  '- Pro (Microservices): Evidence 8, Logic 8, Practicality 7, Counterargs 7, Actionability 7 = 37/50\\n' +\n  '- Con (Monolithic): Evidence 9, Logic 9, Practicality 9, Counterargs 8, Actionability 8 = 43/50\\n' +\n  '- Neutral: Evidence 8, Logic 9, Practicality 10, Counterargs 9, Actionability 10 = 46/50\\n\\n' +\n  '**Verdict**: The Neutral perspective presents the strongest case. Architecture decisions should be context-dependent.\\n\\n' +\n  '**Key Takeaway**: Choose architecture based on team size, organizational maturity, and actual scale requirements. Premature microservices adoption is a more common mistake than staying monolithic too long.';\n\nreturn [{ json: { result: verdict } }];"
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000007",
+      "name": "judge_arguments",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [600, 520]
+    },
+    {
+      "parameters": {
+        "jsCode": "const chainOutput = $input.first().json;\nconst original = $('Set Input').first().json;\nreturn [{\n  json: {\n    ...original,\n    agentOutput: chainOutput.text || chainOutput.response || JSON.stringify(chainOutput)\n  }\n}];"
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000008",
+      "name": "Capture Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid();\nconst now = Date.now();\nconst output = d.agentOutput || '';\n\nconst perspectives = ['pro', 'con', 'neutral'];\nconst perspectivePatterns = {\n  'pro': /pro|microservice|independent.scal|technology.divers|fault.isolat/i,\n  'con': /con|monolith|simpl|lower.cost|data.consist|faster.initial/i,\n  'neutral': /neutral|pragmatic|context|hybrid|start.monolith|depends/i\n};\nconst coveredPerspectives = perspectives.filter(p => perspectivePatterns[p].test(output));\nconst debateCoverage = Math.round((coveredPerspectives.length / perspectives.length) * 100) / 100;\nconst hasVerdict = /verdict|judge|evaluation|winner|ruling|conclusion|total.*\\/.*50/i.test(output);\nconst judgeQuality = hasVerdict ? 1.0 : 0.0;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 8000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-14-a2a-debate', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { topic: d.topic }, output: { response: output },\n      metadata: { source: 'n8n', lab: '14', pattern: 'a2a-debate' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'moderator-agent', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 1000).toISOString(),\n      input: [{ role: 'system', content: 'You are a debate moderator.' }, { role: 'user', content: d.topic }],\n      output: output,\n      metadata: { role: 'moderator', framework: 'n8n', coveredPerspectives: coveredPerspectives } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'debate-coverage', value: debateCoverage, dataType: 'NUMERIC',\n      comment: 'Covered ' + coveredPerspectives.length + ' of ' + perspectives.length + ' perspectives: ' + coveredPerspectives.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'judge-quality', value: judgeQuality, dataType: 'NUMERIC',\n      comment: hasVerdict ? 'Judge produced a verdict' : 'No judge verdict detected' } }\n] };\n\nconst result = await this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/ingestion',\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json'\n  },\n  body: JSON.stringify(payload)\n});\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000014",
+      "name": "Send All to Langfuse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "content": "## Lab 14 - A2A Debate\n\n**Pattern:** Multi-perspective debate with judge\n\n**Flow:**\n1. Debate topic: microservices vs monolithic\n2. AI Agent \"Moderator\" with 2 tools:\n   - **submit_argument** - Mock argument from pro/con/neutral\n   - **judge_arguments** - Mock verdict evaluating all perspectives\n3. Capture moderator output\n4. Send trace + 1 generation + 2 scores to Langfuse\n\n**Langfuse:** Single batch API call with\ntrace-create, 1x generation-create,\n2x score-create (debate-coverage, judge-quality)",
+        "height": 280,
+        "width": 420,
+        "color": 6
+      },
+      "id": "a7b8c9d0-0014-4000-8000-000000000016",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -60]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+    },
+    "Set Input": {
+      "main": [[{ "node": "Moderator Agent", "type": "main", "index": 0 }]]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [[{ "node": "Moderator Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "submit_argument": {
+      "ai_tool": [[{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "judge_arguments": {
+      "ai_tool": [[{ "node": "Moderator Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Moderator Agent": {
+      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
+    },
+    "Capture Agent Output": {
+      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
+  "tags": [{ "name": "langfuse" }, { "name": "lab-14" }, { "name": "a2a-debate" }]
+}

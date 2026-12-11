@@ -200,7 +200,15 @@
       "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/blackbox)",
       "Bash(mkdir -p /d/Documents/PycharmProjects/autodiscovery-v1/infra/prometheus)",
       "Bash(docker port langfuse-web:*)",
-      "Bash(git reset:*)"
+      "Bash(git reset:*)",
+      "WebFetch(domain:docs.n8n.io)",
+      "WebFetch(domain:community.n8n.io)",
+      "WebFetch(domain:dev.to)",
+      "WebFetch(domain:latenode.com)",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:deepwiki.com)",
+      "WebFetch(domain:n8n.io)",
+      "Bash(docker restart:*)"
     ]
   }
 }
