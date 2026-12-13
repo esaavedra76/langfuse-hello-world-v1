@@ -1,7 +1,7 @@
 """
 Lab 03 - Parallelization — OCR Document Multi-Analysis - Barebone (smolagents)
 
-SELF-CONTAINED script -- no shared-module imports.
+Inline workflow with shared provider configuration.
 3 @tool functions each load the document IMAGE and send it to the LLM via the
 Ollama native /api/chat endpoint with base64 images. A ToolCallingAgent calls
 them sequentially and then aggregates. smolagents does not natively support
@@ -10,7 +10,7 @@ parallel tool execution.
 Uses raw HTTP requests to Ollama inside each tool.
 """
 
-import os, sys, time, base64, requests
+import os, sys, time, base64
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -34,10 +34,10 @@ def _load_prompt(name: str, default: str) -> str:
             pass
     return default
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_smolagents_model, traced_llm_call
+
+_PROVIDER = get_provider()
 
 FRAMEWORK = "smolagents"
 
@@ -86,70 +86,6 @@ ANOMALIES_PROMPT = _load_prompt("lab03_ocr_detect_anomalies", (
 # Inline helpers
 # ---------------------------------------------------------------------------
 
-def call_llm(messages: list[dict], *, images: list[str] | None = None,
-             model: str = MODEL) -> str:
-    """Raw Ollama /api/chat call with optional base64 images."""
-    if _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        contents, sys_parts = [], []
-        for msg in messages:
-            if msg["role"] == "system":
-                sys_parts.append({"text": msg["content"] if isinstance(msg["content"], str) else str(msg["content"])})
-                continue
-            parts = []
-            c = msg.get("content", "")
-            if isinstance(c, str):
-                parts.append({"text": c})
-            elif isinstance(c, list):
-                for part in c:
-                    if part.get("type") == "text":
-                        parts.append({"text": part["text"]})
-            for img in msg.get("images", []):
-                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img}})
-            if parts:
-                contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
-        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
-        if sys_parts:
-            body["systemInstruction"] = {"parts": sys_parts}
-        resp = requests.post(
-            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{MODEL}:generateContent?key={api_key}",
-            json=body, headers={"Content-Type": "application/json"}, timeout=300,
-        )
-        resp.raise_for_status()
-        return "".join(p.get("text", "") for p in resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", []))
-    # Default: Ollama native API
-    payload = {
-        "model": model,
-        "messages": messages,
-        "think": False,
-        "stream": False,
-        "options": {"num_predict": 2048, "temperature": 0.7},
-    }
-    if images:
-        for msg in payload["messages"]:
-            if msg["role"] == "user":
-                msg["images"] = images
-    resp = requests.post(
-        f"{OLLAMA_BASE}/api/chat",
-        json=payload,
-        timeout=300,
-    )
-    resp.raise_for_status()
-    return resp.json().get("message", {}).get("content", "")
-
-
-@observe(as_type="generation")
-def traced_llm_call(messages, *, images=None, max_tokens=2048, temperature=0.7):
-    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
-    langfuse.update_current_generation(
-        input=messages,
-        model=MODEL,
-        metadata={"provider": _PROVIDER},
-    )
-    content = call_llm(messages, images=images)
-    langfuse.update_current_generation(output=content)
-    return content
-
 
 def score_trace(name: str, value: float, comment: str = "") -> None:
     """Score the current trace."""
@@ -167,7 +103,7 @@ def _load_image_b64(image_name: str) -> str:
 # ---------------------------------------------------------------------------
 # smolagents setup
 # ---------------------------------------------------------------------------
-from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+from smolagents import ToolCallingAgent, tool
 
 
 @tool
@@ -221,11 +157,7 @@ def detect_anomalies(image_name: str) -> str:
     )
 
 
-smol_model = OpenAIServerModel(
-    model_id=MODEL,
-    api_base=f"{OLLAMA_BASE}/v1",
-    api_key="ollama",
-)
+smol_model = get_smolagents_model()
 
 agent = ToolCallingAgent(
     tools=[extract_entities, extract_key_value_pairs, detect_anomalies],

@@ -5,7 +5,7 @@ Classify document images by type and route to specialised
 extraction handlers (invoice, receipt, letter, form, report).
 
 Sends actual images to the multimodal LLM instead of pre-extracted OCR text.
-Self-contained script -- no imports from project shared modules.
+Inline workflow with shared provider configuration.
 """
 
 import os, sys, time, base64
@@ -29,14 +29,12 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_pydantic_model
+
+_PROVIDER = get_provider()
 
 from pydantic_ai import Agent, BinaryContent, ModelSettings
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
 # ---------------------------------------------------------------------------
 # Image loading
@@ -79,10 +77,7 @@ CATEGORIES = ["invoice", "receipt", "letter", "form", "report"]
 # ---------------------------------------------------------------------------
 # Model & Agents
 # ---------------------------------------------------------------------------
-model = OpenAIChatModel(
-    MODEL,
-    provider=OpenAIProvider(base_url=f"{OLLAMA_BASE}/v1", api_key="ollama"),
-)
+model = get_pydantic_model()
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 router_agent = Agent(model, system_prompt=ROUTER_PROMPT)

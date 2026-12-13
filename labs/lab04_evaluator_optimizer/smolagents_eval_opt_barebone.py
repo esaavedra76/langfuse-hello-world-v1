@@ -4,7 +4,7 @@ Lab 04 - Evaluator-Optimizer Loop (smolagents) [BAREBONE]
 ToolCallingAgent with generate/evaluate/optimize tools.
 The agent orchestrates the evaluator-optimizer loop via tool calls.
 
-Self-contained script -- no imports from shared project modules.
+Inline workflow with shared provider configuration.
 Uses smolagents ToolCallingAgent with Langfuse tracing.
 """
 
@@ -28,13 +28,12 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_smolagents_model, traced_llm_call
 
-from smolagents import ToolCallingAgent, OpenAIServerModel, tool
-import requests
+_PROVIDER = get_provider()
+
+from smolagents import ToolCallingAgent, tool
 
 # -- Test data -----------------------------------------------------------------
 
@@ -100,69 +99,6 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
     if comment:
         kwargs["comment"] = comment
     langfuse.create_score(**kwargs)
-
-
-def call_llm(messages, max_tokens=2048, temperature=0.7):
-    """Call Ollama chat API directly. Returns (content, usage_dict)."""
-    if _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        contents, sys_parts = [], []
-        for msg in messages:
-            if msg["role"] == "system":
-                sys_parts.append({"text": msg["content"] if isinstance(msg["content"], str) else str(msg["content"])})
-                continue
-            parts = []
-            c = msg.get("content", "")
-            if isinstance(c, str):
-                parts.append({"text": c})
-            elif isinstance(c, list):
-                for part in c:
-                    if part.get("type") == "text":
-                        parts.append({"text": part["text"]})
-            for img in msg.get("images", []):
-                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img}})
-            if parts:
-                contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
-        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
-        if sys_parts:
-            body["systemInstruction"] = {"parts": sys_parts}
-        resp = requests.post(
-            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{MODEL}:generateContent?key={api_key}",
-            json=body, headers={"Content-Type": "application/json"}, timeout=300,
-        )
-        resp.raise_for_status()
-        return "".join(p.get("text", "") for p in resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", []))
-    # Default: Ollama native API
-    resp = requests.post(
-        f"{OLLAMA_BASE}/v1/chat/completions",
-        json={
-            "model": MODEL,
-            "messages": messages,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-        },
-        timeout=120,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    content = data["choices"][0]["message"]["content"] or ""
-    usage = {
-        "input": data.get("usage", {}).get("prompt_tokens", 0),
-        "output": data.get("usage", {}).get("completion_tokens", 0),
-    }
-    return content, usage
-
-
-@observe(as_type="generation")
-def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
-    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
-    langfuse.update_current_generation(
-        input=messages,
-        model=MODEL,
-    )
-    content, usage = call_llm(messages, max_tokens, temperature)
-    langfuse.update_current_generation(output=content, usage_details=usage)
-    return content
 
 
 import re as _re
@@ -245,11 +181,7 @@ def optimize_answer(question: str, answer: str, feedback: str) -> str:
                             {"role": "user", "content": f"Question: {question}\nCurrent answer: {answer}\nFeedback: {feedback}"}])
 
 
-smolagents_model = OpenAIServerModel(
-    model_id=MODEL,
-    api_base=f"{OLLAMA_BASE}/v1",
-    api_key="ollama",
-)
+smolagents_model = get_smolagents_model()
 agent = ToolCallingAgent(
     tools=[generate_answer, evaluate_answer, optimize_answer],
     model=smolagents_model,

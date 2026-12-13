@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,7 +30,10 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -42,19 +48,30 @@
       "name": "GraphRAG Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.7,
-      "position": [480, 300]
+      "position": [
+        480,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma4:e2b",
-        "baseUrl": "http://ollama:11434",
-        "options": { "temperature": 0.7, "numCtx": 4096 }
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
       },
       "id": "d4e5f6a7-0011-4000-8000-000000000010",
-      "name": "Ollama Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [400, 520]
+      "name": "Workshop Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        520
+      ]
     },
     {
       "parameters": {
@@ -66,7 +83,10 @@
       "name": "Query Knowledge Graph Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [500, 520]
+      "position": [
+        500,
+        520
+      ]
     },
     {
       "parameters": {
@@ -78,7 +98,10 @@
       "name": "List Graph Communities Tool",
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.1,
-      "position": [600, 520]
+      "position": [
+        600,
+        520
+      ]
     },
     {
       "parameters": {
@@ -88,17 +111,23 @@
       "name": "Capture Agent Output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [740, 300]
+      "position": [
+        740,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\n\nconst output = d.agentOutput || '';\nconst entityPattern = /\\[?E\\d{3}\\]?/g;\nconst mentionedEntities = [...new Set((output.match(entityPattern) || []).map(e => e.replace(/[\\[\\]]/g, '')))];\nconst totalEntities = 10;\nconst entityCoverage = Math.round((mentionedEntities.length / totalEntities) * 100) / 100;\nconst hasGrounding = output.length > 100;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-11-graphrag', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: output },\n      metadata: { source: 'n8n', lab: '11', pattern: 'graphrag' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'graphrag-agent-response', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a graph-aware research assistant.' }, { role: 'user', content: d.query }],\n      output: output,\n      metadata: { tools: ['query_knowledge_graph', 'list_graph_communities'], entitiesMentioned: mentionedEntities, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'entity-coverage', value: entityCoverage, dataType: 'NUMERIC',\n      comment: 'Covered ' + mentionedEntities.length + ' of ' + totalEntities + ' entities: ' + mentionedEntities.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'answer-grounded', value: hasGrounding, dataType: 'BOOLEAN',\n      comment: hasGrounding ? 'Answer is substantive and grounded in graph data' : 'Answer may lack grounding' } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst send = (path, body) => this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/' + path,\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json',\n    'x-langfuse-ingestion-version': '4'\n  },\n  body: JSON.stringify(body)\n});\nconst traceResponse = await send('otel/v1/traces', { resourceSpans: [{ scopeSpans: [{ spans }] }] });\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\nconst scoreResponse = await send('scores', scores);\nconst scoreResult = typeof scoreResponse === 'string' ? JSON.parse(scoreResponse) : scoreResponse;\nif (scoreResult.rejected > 0) throw new Error('Langfuse rejected one or more scores');\nconst result = { traceResponse, scores: scoreResult };\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+        "jsCode": "const d = $input.first().json;\nconst model = '__WORKSHOP_MODEL__';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\n\nconst output = d.agentOutput || '';\nconst entityPattern = /\\[?E\\d{3}\\]?/g;\nconst mentionedEntities = [...new Set((output.match(entityPattern) || []).map(e => e.replace(/[\\[\\]]/g, '')))];\nconst totalEntities = 10;\nconst entityCoverage = Math.round((mentionedEntities.length / totalEntities) * 100) / 100;\nconst hasGrounding = output.length > 100;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-11-graphrag', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: output },\n      metadata: { source: 'n8n', lab: '11', pattern: 'graphrag' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'graphrag-agent-response', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a graph-aware research assistant.' }, { role: 'user', content: d.query }],\n      output: output,\n      metadata: { tools: ['query_knowledge_graph', 'list_graph_communities'], entitiesMentioned: mentionedEntities, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'entity-coverage', value: entityCoverage, dataType: 'NUMERIC',\n      comment: 'Covered ' + mentionedEntities.length + ' of ' + totalEntities + ' entities: ' + mentionedEntities.join(', ') } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'answer-grounded', value: hasGrounding, dataType: 'BOOLEAN',\n      comment: hasGrounding ? 'Answer is substantive and grounded in graph data' : 'Answer may lack grounding' } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\n\nreturn [{json: {data: d, traceId, scores, traces: {resourceSpans: [{scopeSpans: [{spans}]}]}}}];"
       },
       "id": "d4e5f6a7-0011-4000-8000-000000000014",
-      "name": "Send All to Langfuse",
+      "name": "Prepare telemetry",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [980, 300]
+      "position": [
+        980,
+        300
+      ]
     },
     {
       "parameters": {
@@ -111,33 +140,209 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -60]
+      "position": [
+        -40,
+        -60
+      ]
+    },
+    {
+      "id": "136e4385-8442-5665-ba5b-070a1b7ba77a",
+      "name": "Export observations",
+      "position": [
+        1220,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/otel/v1/traces",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.traces }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ca49d882-d377-5c85-a1d5-8d2d978b46a5",
+      "name": "Export scores",
+      "position": [
+        1460,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/scores",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare telemetry').first().json.scores }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "e2a9e8b7-e29c-52d3-808b-82264c42c50f",
+      "name": "Check export",
+      "position": [
+        1700,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nif (result.rejected > 0) throw new Error('Langfuse rejected scores');\nconst original = $('Prepare telemetry').first().json;\nreturn [{json: {...original.data, traceId: original.traceId, langfuseResponse: result}}];"
+      }
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Set Input": {
-      "main": [[{ "node": "GraphRAG Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama Chat Model": {
-      "ai_languageModel": [[{ "node": "GraphRAG Agent", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Query Knowledge Graph Tool": {
-      "ai_tool": [[{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "List Graph Communities Tool": {
-      "ai_tool": [[{ "node": "GraphRAG Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "GraphRAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "GraphRAG Agent": {
-      "main": [[{ "node": "Capture Agent Output", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Agent Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Agent Output": {
-      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Prepare telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare telemetry": {
+      "main": [
+        [
+          {
+            "node": "Export observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export observations": {
+      "main": [
+        [
+          {
+            "node": "Export scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export scores": {
+      "main": [
+        [
+          {
+            "node": "Check export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
-  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
-  "tags": [{ "name": "langfuse" }, { "name": "lab-11" }, { "name": "graphrag" }]
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-11"
+    },
+    {
+      "name": "graphrag"
+    }
+  ]
 }

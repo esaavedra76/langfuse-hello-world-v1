@@ -16,6 +16,12 @@ class CompatibleClient:
         self.chat = self.completions = self
 
     def create(self, *, messages, **options):
+        # A configured global limit caps the smaller exercise-specific budgets.
+        if os.getenv("LLM_MAX_TOKENS"):
+            limit = int(os.environ["LLM_MAX_TOKENS"])
+            options["max_tokens"] = min(options.get("max_tokens") or limit, limit)
+        if os.getenv("LLM_TEMPERATURE") and options.get("temperature") != 0:
+            options["temperature"] = float(os.environ["LLM_TEMPERATURE"])
         response = self.client.chat.completions.create(
             messages=vision_messages(messages), **{**self.config.request_options, **options}
         )

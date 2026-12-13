@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Pull model" type="ShConfigurationType">
-    <option name="SCRIPT_TEXT" value="docker exec ollama ollama pull nemotron-cascade-2:30b" />
+  <configuration default="false" name="Render n8n labs" type="ShConfigurationType">
+    <option name="SCRIPT_TEXT" value="uv run --locked scripts/render_n8n.py" />
     <option name="INDEPENDENT_SCRIPT_PATH" value="true" />
     <option name="SCRIPT_PATH" value="" />
     <option name="SCRIPT_OPTIONS" value="" />

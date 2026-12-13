@@ -18,6 +18,8 @@ UI: After running, go to Dashboards (sidebar) for cost/token charts.
 """
 
 import sys
+import os
+import re
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
 
@@ -29,6 +31,8 @@ from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
 MODEL = get_model()
+INPUT_PRICE = float(os.getenv("DEMO_INPUT_PRICE", "0.0001"))
+OUTPUT_PRICE = float(os.getenv("DEMO_OUTPUT_PRICE", "0.0002"))
 
 openai_client = get_llm_client()
 
@@ -37,7 +41,7 @@ openai_client = get_llm_client()
 # ---------------------------------------------------------------------------
 
 def setup_model_pricing():
-    """Register the Ollama model with hypothetical pricing in Langfuse.
+    """Register the selected model with hypothetical pricing in Langfuse.
 
     In production, you'd set real pricing (e.g., OpenAI's per-token rates).
     Here we use fictional prices to demonstrate the cost tracking UI.
@@ -49,17 +53,11 @@ def setup_model_pricing():
     try:
         langfuse.api.models.create(
             model_name=MODEL,
-            match_pattern=MODEL.replace(".", r"\."),  # Escape dots for regex
+            match_pattern=f"^{re.escape(MODEL)}$",
             unit="TOKENS",
-            input_price=0.0001,   # $0.0001 per input token (hypothetical)
-            output_price=0.0002,  # $0.0002 per output token (hypothetical)
+            input_price=INPUT_PRICE,   # $0.0001 per input token (hypothetical)
+            output_price=OUTPUT_PRICE,  # $0.0002 per output token (hypothetical)
             total_price=None,
-            tokenizer_id="openai",
-            tokenizer_config={
-                "tokenizerModel": "gpt-4o",
-                "tokensPerMessage": 3,
-                "tokensPerName": 1,
-            },
         )
         print(f"✅ Model '{MODEL}' registered with pricing.\n")
     except Exception as e:
@@ -114,13 +112,13 @@ def tracked_generation(prompt: str) -> str:
                 "output": output_tokens,
             },
             cost_details={
-                "input": input_tokens * 0.0001,
-                "output": output_tokens * 0.0002,
+                "input": input_tokens * INPUT_PRICE,
+                "output": output_tokens * OUTPUT_PRICE,
             },
         )
 
         print(f"   Tokens: {input_tokens} in / {output_tokens} out")
-        est_cost = input_tokens * 0.0001 + output_tokens * 0.0002
+        est_cost = input_tokens * INPUT_PRICE + output_tokens * OUTPUT_PRICE
         print(f"   Est. cost: ${est_cost:.6f}")
 
     return answer

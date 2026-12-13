@@ -7,7 +7,7 @@ and iteratively refine until the quality threshold is met (max 3 iterations).
   2. Evaluator  - scores accuracy, completeness, clarity (0-1 each)
   3. Optimizer  - rewrites the answer incorporating evaluator feedback
 
-Self-contained script -- no imports from shared project modules.
+Inline workflow with shared provider configuration.
 Uses Pydantic AI Agents with Langfuse tracing.
 """
 
@@ -31,14 +31,12 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_pydantic_model
+
+_PROVIDER = get_provider()
 
 from pydantic_ai import Agent, ModelSettings
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.ollama import OllamaProvider
 
 # -- Test data -----------------------------------------------------------------
 
@@ -87,7 +85,7 @@ OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve technical answer
 
 FRAMEWORK = "pydantic-ai"
 
-model = OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{OLLAMA_BASE.rstrip('/')}/v1"))
+model = get_pydantic_model()
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 eval_settings = ModelSettings(max_tokens=1024, temperature=0.0)
 

@@ -6,7 +6,7 @@ edges, then route to specialised extraction handler nodes
 (invoice, receipt, letter, form, report).
 
 Sends actual images to the multimodal LLM instead of pre-extracted OCR text.
-Self-contained script -- no imports from project shared modules.
+Inline workflow with shared provider configuration.
 """
 
 import os, sys, time, base64
@@ -30,12 +30,11 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, traced_llm_call
 
-import requests
+_PROVIDER = get_provider()
+
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 
@@ -77,62 +76,6 @@ CATEGORIES = ["invoice", "receipt", "letter", "form", "report"]
 # ---------------------------------------------------------------------------
 # Raw LLM call via Ollama REST API (with image support)
 # ---------------------------------------------------------------------------
-def call_llm(messages, max_tokens=2048, temperature=0.7):
-    if _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        contents, sys_parts = [], []
-        for msg in messages:
-            if msg["role"] == "system":
-                sys_parts.append({"text": msg["content"] if isinstance(msg["content"], str) else str(msg["content"])})
-                continue
-            parts = []
-            c = msg.get("content", "")
-            if isinstance(c, str):
-                parts.append({"text": c})
-            elif isinstance(c, list):
-                for part in c:
-                    if part.get("type") == "text":
-                        parts.append({"text": part["text"]})
-            for img in msg.get("images", []):
-                parts.append({"inline_data": {"mime_type": "image/jpeg", "data": img}})
-            if parts:
-                contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
-        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
-        if sys_parts:
-            body["systemInstruction"] = {"parts": sys_parts}
-        resp = requests.post(
-            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{MODEL}:generateContent?key={api_key}",
-            json=body, headers={"Content-Type": "application/json"}, timeout=300,
-        )
-        resp.raise_for_status()
-        return "".join(p.get("text", "") for p in resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", []))
-    # Default: Ollama native API
-    resp = requests.post(
-        f"{OLLAMA_BASE}/api/chat",
-        json={
-            "model": MODEL,
-            "messages": messages,
-            "think": False,
-            "stream": False,
-            "options": {"num_predict": max_tokens, "temperature": temperature},
-        },
-        timeout=300,
-    )
-    resp.raise_for_status()
-    return resp.json().get("message", {}).get("content", "")
-
-
-@observe(as_type="generation")
-def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
-    """Langfuse-traced LLM call -- logs input, output, model, and token usage."""
-    langfuse.update_current_generation(
-        input=messages,
-        model=MODEL,
-        metadata={"provider": _PROVIDER},
-    )
-    content = call_llm(messages, max_tokens, temperature)
-    langfuse.update_current_generation(output=content)
-    return content
 
 
 # ---------------------------------------------------------------------------

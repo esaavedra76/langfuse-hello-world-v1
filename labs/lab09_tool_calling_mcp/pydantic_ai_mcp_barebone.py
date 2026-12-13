@@ -2,7 +2,7 @@
 Lab 09 - Tool Calling + MCP (Pydantic AI) [BAREBONE]
 
 IoT sensor monitoring agent that connects to a remote MCP server via
-streamable HTTP. Self-contained script — no imports from shared modules.
+streamable HTTP. Inline workflow with shared provider configuration.
 
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
@@ -29,31 +29,17 @@ def _load_prompt(name: str, default: str) -> str:
             pass
     return default
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_pydantic_model
+
+_PROVIDER = get_provider()
 
 from pydantic_ai import Agent, ModelSettings
-from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.mcp import MCPToolset
 
 # ── Provider-aware model setup ────────────────────────────────────────────
 
-def _get_pydantic_model():
-    from pydantic_ai.providers.openai import OpenAIProvider
-    if _PROVIDER == "ollama":
-        from pydantic_ai.providers.ollama import OllamaProvider
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
-    elif _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        return OpenAIChatModel(MODEL, provider=OpenAIProvider(
-            base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=api_key))
-    elif _PROVIDER == "azure":
-        return OpenAIChatModel(MODEL, provider=OpenAIProvider(
-            base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
-            api_key=os.environ["AZURE_OPENAI_API_KEY"]))
-    return OpenAIChatModel(MODEL, provider=OpenAIProvider())
+_get_pydantic_model = get_pydantic_model
 
 # -- Test data ----------------------------------------------------------------
 

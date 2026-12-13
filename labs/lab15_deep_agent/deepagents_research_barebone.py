@@ -1,8 +1,7 @@
 """
 Lab 15 - Deep Agent (LangChain ``deepagents`` harness) [BAREBONE]
 
-Self-contained version of the deep-agent lab — no imports from shared
-project modules, inline prompts, inline knowledge base. The deepagents
+Deep-agent lab with shared model configuration, inline prompts, inline knowledge base. The deepagents
 library itself supplies the planning tool, virtual filesystem, and the
 ``task`` tool that spawns subagents; we only add one custom research tool
 and one critic subagent.
@@ -23,76 +22,19 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 from langfuse import get_client, observe, propagate_attributes
 from langfuse.langchain import CallbackHandler
 from deepagents import create_deep_agent
-from langchain_openai import ChatOpenAI
 
 langfuse = get_client()
 
 
 # ── Provider + model resolution (mirrors scripts/llm_client.py) ────────────
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {
-    "ollama": "OLLAMA_MODEL",
-    "azure": "AZURE_MODEL",
-    "gcp": "GEMINI_MODEL",
-    "aws": "BEDROCK_MODEL",
-}
-MODEL = (
-    os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "")
-    or os.getenv("LLM_MODEL", "gemma4:e2b")
-)
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_langchain_chat_model, get_provider
+
+_PROVIDER = get_provider()
 
 
-def _build_chat_model():
-    """Return a LangChain BaseChatModel for the active provider."""
-    if _PROVIDER == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return ChatOpenAI(
-            model=MODEL,
-            base_url=f"{base}/v1",
-            api_key="ollama",
-            temperature=0.7,
-            max_tokens=2048,
-        )
-    if _PROVIDER == "azure":
-        from langchain_openai import AzureChatOpenAI
-
-        return AzureChatOpenAI(
-            azure_deployment=MODEL,
-            azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
-            api_key=os.environ["AZURE_OPENAI_API_KEY"],
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2025-04-01-preview"),
-            temperature=0.7,
-            max_tokens=2048,
-        )
-    if _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        if api_key.startswith("AIza"):
-            return ChatOpenAI(
-                model=MODEL,
-                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-                api_key=api_key,
-                temperature=0.7,
-                max_tokens=2048,
-            )
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        return ChatGoogleGenerativeAI(
-            model=MODEL,
-            google_api_key=api_key,
-            temperature=0.7,
-            max_output_tokens=2048,
-        )
-    if _PROVIDER == "aws":
-        from langchain_aws import ChatBedrockConverse
-
-        return ChatBedrockConverse(
-            model_id=MODEL,
-            region_name=os.getenv("AWS_REGION", "us-east-1"),
-            temperature=0.7,
-            max_tokens=2048,
-        )
-    return ChatOpenAI(model=MODEL, temperature=0.7, max_tokens=2048)
+_build_chat_model = get_langchain_chat_model
 
 
 # ── Inline test data ────────────────────────────────────────────────────────

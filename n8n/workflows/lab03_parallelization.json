@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,28 +30,52 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
         "text": "={{ $json.review }}",
-        "messages": { "messageValues": [{ "message": "You are a sentiment analyzer. Analyze the overall sentiment of this product review. Output: Sentiment (positive/negative/mixed), confidence (0-1), and a one-line explanation." }] },
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a sentiment analyzer. Analyze the overall sentiment of this product review. Output: Sentiment (positive/negative/mixed), confidence (0-1), and a one-line explanation."
+            }
+          ]
+        },
         "options": {}
       },
       "id": "c1000001-0003-4000-8000-000000000003",
       "name": "Sentiment Analysis",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [520, 80]
+      "position": [
+        520,
+        80
+      ]
     },
     {
-      "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
+      },
       "id": "c1000001-0003-4000-8000-000000000010",
-      "name": "Ollama - Sentiment",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [540, -100]
+      "name": "Workshop - Sentiment",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        -100
+      ]
     },
     {
       "parameters": {
@@ -58,28 +85,52 @@
       "name": "Capture Sentiment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [780, 80]
+      "position": [
+        780,
+        80
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
         "text": "={{ $json.review }}",
-        "messages": { "messageValues": [{ "message": "You are a product feature extractor. List every distinct feature or aspect mentioned in this review as bullet points. Include whether each is praised or criticized." }] },
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a product feature extractor. List every distinct feature or aspect mentioned in this review as bullet points. Include whether each is praised or criticized."
+            }
+          ]
+        },
         "options": {}
       },
       "id": "c1000001-0003-4000-8000-000000000005",
       "name": "Feature Extraction",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [520, 300]
+      "position": [
+        520,
+        300
+      ]
     },
     {
-      "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
+      },
       "id": "c1000001-0003-4000-8000-000000000011",
-      "name": "Ollama - Features",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [540, 520]
+      "name": "Workshop - Features",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        520
+      ]
     },
     {
       "parameters": {
@@ -89,28 +140,52 @@
       "name": "Capture Features",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [780, 300]
+      "position": [
+        780,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
         "text": "={{ $json.review }}",
-        "messages": { "messageValues": [{ "message": "You are a product improvement advisor. Based on this review, provide 3-5 specific, actionable recommendations for the product team." }] },
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a product improvement advisor. Based on this review, provide 3-5 specific, actionable recommendations for the product team."
+            }
+          ]
+        },
         "options": {}
       },
       "id": "c1000001-0003-4000-8000-000000000007",
       "name": "Recommendations",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [520, 540]
+      "position": [
+        520,
+        540
+      ]
     },
     {
-      "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
+      },
       "id": "c1000001-0003-4000-8000-000000000012",
-      "name": "Ollama - Recs",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [540, 740]
+      "name": "Workshop - Recs",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        740
+      ]
     },
     {
       "parameters": {
@@ -120,7 +195,10 @@
       "name": "Capture Recs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [780, 540]
+      "position": [
+        780,
+        540
+      ]
     },
     {
       "parameters": {
@@ -130,7 +208,10 @@
       "name": "Merge All",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [1040, 300]
+      "position": [
+        1040,
+        300
+      ]
     },
     {
       "parameters": {
@@ -140,28 +221,52 @@
       "name": "Combine Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1280, 300]
+      "position": [
+        1280,
+        300
+      ]
     },
     {
       "parameters": {
         "promptType": "define",
         "text": "=Product Review:\n{{ $json.review }}\n\nSentiment:\n{{ $json.sentiment }}\n\nFeatures:\n{{ $json.features }}\n\nRecommendations:\n{{ $json.recommendations }}\n\nWrite a concise executive summary combining all analyses.",
-        "messages": { "messageValues": [{ "message": "You write executive summaries that synthesize multiple analysis perspectives into a clear, actionable overview." }] },
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You write executive summaries that synthesize multiple analysis perspectives into a clear, actionable overview."
+            }
+          ]
+        },
         "options": {}
       },
       "id": "c1000001-0003-4000-8000-000000000009",
       "name": "Aggregate Summary",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1520, 300]
+      "position": [
+        1520,
+        300
+      ]
     },
     {
-      "parameters": { "model": "gemma4:e2b", "baseUrl": "http://ollama:11434", "options": { "temperature": 0.7, "numCtx": 4096 } },
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
+      },
       "id": "c1000001-0003-4000-8000-000000000013",
-      "name": "Ollama - Summary",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [1540, 520]
+      "name": "Workshop - Summary",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        520
+      ]
     },
     {
       "parameters": {
@@ -171,17 +276,23 @@
       "name": "Capture Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1760, 300]
+      "position": [
+        1760,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\nconst hasAll = d.sentiment && d.features && d.recommendations && d.summary;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 9000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-03-parallelization', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { review: d.review }, output: { summary: d.summary },\n      metadata: { source: 'n8n', lab: '03', pattern: 'parallelization' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'sentiment-analysis', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.sentiment,\n      metadata: { analysis: 'sentiment', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'feature-extraction', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.features,\n      metadata: { analysis: 'features', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'recommendations', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.recommendations,\n      metadata: { analysis: 'recommendations', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 4000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'aggregate-summary', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'user', content: 'All analyses combined' }], output: d.summary,\n      metadata: { analysis: 'aggregate', framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'parallel-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 4 analyses completed' : 'Some analyses may be incomplete' } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst send = (path, body) => this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/' + path,\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json',\n    'x-langfuse-ingestion-version': '4'\n  },\n  body: JSON.stringify(body)\n});\nconst traceResponse = await send('otel/v1/traces', { resourceSpans: [{ scopeSpans: [{ spans }] }] });\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\nconst scoreResponse = await send('scores', scores);\nconst scoreResult = typeof scoreResponse === 'string' ? JSON.parse(scoreResponse) : scoreResponse;\nif (scoreResult.rejected > 0) throw new Error('Langfuse rejected one or more scores');\nconst result = { traceResponse, scores: scoreResult };\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+        "jsCode": "const d = $input.first().json;\nconst model = '__WORKSHOP_MODEL__';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\nconst hasAll = d.sentiment && d.features && d.recommendations && d.summary;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 9000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-03-parallelization', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { review: d.review }, output: { summary: d.summary },\n      metadata: { source: 'n8n', lab: '03', pattern: 'parallelization' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'sentiment-analysis', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.sentiment,\n      metadata: { analysis: 'sentiment', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'feature-extraction', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.features,\n      metadata: { analysis: 'features', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'recommendations', model: model,\n      startTime: new Date(now - 7000).toISOString(), endTime: new Date(now - 5000).toISOString(),\n      input: [{ role: 'user', content: d.review }], output: d.recommendations,\n      metadata: { analysis: 'recommendations', parallel: true, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 4000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'aggregate-summary', model: model,\n      startTime: new Date(now - 4000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'user', content: 'All analyses combined' }], output: d.summary,\n      metadata: { analysis: 'aggregate', framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'parallel-completeness', value: hasAll ? 1.0 : 0.5, dataType: 'NUMERIC',\n      comment: hasAll ? 'All 4 analyses completed' : 'Some analyses may be incomplete' } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\n\nreturn [{json: {data: d, traceId, scores, traces: {resourceSpans: [{scopeSpans: [{spans}]}]}}}];"
       },
       "id": "c1000001-0003-4000-8000-000000000015",
-      "name": "Send All to Langfuse",
+      "name": "Prepare telemetry",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2000, 300]
+      "position": [
+        2000,
+        300
+      ]
     },
     {
       "parameters": {
@@ -194,64 +305,318 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -60]
+      "position": [
+        -40,
+        -60
+      ]
+    },
+    {
+      "id": "cf352a36-26a0-53f3-bd79-85af3c35c9c3",
+      "name": "Export observations",
+      "position": [
+        2240,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/otel/v1/traces",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.traces }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "628bcc90-1949-5492-ae68-cbcb55b954bb",
+      "name": "Export scores",
+      "position": [
+        2480,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/scores",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare telemetry').first().json.scores }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "cfa050b0-8405-55b2-a213-7ecf024d666e",
+      "name": "Check export",
+      "position": [
+        2720,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nif (result.rejected > 0) throw new Error('Langfuse rejected scores');\nconst original = $('Prepare telemetry').first().json;\nreturn [{json: {...original.data, traceId: original.traceId, langfuseResponse: result}}];"
+      }
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Set Input": {
-      "main": [[
-        { "node": "Sentiment Analysis", "type": "main", "index": 0 },
-        { "node": "Feature Extraction", "type": "main", "index": 0 },
-        { "node": "Recommendations", "type": "main", "index": 0 }
-      ]]
+      "main": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Feature Extraction",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama - Sentiment": {
-      "ai_languageModel": [[{ "node": "Sentiment Analysis", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop - Sentiment": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama - Features": {
-      "ai_languageModel": [[{ "node": "Feature Extraction", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop - Features": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Feature Extraction",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama - Recs": {
-      "ai_languageModel": [[{ "node": "Recommendations", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop - Recs": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Recommendations",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Sentiment Analysis": {
-      "main": [[{ "node": "Capture Sentiment", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Feature Extraction": {
-      "main": [[{ "node": "Capture Features", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Features",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Recommendations": {
-      "main": [[{ "node": "Capture Recs", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Recs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Sentiment": {
-      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Features": {
-      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Recs": {
-      "main": [[{ "node": "Merge All", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Merge All": {
-      "main": [[{ "node": "Combine Results", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Combine Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Combine Results": {
-      "main": [[{ "node": "Aggregate Summary", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Aggregate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama - Summary": {
-      "ai_languageModel": [[{ "node": "Aggregate Summary", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop - Summary": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Aggregate Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Aggregate Summary": {
-      "main": [[{ "node": "Capture Summary", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Summary": {
-      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Prepare telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare telemetry": {
+      "main": [
+        [
+          {
+            "node": "Export observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export observations": {
+      "main": [
+        [
+          {
+            "node": "Export scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export scores": {
+      "main": [
+        [
+          {
+            "node": "Check export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
-  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
-  "tags": [{ "name": "langfuse" }, { "name": "lab-03" }, { "name": "parallelization" }]
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-03"
+    },
+    {
+      "name": "parallelization"
+    }
+  ]
 }

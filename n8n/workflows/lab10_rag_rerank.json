@@ -7,7 +7,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
@@ -27,7 +30,10 @@
       "name": "Set Input",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -37,7 +43,10 @@
       "name": "BM25 Retrieval",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [480, 300]
+      "position": [
+        480,
+        300
+      ]
     },
     {
       "parameters": {
@@ -56,19 +65,30 @@
       "name": "Rerank Documents",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [740, 300]
+      "position": [
+        740,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma4:e2b",
-        "baseUrl": "http://ollama:11434",
-        "options": { "temperature": 0.1, "numCtx": 4096 }
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
       },
       "id": "c3d4e5f6-0010-4000-8000-000000000010",
-      "name": "Ollama Chat Model - Rerank",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [760, 520]
+      "name": "Workshop Chat Model - Rerank",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        520
+      ]
     },
     {
       "parameters": {
@@ -78,7 +98,10 @@
       "name": "Pick Top Reranked",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1000, 300]
+      "position": [
+        1000,
+        300
+      ]
     },
     {
       "parameters": {
@@ -97,19 +120,30 @@
       "name": "Generate Answer",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.4,
-      "position": [1260, 300]
+      "position": [
+        1260,
+        300
+      ]
     },
     {
       "parameters": {
-        "model": "gemma4:e2b",
-        "baseUrl": "http://ollama:11434",
-        "options": { "temperature": 0.3, "numCtx": 4096 }
+        "model": {
+          "__rl": true,
+          "value": "__WORKSHOP_MODEL__",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": "__WORKSHOP_TEMPERATURE__"
+        }
       },
       "id": "c3d4e5f6-0010-4000-8000-000000000011",
-      "name": "Ollama Chat Model - Answer",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
-      "typeVersion": 1,
-      "position": [1280, 520]
+      "name": "Workshop Chat Model - Answer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        520
+      ]
     },
     {
       "parameters": {
@@ -119,17 +153,23 @@
       "name": "Capture Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1520, 300]
+      "position": [
+        1520,
+        300
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const d = $input.first().json;\nconst model = 'gemma4:e2b';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\n\nconst answer = d.answerOutput || '';\nconst hasCitations = /DOC-\\d+/.test(answer);\nconst topDocIds = d.topDocIds || [];\nconst rerankPrecision = topDocIds.length >= 3 ? 1.0 : topDocIds.length / 3;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-10-rag-rerank', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: answer },\n      metadata: { source: 'n8n', lab: '10', pattern: 'rag-rerank' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-documents', model: model,\n      startTime: new Date(now - 5000).toISOString(), endTime: new Date(now - 3000).toISOString(),\n      input: [{ role: 'system', content: 'You are a document relevance evaluator.' }, { role: 'user', content: 'Rate documents for: ' + d.query }],\n      output: d.rerankerOutput,\n      metadata: { stage: 'rerank', topDocIds: topDocIds, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'generate-answer', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a knowledgeable assistant.' }, { role: 'user', content: d.query }],\n      output: answer,\n      metadata: { stage: 'answer', hasCitations: hasCitations, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-precision', value: rerankPrecision, dataType: 'NUMERIC',\n      comment: 'Rerank precision: ' + topDocIds.length + ' docs selected. Top docs: ' + topDocIds.join(', ') } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst send = (path, body) => this.helpers.httpRequest({\n  method: 'POST',\n  url: 'http://langfuse-web:3000/api/public/' + path,\n  headers: {\n    'Authorization': 'Basic cGstbGYtaGVsbG8td29ybGQ6c2stbGYtaGVsbG8td29ybGQ=',\n    'Content-Type': 'application/json',\n    'x-langfuse-ingestion-version': '4'\n  },\n  body: JSON.stringify(body)\n});\nconst traceResponse = await send('otel/v1/traces', { resourceSpans: [{ scopeSpans: [{ spans }] }] });\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\nconst scoreResponse = await send('scores', scores);\nconst scoreResult = typeof scoreResponse === 'string' ? JSON.parse(scoreResponse) : scoreResponse;\nif (scoreResult.rejected > 0) throw new Error('Langfuse rejected one or more scores');\nconst result = { traceResponse, scores: scoreResult };\n\nreturn [{ json: { ...d, traceId, langfuseResponse: result } }];"
+        "jsCode": "const d = $input.first().json;\nconst model = '__WORKSHOP_MODEL__';\n\nfunction uuid() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n    const r = Math.random() * 16 | 0;\n    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n  });\n}\n\nconst traceId = uuid().replace(/-/g, '');\nconst now = Date.now();\n\nconst answer = d.answerOutput || '';\nconst hasCitations = /DOC-\\d+/.test(answer);\nconst topDocIds = d.topDocIds || [];\nconst rerankPrecision = topDocIds.length >= 3 ? 1.0 : topDocIds.length / 3;\n\nconst payload = { batch: [\n  { type: 'trace-create', id: uuid(), timestamp: new Date(now - 7000).toISOString(),\n    body: { id: traceId, name: 'n8n-lab-10-rag-rerank', sessionId: 'n8n-session', userId: 'n8n-user',\n      input: { query: d.query }, output: { response: answer },\n      metadata: { source: 'n8n', lab: '10', pattern: 'rag-rerank' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 5000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-documents', model: model,\n      startTime: new Date(now - 5000).toISOString(), endTime: new Date(now - 3000).toISOString(),\n      input: [{ role: 'system', content: 'You are a document relevance evaluator.' }, { role: 'user', content: 'Rate documents for: ' + d.query }],\n      output: d.rerankerOutput,\n      metadata: { stage: 'rerank', topDocIds: topDocIds, framework: 'n8n' } } },\n  { type: 'generation-create', id: uuid(), timestamp: new Date(now - 3000).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'generate-answer', model: model,\n      startTime: new Date(now - 3000).toISOString(), endTime: new Date(now).toISOString(),\n      input: [{ role: 'system', content: 'You are a knowledgeable assistant.' }, { role: 'user', content: d.query }],\n      output: answer,\n      metadata: { stage: 'answer', hasCitations: hasCitations, framework: 'n8n' } } },\n  { type: 'score-create', id: uuid(), timestamp: new Date(now).toISOString(),\n    body: { id: uuid(), traceId: traceId, name: 'rerank-precision', value: rerankPrecision, dataType: 'NUMERIC',\n      comment: 'Rerank precision: ' + topDocIds.length + ' docs selected. Top docs: ' + topDocIds.join(', ') } }\n] };\n\n// Use OTLP/HTTP for the trace and the scores endpoint for its evaluations.\nconst traceEvent = payload.batch.find(event => event.type === 'trace-create');\nconst { body: trace } = traceEvent;\nconst rootId = uuid().replace(/-/g, '').slice(0, 16);\nconst timestamp = value => (BigInt(Date.parse(value)) * 1000000n).toString();\nconst attribute = (key, stringValue) => ({ key, value: { stringValue } });\nconst spans = payload.batch.filter(event => event.type !== 'score-create').map(event => {\n  const { body } = event;\n  const isRoot = event === traceEvent;\n  return {\n    traceId,\n    spanId: isRoot ? rootId : body.id.replace(/-/g, '').slice(0, 16),\n    ...(isRoot ? {} : { parentSpanId: rootId }),\n    name: body.name,\n    kind: 1,\n    startTimeUnixNano: timestamp(body.startTime || event.timestamp),\n    endTimeUnixNano: timestamp(body.endTime || new Date(now).toISOString()),\n    attributes: [\n      attribute('langfuse.user.id', trace.userId),\n      attribute('langfuse.session.id', trace.sessionId),\n      attribute('langfuse.trace.name', trace.name),\n      attribute('langfuse.observation.type', isRoot ? 'span' : 'generation'),\n      attribute('langfuse.observation.input', JSON.stringify(body.input ?? null)),\n      attribute('langfuse.observation.output', JSON.stringify(body.output ?? null)),\n      ...(body.model ? [attribute('gen_ai.request.model', body.model)] : []),\n      ...Object.entries(body.metadata || {}).map(([key, value]) =>\n        attribute('langfuse.observation.metadata.' + key, JSON.stringify(value ?? null)))\n    ]\n  };\n});\nconst scores = payload.batch.filter(event => event.type === 'score-create').map(({ body }) => ({\n  ...body, value: body.dataType === 'BOOLEAN' ? Number(Boolean(body.value)) : body.value\n}));\n\nreturn [{json: {data: d, traceId, scores, traces: {resourceSpans: [{scopeSpans: [{spans}]}]}}}];"
       },
       "id": "c3d4e5f6-0010-4000-8000-000000000014",
-      "name": "Send All to Langfuse",
+      "name": "Prepare telemetry",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1780, 300]
+      "position": [
+        1780,
+        300
+      ]
     },
     {
       "parameters": {
@@ -142,39 +182,231 @@
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -60]
+      "position": [
+        -40,
+        -60
+      ]
+    },
+    {
+      "id": "955a7989-1455-5cca-928c-c8566144e4d0",
+      "name": "Export observations",
+      "position": [
+        2020,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/otel/v1/traces",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.traces }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f443735c-bcf1-58dc-adf3-48f93cbe431b",
+      "name": "Export scores",
+      "position": [
+        2260,
+        300
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "__LANGFUSE_URL__/api/public/scores",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-langfuse-ingestion-version",
+              "value": "4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('Prepare telemetry').first().json.scores }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ace3c567-16e0-5bc9-88b1-10a1a0275d4a",
+      "name": "Check export",
+      "position": [
+        2500,
+        300
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nif (result.rejected > 0) throw new Error('Langfuse rejected scores');\nconst original = $('Prepare telemetry').first().json;\nreturn [{json: {...original.data, traceId: original.traceId, langfuseResponse: result}}];"
+      }
     }
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [[{ "node": "Set Input", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Set Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Set Input": {
-      "main": [[{ "node": "BM25 Retrieval", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "BM25 Retrieval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "BM25 Retrieval": {
-      "main": [[{ "node": "Rerank Documents", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Rerank Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama Chat Model - Rerank": {
-      "ai_languageModel": [[{ "node": "Rerank Documents", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop Chat Model - Rerank": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Rerank Documents",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Rerank Documents": {
-      "main": [[{ "node": "Pick Top Reranked", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Pick Top Reranked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Pick Top Reranked": {
-      "main": [[{ "node": "Generate Answer", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Generate Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Ollama Chat Model - Answer": {
-      "ai_languageModel": [[{ "node": "Generate Answer", "type": "ai_languageModel", "index": 0 }]]
+    "Workshop Chat Model - Answer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Answer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Generate Answer": {
-      "main": [[{ "node": "Capture Result", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Capture Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Capture Result": {
-      "main": [[{ "node": "Send All to Langfuse", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Prepare telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare telemetry": {
+      "main": [
+        [
+          {
+            "node": "Export observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export observations": {
+      "main": [
+        [
+          {
+            "node": "Export scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export scores": {
+      "main": [
+        [
+          {
+            "node": "Check export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
-  "meta": { "templateCredsSetupCompleted": true, "instanceId": "langfuse-hello-world" },
-  "tags": [{ "name": "langfuse" }, { "name": "lab-10" }, { "name": "rag-rerank" }]
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "langfuse-hello-world"
+  },
+  "tags": [
+    {
+      "name": "langfuse"
+    },
+    {
+      "name": "lab-10"
+    },
+    {
+      "name": "rag-rerank"
+    }
+  ]
 }

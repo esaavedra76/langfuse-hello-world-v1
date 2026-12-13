@@ -2,7 +2,7 @@
 Lab 09 - Tool Calling + MCP (smolagents) [BAREBONE]
 
 IoT sensor monitoring agent that connects to a remote MCP server via
-streamable HTTP. Self-contained script — no imports from shared modules.
+streamable HTTP. Inline workflow with shared provider configuration.
 
 Requires: docker compose up -d mcp-server mongodb
 MCP Server: http://localhost:8001/mcp
@@ -18,26 +18,17 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 from langfuse import get_client, observe, propagate_attributes
 langfuse = get_client()
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_smolagents_model
 
-from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+_PROVIDER = get_provider()
+
+from smolagents import ToolCallingAgent, tool
 from fastmcp import Client
 
 # -- Provider-aware model setup -----------------------------------------------
 
-def _get_smolagents_model():
-    if _PROVIDER == "ollama":
-        return OpenAIServerModel(model_id=MODEL, api_base=f"{OLLAMA_BASE}/v1", api_key="ollama")
-    elif _PROVIDER == "gcp":
-        return OpenAIServerModel(
-            model_id=MODEL,
-            api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
-            api_key=os.environ["GEMINI_API_KEY"],
-        )
-    return OpenAIServerModel(model_id=MODEL)
+_get_smolagents_model = get_smolagents_model
 
 
 # -- Config -------------------------------------------------------------------

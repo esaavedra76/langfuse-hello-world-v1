@@ -25,13 +25,12 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_adk_model, get_provider
+
+_PROVIDER = get_provider()
 
 from google.adk.agents import LlmAgent
-from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
@@ -47,7 +46,7 @@ EXT_PROMPT = _load_prompt("lab04_ocr_extractor", "Extract ALL structured data fr
 EVAL_PROMPT = _load_prompt("lab04_ocr_evaluator", "Score extraction on accuracy/completeness. Output 'Overall: <float>'.")
 OPT_PROMPT = _load_prompt("lab04_ocr_optimizer", "Re-extract from the image, addressing the feedback.")
 
-model = LiteLlm(model=f"ollama_chat/{MODEL}", api_base=OLLAMA_BASE)
+model = get_adk_model()
 extractor_agent = LlmAgent(name="extractor", model=model, instruction=EXT_PROMPT)
 evaluator_agent = LlmAgent(name="evaluator", model=model, instruction=EVAL_PROMPT)
 optimizer_agent = LlmAgent(name="optimizer", model=model, instruction=OPT_PROMPT)

@@ -15,6 +15,9 @@ Usage:
 """
 
 import os, sys, json, time
+import asyncio
+import uuid
+from fastmcp import Client
 
 sys.stdout.reconfigure(encoding="utf-8")
 from dotenv import load_dotenv
@@ -30,7 +33,13 @@ langfuse = get_client()
 A2A_URL = os.getenv("A2A_SERVER_URL", "http://localhost:8003")
 MCP_TOOLS_URL = os.getenv("MCP_TOOLS_SERVER_URL", "http://localhost:8002/mcp")
 MCP_IOT_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
-TIMEOUT = 60  # seconds
+TIMEOUT = float(os.getenv("PROBE_TIMEOUT", os.getenv("LLM_TIMEOUT", "300")))
+
+
+async def call_tool(url, name, args):
+    async with asyncio.timeout(TIMEOUT), Client(url) as client:
+        result = await client.call_tool(name, args)
+        return "\n".join(part.text for part in result.content if hasattr(part, "text"))
 
 
 # ── Probe 1: A2A Full Journey ────────────────────────────────────────
@@ -42,6 +51,8 @@ def probe_a2a_full_journey() -> dict:
     steps = {}
     t0 = time.perf_counter()
 
+    agent_id = None
+    name = f"probe-{uuid.uuid4().hex}"
     try:
         # Step 1: Check health
         resp = requests.get(f"{A2A_URL}/health", timeout=TIMEOUT)
@@ -50,7 +61,7 @@ def probe_a2a_full_journey() -> dict:
 
         # Step 2: Register a test agent
         agent_data = {
-            "name": "synthetic-probe-agent",
+            "name": name,
             "description": "Test agent for synthetic probes",
             "capabilities": ["testing", "probing"],
             "system_prompt": "You are a helpful test agent. Answer briefly.",
@@ -58,11 +69,12 @@ def probe_a2a_full_journey() -> dict:
         resp = requests.post(f"{A2A_URL}/agents", json=agent_data, timeout=TIMEOUT)
         resp.raise_for_status()
         agent = resp.json()
-        steps["register"] = agent.get("agent_id", "unknown")
+        agent_id = agent["agent_id"]
+        steps["register"] = agent_id
 
         # Step 3: Send a task
         task_data = {
-            "agent_name": "synthetic-probe-agent",
+            "agent_name": name,
             "input_text": "What is Docker Compose?",
             "sender": "synthetic-probe",
         }
@@ -80,13 +92,18 @@ def probe_a2a_full_journey() -> dict:
         )
         steps["success"] = success
 
-        # Step 5: Cleanup
-        requests.delete(f"{A2A_URL}/agents", timeout=TIMEOUT)
-        steps["cleanup"] = "ok"
-
     except Exception as e:
         steps["error"] = str(e)
         success = False
+    finally:
+        if agent_id:
+            try:
+                requests.delete(f"{A2A_URL}/agents/{agent_id}", timeout=TIMEOUT).raise_for_status()
+                steps["cleanup"] = "ok"
+            except requests.RequestException as exc:
+                steps["cleanup"] = str(exc)
+                success = False
+        steps["success"] = success
 
     elapsed = time.perf_counter() - t0
     steps["elapsed_s"] = round(elapsed, 2)
@@ -113,17 +130,10 @@ def probe_mcp_tools() -> dict:
     success = True
 
     try:
-        # Check docs endpoint (health proxy)
-        base_url = MCP_TOOLS_URL.replace("/mcp", "")
-        resp = requests.get(f"{base_url}/docs", timeout=TIMEOUT)
-        steps["docs_status"] = resp.status_code
-        if resp.status_code != 200:
-            success = False
-
-        # MCP tools use SSE/JSON-RPC, but we can test via the docs endpoint
-        # which confirms the server is running and serving correctly
-        steps["mcp_reachable"] = resp.status_code == 200
-
+        steps["sum"] = asyncio.run(call_tool(MCP_TOOLS_URL, "calculator", {"expression": "2 + 2"}))
+        info = asyncio.run(call_tool(MCP_TOOLS_URL, "knowledge_lookup", {"topic": "python"}))
+        steps["lookup"] = "python" in info.lower()
+        success = steps["sum"].strip() == "Result: 4" and steps["lookup"]
     except Exception as e:
         steps["error"] = str(e)
         success = False
@@ -153,13 +163,9 @@ def probe_mcp_iot() -> dict:
     success = True
 
     try:
-        base_url = MCP_IOT_URL.replace("/mcp", "")
-        resp = requests.get(f"{base_url}/docs", timeout=TIMEOUT)
-        steps["docs_status"] = resp.status_code
-        steps["mcp_reachable"] = resp.status_code == 200
-        if resp.status_code != 200:
-            success = False
-
+        sensors = json.loads(asyncio.run(call_tool(MCP_IOT_URL, "list_sensors", {})))
+        steps["count"] = len(sensors)
+        success = isinstance(sensors, list) and len(sensors) > 0
     except Exception as e:
         steps["error"] = str(e)
         success = False
@@ -219,6 +225,8 @@ def main():
 
     passed = sum(1 for r in results.values() if r.get("success"))
     print(f"\n  Total: {passed}/{len(results)} passed")
+    if passed != len(results):
+        raise SystemExit(1)
     print("=" * 60)
 
 

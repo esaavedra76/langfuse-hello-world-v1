@@ -407,6 +407,13 @@ def list_agents_endpoint():
     ]
 
 
+@app.delete("/agents/{agent_id}")
+def unregister_agent(agent_id: str):
+    if _agents.pop(agent_id, None) is None:
+        raise HTTPException(status_code=404, detail="Agent not registered")
+    return {"removed": agent_id}
+
+
 @app.delete("/agents")
 def clear_agents():
     """Remove all registered agents. Useful between lab runs."""

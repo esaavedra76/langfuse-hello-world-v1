@@ -7,10 +7,7 @@ builds flows programmatically, and uploads them via the API.
 Usage:
     uv run python scripts/create_langflow_labs.py
 
-Prerequisites:
-    - Docker stack running (docker compose up -d)
-    - Langflow at http://localhost:7860
-    - Ollama at http://localhost:11434 with a model pulled
+Configure the provider in Langflow first. See docs/langflow-guide.md.
 """
 
 from __future__ import annotations
@@ -23,15 +20,17 @@ import string
 import sys
 
 import requests
+from dotenv import load_dotenv
+from model_config import endpoint, required
+
+load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
 
 LANGFLOW_URL = os.getenv("LANGFLOW_URL", "http://localhost:7860")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma4:e2b")
-OLLAMA_URL = "http://ollama:11434"  # Internal Docker network URL
-FOLDER_NAME = "Agentic Architecture Labs"
+FOLDER_NAME = os.getenv("LANGFLOW_FOLDER", "Agentic Architecture Labs")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -57,20 +56,11 @@ def _nid(comp_type: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def get_token() -> str:
-    r = requests.post(
-        f"{LANGFLOW_URL}/api/v1/login",
-        data={"username": "langflow", "password": "langflow"},
-    )
-    r.raise_for_status()
-    return r.json()["access_token"]
-
-
 def api(token: str, method: str, path: str, **kwargs):
     r = requests.request(
         method,
         f"{LANGFLOW_URL}{path}",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"x-api-key": token}, timeout=float(os.getenv("LANGFLOW_TIMEOUT", "60")),
         **kwargs,
     )
     r.raise_for_status()
@@ -182,11 +172,18 @@ class NodeFactory:
 
     # -- Agent --
     def agent(self, nid: str, x: float, y: float, system_prompt: str, display: str = "Agent") -> dict:
+        definition = self._get("models_and_agents", "Agent")
+        if "model" not in definition["template"]:
+            raise ValueError("Expected a Langflow Agent with a model field")
+        selection = {"name": endpoint().model, "provider": required("LANGFLOW_PROVIDER")}
         return make_node(
-            self._get("models_and_agents", "Agent"),
+            definition,
             "Agent",
             nid, x, y, display,
-            overrides={"system_prompt": system_prompt, "max_iterations": 10},
+            overrides={"system_prompt": system_prompt, "model": [selection],
+                       "max_iterations": int(os.getenv("LANGFLOW_MAX_ITERATIONS", "10")),
+                       "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "2048")),
+                       "temperature": float(os.getenv("LLM_TEMPERATURE", "0.7"))},
         )
 
     # -- Conditional Router --
@@ -251,8 +248,6 @@ def e_msg(src_id: str, src_type: str, tgt_id: str, tgt_type: str, tgt_field: str
     return make_edge(src_id, src_type, out_name, ["Message"], tgt_id, tgt_field, ["Message"])
 
 
-    # NOTE: OllamaModel.model_output → Agent.model connections are NOT supported
-    # in Langflow 1.8.x UI. Users select the model within each Agent node's dropdown.
 
 
 def e_tool(tool_id: str, tool_type: str, agent_id: str) -> dict:
@@ -324,7 +319,6 @@ def e_combine_combine(src_id: str, tgt_id: str, field: str) -> dict:
 # Lab flow builders
 # NOTE: Labs 01-04 use Agent components (not bare OllamaModel) because
 # Langflow 1.8.x has a UI bug that strips edges on OllamaModel text ports.
-# OllamaModel is used only as a model provider via model_output → Agent.model.
 # ---------------------------------------------------------------------------
 
 
@@ -1294,8 +1288,8 @@ def main():
 
     # 1. Authenticate
     print("\n1. Authenticating with Langflow...")
-    token = get_token()
-    print("   OK - Authenticated")
+    token = required("LANGFLOW_API_KEY")
+    print(f"   Using {required('LANGFLOW_PROVIDER')} / {endpoint().model}")
 
     # 2. Fetch component definitions
     print("2. Fetching component definitions...")

@@ -27,13 +27,12 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_adk_model, get_provider
+
+_PROVIDER = get_provider()
 
 from google.adk.agents import LlmAgent
-from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
@@ -45,7 +44,7 @@ FEATURE_PROMPT = _load_prompt("lab03_extract_features", "List the positive and n
 RECOMMEND_PROMPT = _load_prompt("lab03_recommend_improvements", "Suggest three specific product improvements based on the review.")
 AGGREGATE_PROMPT = _load_prompt("lab03_aggregate_summary", "Summarise the combined analyses into a 3-sentence summary.")
 
-model = LiteLlm(model=f"ollama_chat/{MODEL}", api_base=OLLAMA_BASE)
+model = get_adk_model()
 sentiment_agent = LlmAgent(name="analyze_sentiment", model=model, instruction=SENTIMENT_PROMPT)
 feature_agent = LlmAgent(name="extract_features", model=model, instruction=FEATURE_PROMPT)
 recommend_agent = LlmAgent(name="recommend", model=model, instruction=RECOMMEND_PROMPT)

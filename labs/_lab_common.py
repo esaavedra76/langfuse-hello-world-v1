@@ -2,7 +2,7 @@
 Shared utilities for all agentic architecture lab scripts.
 
 Provides model configuration for four frameworks:
-  - Pydantic AI   (Agent + OpenAIChatModel + OllamaProvider)
+  - Pydantic AI   (Agent + OpenAIChatModel + OpenAIProvider)
   - LangGraph     (StateGraph with raw LLM calls via llm_client)
   - smolagents    (ToolCallingAgent + OpenAIModel)
   - Google ADK    (LlmAgent + LiteLlm + InMemoryRunner)
@@ -56,7 +56,7 @@ def get_pydantic_model():
     config = endpoint()
     client = AsyncOpenAI(**config.client_options)
     return OpenAIChatModel(MODEL, provider=OpenAIProvider(openai_client=client),
-                           settings=config.request_options)
+                           settings={**pydantic_model_settings(), **config.request_options})
 
 
 def get_pydantic_model_multimodal():
@@ -79,6 +79,7 @@ def get_smolagents_model():
     config = endpoint()
     return OpenAIModel(model_id=MODEL, api_base=config.url, api_key=config.key,
                        client_kwargs={"timeout": config.timeout, "max_retries": config.retries},
+                       max_tokens=DEFAULT_MAX_TOKENS, temperature=DEFAULT_TEMPERATURE,
                        **config.request_options)
 
 
@@ -90,13 +91,15 @@ def get_adk_model():
     ADK wraps any OpenAI-compatible endpoint through LiteLlm, so the same
     Ollama / Azure / GCP / AWS switch from llm_client.py can be honored.
     """
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     from google.adk.models.lite_llm import LiteLlm
 
     provider = get_provider()
     if provider in {"openai", "gcp", "ollama"}:
         config = endpoint()
         return LiteLlm(model=f"openai/{MODEL}", api_base=config.url, api_key=config.key,
-                       timeout=config.timeout, num_retries=config.retries, **config.request_options)
+                       timeout=config.timeout, num_retries=config.retries,
+                       temperature=DEFAULT_TEMPERATURE, max_tokens=DEFAULT_MAX_TOKENS, **config.request_options)
     if provider == "azure":
         return LiteLlm(
             model=f"azure/{MODEL}",

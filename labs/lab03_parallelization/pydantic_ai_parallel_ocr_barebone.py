@@ -1,7 +1,7 @@
 """
 Lab 03 - Parallelization — OCR Document Multi-Analysis - Barebone (Pydantic AI)
 
-SELF-CONTAINED script -- no shared-module imports.
+Inline workflow with shared provider configuration.
 Runs 3 parallel multimodal analyses on document IMAGES (entity extraction,
 key-value extraction, anomaly detection) then aggregates results via a 4th agent.
 
@@ -32,10 +32,10 @@ def _load_prompt(name: str, default: str) -> str:
             pass
     return default
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_pydantic_model
+
+_PROVIDER = get_provider()
 
 FRAMEWORK = "pydantic-ai"
 
@@ -101,13 +101,8 @@ def score_trace(name: str, value: float, comment: str = "") -> None:
 # Pydantic AI setup — use OpenAIProvider for multimodal support
 # ---------------------------------------------------------------------------
 from pydantic_ai import Agent, ModelSettings, BinaryContent
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
-model = OpenAIChatModel(
-    MODEL,
-    provider=OpenAIProvider(base_url=f"{OLLAMA_BASE}/v1", api_key="ollama"),
-)
+model = get_pydantic_model()
 settings = ModelSettings(max_tokens=2048, temperature=0.7)
 
 entities_agent = Agent(model, system_prompt=ENTITIES_PROMPT)

@@ -9,7 +9,7 @@ Multiple agents argue different perspectives on a topic, then a judge evaluates:
 Perspective agents run on the remote A2A server (Docker container)
 which calls Ollama for LLM inference. The judge runs locally.
 
-Self-contained script -- no imports from shared project modules.
+Inline workflow with shared provider configuration.
 Uses smolagents ToolCallingAgent with Langfuse tracing.
 """
 
@@ -32,13 +32,12 @@ def _load_prompt(name: str, default: str) -> str:
             pass
     return default
 
-_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower()
-_PROVIDER_MODEL_VARS = {"ollama": "OLLAMA_MODEL", "azure": "AZURE_MODEL", "gcp": "GEMINI_MODEL", "aws": "BEDROCK_MODEL"}
-MODEL = os.getenv(_PROVIDER_MODEL_VARS.get(_PROVIDER, ""), "") or os.getenv("LLM_MODEL", "gemma4:e2b")
-OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from labs._lab_common import MODEL, get_provider, get_smolagents_model, traced_llm_call
 
-import requests
-from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+_PROVIDER = get_provider()
+
+from smolagents import ToolCallingAgent, tool
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from labs._a2a_protocol import A2AClient
@@ -85,49 +84,6 @@ Then write your synthesized verdict below the JSON.""")
 # ── LLM helpers ──────────────────────────────────────────────────────────
 
 
-def call_llm(messages, max_tokens=2048, temperature=0.7):
-    if _PROVIDER == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        contents, sys_parts = [], []
-        for msg in messages:
-            if msg["role"] == "system":
-                sys_parts.append({"text": msg["content"] if isinstance(msg["content"], str) else str(msg["content"])})
-                continue
-            parts = []
-            c = msg.get("content", "")
-            if isinstance(c, str):
-                parts.append({"text": c})
-            if parts:
-                contents.append({"role": "model" if msg["role"] == "assistant" else "user", "parts": parts})
-        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature}}
-        if sys_parts:
-            body["systemInstruction"] = {"parts": sys_parts}
-        resp = requests.post(
-            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{MODEL}:generateContent?key={api_key}",
-            json=body, headers={"Content-Type": "application/json"}, timeout=300,
-        )
-        resp.raise_for_status()
-        return "".join(p.get("text", "") for p in resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", []))
-    resp = requests.post(f"{OLLAMA_BASE}/api/chat", json={
-        "model": MODEL, "messages": messages, "think": False, "stream": False,
-        "options": {"num_predict": max_tokens, "temperature": temperature},
-    }, timeout=300)
-    resp.raise_for_status()
-    return resp.json().get("message", {}).get("content", "")
-
-
-@observe(as_type="generation")
-def traced_llm_call(messages, *, max_tokens=2048, temperature=0.7):
-    langfuse.update_current_generation(
-        input=messages,
-        model=MODEL,
-        metadata={"provider": _PROVIDER},
-    )
-    content = call_llm(messages, max_tokens, temperature)
-    langfuse.update_current_generation(output=content)
-    return content
-
-
 # ── Scoring ──────────────────────────────────────────────────────────────
 
 def score_trace(name, value, *, data_type="NUMERIC", comment=None):
@@ -139,7 +95,7 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 
 # ── Framework setup ──────────────────────────────────────────────────────
 
-sm_model = OpenAIServerModel(model_id=MODEL, api_base=f"{OLLAMA_BASE}/v1", api_key="ollama")
+sm_model = get_smolagents_model()
 
 # ── Remote A2A client ───────────────────────────────────────────────────
 
