@@ -1,7 +1,7 @@
 """
 Lab 03 - Parallelization — OCR (Google ADK) [BAREBONE]
 
-Self-contained parallel multimodal analysis using Google ADK + asyncio.gather.
+Inline parallel multimodal analysis using Google ADK + asyncio.gather.
 """
 
 import asyncio

@@ -5,11 +5,11 @@ Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: Agent tool breaks the task into independent sub-tasks
   2. Execute: Agent tool dispatches each sub-task to remote A2A worker
-  3. Workers run on A2A server (knowledge base + Ollama LLM inference)
+  3. Workers run on A2A server (knowledge base + configured model inference)
   4. Agent synthesizes worker outputs into a final answer
 
 Worker agents run on the remote A2A server (Docker container)
-which owns the knowledge base and calls Ollama for LLM inference.
+which owns the knowledge base and calls the configured model for LLM inference.
 
 Uses Pydantic AI Agent with Langfuse tracing.
 """

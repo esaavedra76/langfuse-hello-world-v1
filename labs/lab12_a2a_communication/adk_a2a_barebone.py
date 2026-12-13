@@ -2,7 +2,7 @@
 Lab 12 - A2A Agent Communication (Google ADK) [BAREBONE]
 
 A2A protocol with specialist routing driven by a Google ADK LlmAgent
-coordinator. Specialists run on the remote A2A server. Self-contained.
+coordinator. Specialists run on the remote A2A server. Uses the shared provider settings.
 """
 
 import asyncio

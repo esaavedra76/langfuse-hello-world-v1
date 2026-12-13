@@ -2,7 +2,7 @@
 Lab 13 - A2A Orchestrator-Worker (Google ADK) [BAREBONE]
 
 Orchestrator-worker pattern with remote A2A workers, driven by an ADK LlmAgent.
-Self-contained — no imports from shared project modules.
+Uses the shared provider settings.
 """
 
 import asyncio

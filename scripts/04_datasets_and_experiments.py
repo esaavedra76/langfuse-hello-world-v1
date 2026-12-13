@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import Evaluation, get_client, observe
-from llm_client import get_llm_client, get_model
+from llm_client import workshop_ui, get_llm_client, get_model
 from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
@@ -146,7 +146,7 @@ if __name__ == "__main__":
     langfuse.flush()
 
     print("=" * 60)
-    print("  ✅ Done! Open http://localhost:3000 →")
+    print(f"  ✅ Done! Open {workshop_ui()} →")
     print("     • Datasets (sidebar): see 'qa-golden-set' with items + runs")
     print("     • Scores (sidebar): see word-overlap scores per trace")
     print("=" * 60)

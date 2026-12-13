@@ -25,7 +25,7 @@ load_dotenv()
 # Initialize Langfuse SDK + Ollama client
 # ---------------------------------------------------------------------------
 from langfuse import get_client, observe
-from llm_client import get_llm_client, get_model, get_provider
+from llm_client import workshop_ui, get_llm_client, get_model, get_provider
 from prompt_loader import load_prompt, load_json  # Load prompts/data from files
 
 langfuse = get_client()  # Reads LANGFUSE_PUBLIC_KEY, SECRET_KEY, HOST from .env
@@ -149,6 +149,6 @@ if __name__ == "__main__":
     langfuse.flush()
 
     print("\n" + "=" * 60)
-    print("  ✅ Done! Open http://localhost:3000 → Tracing (sidebar)")
+    print(f"  ✅ Done! Open {workshop_ui()} → Tracing (sidebar)")
     print("  You should see 3 traces with nested spans.")
     print("=" * 60)

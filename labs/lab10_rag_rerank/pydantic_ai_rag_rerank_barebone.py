@@ -28,7 +28,7 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model, traced_llm_call
+from labs._lab_common import pydantic_model_settings, workshop_ui, MODEL, get_provider, get_pydantic_model, traced_llm_call
 
 _PROVIDER = get_provider()
 
@@ -169,7 +169,7 @@ def run_rag_rerank(query_data: dict) -> dict:
     t0 = time.perf_counter()
     result = agent.run_sync(
         f"Answer this question by searching and reranking the knowledge base. Cite document IDs.\n\nQuestion: {query}",
-        model_settings=ModelSettings(max_tokens=2048, temperature=0.7),
+        model_settings=pydantic_model_settings(),
     )
     elapsed = time.perf_counter() - t0
 
@@ -215,5 +215,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

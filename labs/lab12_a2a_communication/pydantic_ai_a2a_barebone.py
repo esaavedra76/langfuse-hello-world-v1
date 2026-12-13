@@ -35,11 +35,11 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model, traced_llm_call
+from labs._lab_common import pydantic_model_settings, workshop_ui, MODEL, get_provider, get_pydantic_model, traced_llm_call
 
 _PROVIDER = get_provider()
 
-from pydantic_ai import Agent, ModelSettings
+from pydantic_ai import Agent
 
 # -- Test data ----
 
@@ -116,7 +116,7 @@ for _adef in AGENT_DEFS:
 # -- Framework setup ----
 
 pai_model = get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 
 coordinator = Agent(
     pai_model,
@@ -307,5 +307,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

@@ -9,7 +9,7 @@ Sends actual document IMAGES to the LLM for extraction and optimization:
 
 Inline workflow with shared provider configuration.
 Uses LangGraph StateGraph with the configured model and Langfuse tracing.
-Images are sent as base64 via the Ollama native API `images` field.
+Images are sent as base64 via the configured vision adapter.
 """
 
 import os, sys, time, base64
@@ -34,7 +34,7 @@ def _load_prompt(name: str, default: str) -> str:
 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, traced_llm_call
+from labs._lab_common import workshop_ui, MODEL, get_provider, traced_llm_call
 
 _PROVIDER = get_provider()
 
@@ -244,5 +244,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

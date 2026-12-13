@@ -1,7 +1,7 @@
 """
 Lab 05 - Tool-Use Agent (Google ADK) [BAREBONE]
 
-Self-contained ADK LlmAgent with function tools that proxy to an MCP server.
+Inline ADK LlmAgent with function tools that proxy to an MCP server.
 Requires: docker compose up -d mcp-tools-server
 """
 

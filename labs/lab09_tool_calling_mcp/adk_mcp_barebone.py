@@ -1,7 +1,7 @@
 """
 Lab 09 - Tool Calling + MCP (Google ADK) [BAREBONE]
 
-Self-contained ADK LlmAgent with function tools that proxy to the IoT MCP
+Inline ADK LlmAgent with function tools that proxy to the IoT MCP
 server (FastMCP + MongoDB). No imports from shared project modules.
 """
 

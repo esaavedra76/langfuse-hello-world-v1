@@ -2,7 +2,7 @@
 Lab 14 - A2A Multi-Agent Debate (Google ADK) [BAREBONE]
 
 Multi-perspective debate using Google ADK LlmAgent as the coordinator.
-Perspective agents run on the remote A2A server. Self-contained.
+Perspective agents run on the remote A2A server. Uses the shared provider settings.
 """
 
 import asyncio

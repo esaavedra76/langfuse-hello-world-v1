@@ -3,11 +3,11 @@ Lab 03 - Parallelization — OCR Document Multi-Analysis - Barebone (smolagents)
 
 Inline workflow with shared provider configuration.
 3 @tool functions each load the document IMAGE and send it to the LLM via the
-Ollama native /api/chat endpoint with base64 images. A ToolCallingAgent calls
+configured vision adapter with base64 images. A ToolCallingAgent calls
 them sequentially and then aggregates. smolagents does not natively support
 parallel tool execution.
 
-Uses raw HTTP requests to Ollama inside each tool.
+Uses the shared client inside each tool.
 """
 
 import os, sys, time, base64

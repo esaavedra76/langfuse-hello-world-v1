@@ -1,7 +1,7 @@
 """
 Lab 02 - Router Pattern (Google ADK) [BAREBONE]
 
-Self-contained router demo using Google ADK LlmAgent + LiteLlm.
+Inline router demo using Google ADK LlmAgent + LiteLlm.
 """
 
 import asyncio

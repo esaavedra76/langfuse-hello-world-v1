@@ -48,7 +48,7 @@ class AnalysisState(TypedDict):
 
 
 def _llm_node_with_image(system_prompt: str, user_text: str, image_b64: str) -> str:
-    """Call traced_llm_call with an image via Ollama native API."""
+    """Call traced_llm_call with an image via configured vision adapter."""
     return traced_llm_call([
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_text, "images": [image_b64]},

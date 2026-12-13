@@ -7,7 +7,7 @@ Multiple agents argue different perspectives on a topic, then a judge evaluates:
   3. Synthesize: The judge's verdict becomes the final answer
 
 Perspective agents run on the remote A2A server (Docker container)
-which calls Ollama for LLM inference. The judge runs locally.
+which calls the configured model for LLM inference. The judge runs locally.
 
 Inline workflow with shared provider configuration.
 Uses LangGraph StateGraph with raw HTTP LLM calls and Langfuse tracing.
@@ -33,7 +33,7 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, traced_llm_call
+from labs._lab_common import workshop_ui, MODEL, get_provider, traced_llm_call
 
 _PROVIDER = get_provider()
 
@@ -339,5 +339,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

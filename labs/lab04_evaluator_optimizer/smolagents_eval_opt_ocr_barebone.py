@@ -9,7 +9,7 @@ Sends actual document IMAGES to the LLM for extraction and optimization:
 
 Inline workflow with shared provider configuration.
 Uses smolagents ToolCallingAgent with Langfuse tracing.
-Image loading happens inside the tools via Ollama native API `images` field.
+Image loading happens inside the tools via configured vision adapter `images` field.
 """
 
 import os, sys, time, base64
@@ -34,7 +34,7 @@ def _load_prompt(name: str, default: str) -> str:
 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_smolagents_model, traced_llm_call
+from labs._lab_common import workshop_ui, MODEL, get_provider, get_smolagents_model, traced_llm_call
 
 _PROVIDER = get_provider()
 
@@ -243,5 +243,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

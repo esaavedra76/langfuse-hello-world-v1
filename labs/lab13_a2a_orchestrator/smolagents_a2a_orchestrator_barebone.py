@@ -5,7 +5,7 @@ Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: @tool function breaks the task into independent sub-tasks
   2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
-  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
+  3. Execute: Workers run sub-tasks via A2A server (configured model inference)
   4. Agent synthesizes worker outputs into a final answer
 
 Inline workflow with shared provider configuration.
@@ -30,7 +30,7 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_smolagents_model, traced_llm_call
+from labs._lab_common import workshop_ui, MODEL, get_provider, get_smolagents_model, traced_llm_call
 
 _PROVIDER = get_provider()
 
@@ -217,5 +217,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

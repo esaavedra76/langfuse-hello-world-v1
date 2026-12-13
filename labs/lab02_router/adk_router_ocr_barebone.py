@@ -1,7 +1,7 @@
 """
 Lab 02 - Router Pattern — OCR (Google ADK) [BAREBONE]
 
-Self-contained multimodal document router using Google ADK LlmAgent.
+Inline multimodal document router using Google ADK LlmAgent.
 """
 
 import asyncio

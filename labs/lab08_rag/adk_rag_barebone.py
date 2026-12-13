@@ -2,7 +2,7 @@
 Lab 08 - RAG Agent (Google ADK) [BAREBONE]
 
 Corrective RAG loop: BM25 retrieval + LLM-based relevance evaluation, driven by
-Google ADK LlmAgent. Self-contained — no imports from shared project modules.
+Google ADK LlmAgent. Uses the shared provider settings.
 """
 
 import asyncio

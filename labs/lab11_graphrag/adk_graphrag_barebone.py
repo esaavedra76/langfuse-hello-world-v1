@@ -1,8 +1,7 @@
 """
 Lab 11 - GraphRAG (Google ADK) [BAREBONE]
 
-Graph-based RAG with Google ADK LlmAgent. Self-contained — no imports
-from shared project modules.
+Graph-based RAG with Google ADK LlmAgent. Uses the shared provider settings.
 """
 
 import asyncio

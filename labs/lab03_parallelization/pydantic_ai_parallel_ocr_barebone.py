@@ -33,7 +33,7 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model
+from labs._lab_common import pydantic_model_settings, MODEL, get_provider, get_pydantic_model
 
 _PROVIDER = get_provider()
 
@@ -100,10 +100,10 @@ def score_trace(name: str, value: float, comment: str = "") -> None:
 # ---------------------------------------------------------------------------
 # Pydantic AI setup — use OpenAIProvider for multimodal support
 # ---------------------------------------------------------------------------
-from pydantic_ai import Agent, ModelSettings, BinaryContent
+from pydantic_ai import Agent, BinaryContent
 
 model = get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 
 entities_agent = Agent(model, system_prompt=ENTITIES_PROMPT)
 fields_agent = Agent(model, system_prompt=KVPAIRS_PROMPT)

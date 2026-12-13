@@ -28,11 +28,11 @@ def _load_prompt(name: str, default: str) -> str:
 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model
+from labs._lab_common import pydantic_model_settings, MODEL, get_provider, get_pydantic_model
 
 _PROVIDER = get_provider()
 
-from pydantic_ai import Agent, ModelSettings
+from pydantic_ai import Agent
 
 # ---------------------------------------------------------------------------
 # Inline prompts
@@ -61,7 +61,7 @@ CATEGORIES = ["technical", "billing", "general"]
 # Model & Agents
 # ---------------------------------------------------------------------------
 model = get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 
 router_agent = Agent(model, system_prompt=ROUTER_PROMPT)
 technical_agent = Agent(model, system_prompt=TECHNICAL_PROMPT)

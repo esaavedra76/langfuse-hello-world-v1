@@ -7,7 +7,7 @@ Three-stage multimodal OCR pipeline — sends actual document IMAGES to the LLM:
   3. Generate a structured data record from extracted text
 
 Uses LangGraph StateGraph with Langfuse tracing.
-Images are sent as base64 via the Ollama native API `images` field.
+Images are sent as base64 via the configured vision adapter.
 """
 
 import sys

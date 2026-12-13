@@ -8,7 +8,7 @@ Sends actual document IMAGES to the LLM for extraction and optimization:
   3. Optimizer  - re-reads the IMAGE with feedback to improve extraction
 
 Uses LangGraph StateGraph with Langfuse tracing.
-Images are sent as base64 via the Ollama native API `images` field.
+Images are sent as base64 via the configured vision adapter.
 """
 
 import sys, os, base64

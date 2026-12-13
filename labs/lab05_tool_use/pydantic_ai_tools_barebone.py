@@ -33,11 +33,11 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model
+from labs._lab_common import pydantic_model_settings, workshop_ui, MODEL, get_provider, get_pydantic_model
 
 _PROVIDER = get_provider()
 
-from pydantic_ai import Agent, ModelSettings
+from pydantic_ai import Agent
 from pydantic_ai.mcp import MCPToolset
 
 # ── Provider-aware model setup ────────────────────────────────────────────
@@ -58,7 +58,7 @@ QUERIES = [
 
 FRAMEWORK = "pydantic-ai"
 model = _get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 
 SYSTEM_PROMPT = _load_prompt("lab05_research_assistant_tools", (
     "You are a research assistant. Use the available tools to answer "
@@ -150,7 +150,7 @@ async def main():
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)
 
 

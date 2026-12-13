@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-from llm_client import get_llm_client, get_model
+from llm_client import workshop_ui, get_llm_client, get_model
 from prompt_loader import load_prompt
 
 langfuse = get_client()
@@ -169,7 +169,7 @@ if __name__ == "__main__":
     langfuse.flush()
 
     print("=" * 60)
-    print("  ✅ Done! Open http://localhost:3000 → Prompts (sidebar)")
+    print(f"  ✅ Done! Open {workshop_ui()} → Prompts (sidebar)")
     print("  You'll see 'summarizer' (2 versions) and 'qa-assistant'.")
     print("  Click a version → Linked Generations to see which traces used it.")
     print("=" * 60)

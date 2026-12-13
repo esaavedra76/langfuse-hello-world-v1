@@ -7,7 +7,7 @@ Multiple agents argue different perspectives on a topic, then a judge evaluates:
   3. Synthesize: The judge's verdict becomes the final answer
 
 Perspective agents run on the remote A2A server (Docker container)
-which calls Ollama for LLM inference. The judge runs locally.
+which calls the configured model for LLM inference. The judge runs locally.
 
 Uses Pydantic AI Agent with Langfuse tracing.
 """

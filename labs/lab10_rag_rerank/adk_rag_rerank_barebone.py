@@ -2,7 +2,7 @@
 Lab 10 - RAG with Reranking (Google ADK) [BAREBONE]
 
 Two-stage retrieve-then-rerank pipeline (BM25 + LLM cross-encoder + RRF)
-exposed as a single tool to a Google ADK LlmAgent. Self-contained.
+exposed as a single tool to a Google ADK LlmAgent. Uses the shared provider settings.
 """
 
 import asyncio

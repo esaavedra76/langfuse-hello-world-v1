@@ -26,7 +26,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-from llm_client import get_llm_client, get_model
+from llm_client import workshop_ui, get_llm_client, get_model
 from prompt_loader import load_prompt, load_json
 
 langfuse = get_client()
@@ -164,7 +164,7 @@ if __name__ == "__main__":
     langfuse.flush()
 
     print("\n" + "=" * 60)
-    print("  ✅ Done! Open http://localhost:3000 →")
+    print(f"  ✅ Done! Open {workshop_ui()} →")
     print("     • Scores (sidebar): see all scores in a table")
     print("     • Tracing (sidebar): click any trace → Scores tab")
     print("     • 3 score types: user-feedback, quality-label, response-length")

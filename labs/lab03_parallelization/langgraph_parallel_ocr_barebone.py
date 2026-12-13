@@ -3,10 +3,10 @@ Lab 03 - Parallelization — OCR Document Multi-Analysis - Barebone (LangGraph)
 
 Inline workflow with shared provider configuration.
 Fan-out from START to 3 parallel analysis nodes that each send the document
-IMAGE to the LLM via the Ollama native /api/chat endpoint with base64 images.
+IMAGE to the LLM via the configured vision adapter with base64 images.
 Fan-in to an aggregator node (text only), then END.
 
-Uses raw HTTP requests to Ollama for LLM calls.
+Uses the shared client for LLM calls.
 """
 
 import os, sys, time, base64

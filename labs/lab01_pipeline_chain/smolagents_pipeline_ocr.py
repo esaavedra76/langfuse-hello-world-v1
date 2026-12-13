@@ -8,7 +8,7 @@ Three-stage multimodal OCR pipeline — sends actual document IMAGES to the LLM:
 
 Uses smolagents ToolCallingAgent with Langfuse tracing.
 Pipeline stages are implemented as tools; image processing uses traced_llm_call
-with base64-encoded images via the Ollama native API.
+with base64-encoded images via the configured vision adapter.
 """
 
 import sys

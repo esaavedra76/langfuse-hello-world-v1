@@ -8,7 +8,7 @@ Agent-to-Agent protocol with specialist routing:
   4. Coordinator synthesizes specialist results into final answer
 
 Specialist agents run on the remote A2A server (Docker container)
-which owns the knowledge base and calls Ollama for LLM inference.
+which owns the knowledge base and calls the configured model for LLM inference.
 
 Uses smolagents ToolCallingAgent with Langfuse tracing.
 """

@@ -6,7 +6,7 @@ Inline workflow with shared provider configuration.
 sequentially and then aggregates. smolagents does not natively
 support parallel tool execution.
 
-Uses raw HTTP requests to Ollama inside each tool.
+Uses the shared client inside each tool.
 """
 
 import os, sys, time

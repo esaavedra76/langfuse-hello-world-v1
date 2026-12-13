@@ -5,7 +5,7 @@ Inline workflow with shared provider configuration.
 Fan-out from START to 3 parallel analysis nodes, fan-in to an
 aggregator node, then END.
 
-Uses raw HTTP requests to Ollama for LLM calls.
+Uses the shared client for LLM calls.
 """
 
 import os, sys, time

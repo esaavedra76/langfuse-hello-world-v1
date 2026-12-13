@@ -1,7 +1,7 @@
 """
 Lab 01 - Pipeline / Prompt Chain — OCR (Google ADK) [BAREBONE]
 
-Three-stage multimodal OCR pipeline (self-contained).
+Three-stage multimodal OCR pipeline (inline).
 Uses Google ADK LlmAgent with inline image parts and Langfuse tracing.
 """
 
@@ -30,7 +30,7 @@ def _load_prompt(name: str, default: str) -> str:
 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_adk_model, get_provider
+from labs._lab_common import workshop_ui, MODEL, get_adk_model, get_provider
 
 _PROVIDER = get_provider()
 
@@ -140,5 +140,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

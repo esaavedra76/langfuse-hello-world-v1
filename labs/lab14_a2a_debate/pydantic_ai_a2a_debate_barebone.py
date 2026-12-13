@@ -7,7 +7,7 @@ Multiple agents argue different perspectives on a topic, then a judge evaluates:
   3. Synthesize: The judge's verdict becomes the final answer
 
 Perspective agents run on the remote A2A server (Docker container)
-which calls Ollama for LLM inference. The judge runs locally.
+which calls the configured model for LLM inference. The judge runs locally.
 
 Inline workflow with shared provider configuration.
 Uses Pydantic AI Agent with Langfuse tracing.
@@ -33,11 +33,11 @@ def _load_prompt(name: str, default: str) -> str:
     return default
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model, traced_llm_call
+from labs._lab_common import pydantic_model_settings, workshop_ui, MODEL, get_provider, get_pydantic_model, traced_llm_call
 
 _PROVIDER = get_provider()
 
-from pydantic_ai import Agent, ModelSettings
+from pydantic_ai import Agent
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from labs._a2a_protocol import A2AClient
@@ -96,7 +96,7 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 # ── Framework setup ──────────────────────────────────────────────────────
 
 model = get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 
 # ── Remote A2A client ───────────────────────────────────────────────────
 
@@ -322,5 +322,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

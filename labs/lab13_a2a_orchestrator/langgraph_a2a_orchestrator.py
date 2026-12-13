@@ -5,11 +5,11 @@ Orchestrator dynamically decomposes complex tasks into sub-tasks and
 dispatches them to worker agents:
   1. Decompose: LLM breaks the task into 2-5 independent sub-tasks
   2. Dispatch Workers: Register A2A workers on the remote server for each sub-task type
-  3. Execute: Workers run sub-tasks via A2A server (Ollama LLM inference)
+  3. Execute: Workers run sub-tasks via A2A server (configured model inference)
   4. Synthesize: Orchestrator combines worker outputs into a final answer
 
 Worker agents run on the remote A2A server (Docker container)
-which owns the knowledge base and calls Ollama for LLM inference.
+which owns the knowledge base and calls the configured model for LLM inference.
 
 Uses LangGraph StateGraph with Langfuse tracing.
 """

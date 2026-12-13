@@ -61,7 +61,7 @@ CATEGORIES = ["technical", "billing", "general"]
 
 
 # ---------------------------------------------------------------------------
-# Raw LLM call via Ollama REST API
+# Raw LLM call via the shared client
 # ---------------------------------------------------------------------------
 
 

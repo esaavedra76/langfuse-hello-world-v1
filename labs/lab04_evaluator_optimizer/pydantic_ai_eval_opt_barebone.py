@@ -32,7 +32,7 @@ def _load_prompt(name: str, default: str) -> str:
 
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from labs._lab_common import MODEL, get_provider, get_pydantic_model
+from labs._lab_common import pydantic_model_settings, workshop_ui, MODEL, get_provider, get_pydantic_model
 
 _PROVIDER = get_provider()
 
@@ -86,7 +86,7 @@ OPTIMIZER_PROMPT = _load_prompt("lab04_optimizer", "You improve technical answer
 FRAMEWORK = "pydantic-ai"
 
 model = get_pydantic_model()
-settings = ModelSettings(max_tokens=2048, temperature=0.7)
+settings = pydantic_model_settings()
 eval_settings = ModelSettings(max_tokens=1024, temperature=0.0)
 
 generator_agent = Agent(model, system_prompt=GENERATOR_PROMPT)
@@ -218,5 +218,5 @@ if __name__ == "__main__":
 
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)

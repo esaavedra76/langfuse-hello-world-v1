@@ -63,7 +63,7 @@ ROUTE_MAP = {
 
 
 # ---------------------------------------------------------------------------
-# Raw LLM call via Ollama REST API (used inside tools)
+# Raw LLM call via the shared client (used inside tools)
 # ---------------------------------------------------------------------------
 
 
