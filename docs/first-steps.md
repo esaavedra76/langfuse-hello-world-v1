@@ -80,10 +80,9 @@ uv run --locked labs/durable_approval.py resume ticket-B42 approve
 
 ## 4. Add a model and learn to read a trace
 
-Use the default Ollama settings in `.env`. Start the Compose service on a machine with NVIDIA container support, or use an existing host Ollama at `http://localhost:11434` and skip the first line. Setup downloads the selected model. Allow room for its weights and the Docker images. A cloud provider can incur charges.
+Follow the [model connection guide](model-provider.md) to point the workshop at the existing GPU. The route below uses its served model and leaves Gemini off.
 
 ```console
-docker compose up -d ollama
 uv run --locked scripts/00_setup.py
 uv run --locked scripts/01_tracing_basics.py
 ```
@@ -137,7 +136,7 @@ Start the research tool server before Lab 05 with `docker compose up -d --build 
 
 ### Delegation and coordination
 
-For Labs 12–14 start `docker compose up -d --build a2a-server`. The service expects Compose Ollama at `http://ollama:11434` with `OLLAMA_MODEL` pulled. These examples use a teaching API inspired by agent-to-agent communication. An agent receives a goal and decides how to fulfill it. A tool receives a specific operation.
+For Labs 12–14 start `docker compose up -d --build a2a-server`. The service reads the same provider and model as the host. Check its `/health` response before sending tasks. These examples use a teaching API inspired by agent-to-agent communication. An agent receives a goal and decides how to fulfill it. A tool receives a specific operation.
 
 | Lab and prediction | Run | Inspect and try |
 |---|---|---|
@@ -152,7 +151,7 @@ For Labs 12–14 start `docker compose up -d --build a2a-server`. The service ex
 
 1. Run `uv run --locked scripts/08_online_evals.py` after generating traces. Find a sampled answer, its original trace and its new judge score. Use only synthetic data in a dedicated project.
 2. Run `uv run --locked scripts/09_guardrail_evals.py`. Read a flagged item or a clean result. These checks evaluate recorded data after the fact. Decide which checks would have to run before sending an answer.
-3. With both MCP servers and A2A running, run `uv run --locked scripts/10_synthetic_probes.py`. Distinguish a failed connection from a poor answer. Then `uv run --locked scripts/11_provider_monitor.py` checks configured providers, potentially including paid cloud accounts. Compare response correctness with latency.
+3. With both MCP servers and A2A running, run `uv run --locked scripts/10_synthetic_probes.py`. Distinguish a failed connection from a poor answer. Then `uv run --locked scripts/11_provider_monitor.py` checks the active provider unless you explicitly list more in `LLM_MONITOR_PROVIDERS`. Compare response correctness with latency.
 4. **Change frameworks.** Repeat Lab 01 with `uv run --locked labs/lab01_pipeline_chain/pydantic_ai_pipeline.py`, `uv run --locked labs/lab01_pipeline_chain/smolagents_pipeline.py` and `uv run --locked --extra google-adk labs/lab01_pipeline_chain/adk_pipeline.py`. Compare the same input and child spans. Read `labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py` to see the setup inline.
 5. **Change inputs.** With a vision model, run `uv run --locked synthetic_data/generate_images.py` and `uv run --locked labs/lab01_pipeline_chain/langgraph_pipeline_ocr.py`. Compare an extracted total to the source image. Follow the [OCR variants](labs-guide.md#ocr-variants) through routing, parallel checks and iterative correction.
 6. **Build visually.** Use the [Langflow setup](langflow-guide.md#setup) or [n8n guide](guide-n8n.md) on your private workshop stack. Recreate Lab 01, run the same checkout complaint, and compare stage boundaries with Python. For monitoring, follow one request through the [observability stack](observability-stack-guide.md).

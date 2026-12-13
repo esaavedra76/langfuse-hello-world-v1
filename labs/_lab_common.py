@@ -89,7 +89,7 @@ def get_adk_model():
     """Return a google-adk LiteLlm model wired to the active LLM provider.
 
     ADK wraps any OpenAI-compatible endpoint through LiteLlm, so the same
-    Ollama / Azure / GCP / AWS switch from llm_client.py can be honored.
+    model selection is shared with the other lab adapters.
     """
     os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     from google.adk.models.lite_llm import LiteLlm
@@ -105,7 +105,7 @@ def get_adk_model():
             model=f"azure/{MODEL}",
             api_base=os.environ["AZURE_OPENAI_ENDPOINT"],
             api_key=os.environ["AZURE_OPENAI_API_KEY"],
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview"),
+            api_version=os.environ["AZURE_OPENAI_API_VERSION"],
         )
     if provider == "aws":
         return LiteLlm(model=f"bedrock/{MODEL}")
@@ -195,7 +195,7 @@ def get_langchain_chat_model(temperature: float = DEFAULT_TEMPERATURE, max_token
             azure_deployment=MODEL,
             azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
             api_key=os.environ["AZURE_OPENAI_API_KEY"],
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2025-04-01-preview"),
+            api_version=os.environ["AZURE_OPENAI_API_VERSION"],
             temperature=temperature,
             max_tokens=max_tokens,
         )
@@ -204,7 +204,7 @@ def get_langchain_chat_model(temperature: float = DEFAULT_TEMPERATURE, max_token
 
         return ChatBedrockConverse(
             model_id=MODEL,
-            region_name=os.getenv("AWS_REGION", "us-east-1"),
+            region_name=os.environ["AWS_REGION"],
             temperature=temperature,
             max_tokens=max_tokens,
         )
@@ -286,7 +286,7 @@ def print_result(label: str, text: str, max_len: int = 300):
 def print_footer():
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open Langfuse -> Tracing to see results.")
+    print(f"  Done! Open {workshop_ui()} -> Tracing to see results.")
     print("=" * 70)
 
 

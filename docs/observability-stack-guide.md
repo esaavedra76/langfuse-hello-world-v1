@@ -151,7 +151,7 @@ Scrape targets:
 | `mcp-a2a-health` | Blackbox Exporter probing MCP/A2A endpoints | `probe_success`, `probe_duration_seconds` |
 | `autodiscovery-health` | Blackbox Exporter probing Auto-Discovery endpoints | Same probe metrics for external apps |
 | `target-platform-health` | Blackbox Exporter probing Target Platform endpoints | Same probe metrics for backend, canvas agent, frontend |
-| `ollama-health` | Blackbox Exporter probing Ollama LLM server | `probe_success`, `probe_duration_seconds` for Ollama |
+| `model-health` | Blackbox Exporter probing model discovery through A2A | `probe_success`, `probe_duration_seconds` for model discovery |
 | `a2a-app-metrics` | `a2a-server:8003/metrics` | Application counters, histograms, gauges |
 | `blackbox-exporter` | `blackbox-exporter:9115` | Exporter self-metrics |
 
@@ -174,9 +174,7 @@ The `target-platform-health` job probes Target Platform services:
 - `http://host.docker.internal:8300/health` (Canvas Agent)
 - `http://host.docker.internal:3200` (Target Platform Frontend)
 
-The `ollama-health` job probes the local Ollama LLM server:
-
-- `http://ollama:11434/` (Ollama LLM Server)
+The `model-health` job probes `http://a2a-server:8003/health/model`. The server lists models and checks for the selected ID. It sends no generation request. Demo 11 checks a real answer.
 
 Relabel rules route the probe through the Blackbox Exporter:
 
@@ -207,8 +205,8 @@ Three alert groups are defined:
 
 | Alert | Expression | For | Severity |
 |-------|-----------|-----|----------|
-| `ServiceDown` | `probe_success{job=~"mcp-a2a-health\|ollama-health"} == 0` | 2m | critical |
-| `ServiceHighLatency` | `probe_duration_seconds{job=~"mcp-a2a-health\|ollama-health"} > 3` | 5m | warning |
+| `ServiceDown` | `probe_success{job=~"mcp-a2a-health\|model-health"} == 0` | 2m | critical |
+| `ServiceHighLatency` | `probe_duration_seconds{job=~"mcp-a2a-health\|model-health"} > 3` | 5m | warning |
 | `PrometheusTargetDown` | `up == 0` | 2m | critical |
 
 **Group: `application-metrics`**
@@ -712,72 +710,10 @@ python scripts/11_provider_monitor.py
 
 ## Multi-Provider LLM Monitoring
 
-The project supports four LLM providers through a unified client interface
-(`scripts/llm_client.py`). All providers expose the same
-`client.chat.completions.create(...)` API.
-
-### Supported Providers
-
-| Provider | Client | Authentication | Default Model |
-|----------|--------|----------------|---------------|
-| **Ollama** (local) | `OllamaClient` (custom) | None (local server) | `gemma4:e2b` |
-| **Azure OpenAI** | `openai.AzureOpenAI` | `AZURE_OPENAI_ENDPOINT` + `AZURE_OPENAI_API_KEY` | `gpt-4o` |
-| **Google Gemini** | OpenAI-compat or `VertexGeminiClient` | `GEMINI_API_KEY` | `gemini-2.5-flash` |
-| **AWS Bedrock** | `BedrockClient` (boto3 wrapper) | AWS credential chain (`AWS_ACCESS_KEY_ID` / `AWS_PROFILE`) | `anthropic.claude-sonnet-4-5-20250929-v1:0` |
-
-### Configuration
-
-Select the active provider with the `LLM_PROVIDER` environment variable:
-
-```bash
-# Use Ollama (default)
-LLM_PROVIDER=ollama python scripts/08_online_evals.py
-
-# Use Azure OpenAI
-LLM_PROVIDER=azure python scripts/08_online_evals.py
-
-# Use Google Gemini
-LLM_PROVIDER=gcp python scripts/08_online_evals.py
-
-# Use AWS Bedrock
-LLM_PROVIDER=aws python scripts/08_online_evals.py
-```
-
-### Model Selection
-
-Model resolution order (highest priority first):
-
-1. **Provider-specific env var** -- avoids collisions when multiple providers are configured
-
-   | Provider | Variable |
-   |----------|----------|
-   | Ollama | `OLLAMA_MODEL` |
-   | Azure | `AZURE_MODEL` |
-   | Gemini | `GEMINI_MODEL` |
-   | Bedrock | `BEDROCK_MODEL` |
-
-2. **Global override** -- `LLM_MODEL` env var
-3. **Built-in default** -- per-provider defaults (see table above)
-
-### Provider Monitor Script
-
-`scripts/11_provider_monitor.py` automatically detects which providers have credentials
-configured and runs a simple test prompt (`"What is 2 + 2?"`) against each one.
-
-For each provider it records:
-
-- **Availability** -- `provider-{name}-available` score (1.0 or 0.0)
-- **Latency** -- `provider-{name}-latency` score (response time in seconds)
-- **Correctness** -- whether the response contains "4"
-
-Detection logic:
-
-- **Ollama**: always tested (assumed available at `OLLAMA_BASE_URL`)
-- **Azure**: tested when `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_API_KEY` are set
-- **GCP**: tested when `GEMINI_API_KEY` is set
-- **AWS**: tested when `AWS_ACCESS_KEY_ID` or `AWS_PROFILE` is set
-
----
+1. Check [the active provider](model-provider.md) with `uv run --locked scripts/00_setup.py`.
+2. Run `uv run --locked scripts/10_synthetic_probes.py` with A2A and both MCP servers running. It checks one specialist task, a calculator, a knowledge lookup and live sensor discovery.
+3. Run `uv run --locked scripts/11_provider_monitor.py`. Compare the arithmetic check, latency and availability in Tracing. Only the active provider receives requests by default.
+4. For a deliberate comparison, configure both endpoints, then set `LLM_MONITOR_PROVIDERS=openai,gemini`. This can incur charges. Unset it after testing.
 
 ## Troubleshooting
 

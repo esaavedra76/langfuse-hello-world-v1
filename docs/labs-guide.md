@@ -6,35 +6,19 @@
 
 These labs build on demos 01-07 by implementing real agentic patterns -- pipeline chains, routers, parallelization, evaluator-optimizer loops, tool use, ReAct agents, planning agents, RAG, RAG with reranking, GraphRAG, advanced tool calling with MCP, and A2A (Agent-to-Agent) multi-agent communication. Each of Labs 01–14 provides four independent implementations (Pydantic AI, LangGraph, smolagents, Google ADK) so you can compare how different frameworks approach the same pattern and how each surfaces in Langfuse traces.
 
-> **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues (e.g., Pydantic AI + Vertex AI, multimodal provider differences, smolagents API changes).
+> **See also:** [Implementation Notes](implementation-notes.md) for compatibility constraints, workarounds, and non-obvious issues including image formats, model settings and asynchronous runners.
 
 Standard lab scripts share `labs/_lab_common.py` for provider configuration, Langfuse initialization, tracing helpers, scoring, and display utilities.
 
 ### Barebone Variants
 
-Each lab also includes **barebone** versions (`*_barebone.py`) that inline all code — no shared modules, no external prompt files, no utility imports. Every barebone script inlines its own:
+Standard variants load prompts from files or Langfuse. Barebone variants keep the workflow and fallback prompts inline. Both import the [shared provider](model-provider.md) and emit traces. Compare the two Lab 01 files in one framework, change one prompt and check where the output first changes.
 
-- LLM client setup (direct `requests.post` to Ollama `/api/chat` or framework-native model config)
-- System prompts as string constants
-- Langfuse initialization and scoring helpers
-- Display and timing logic
-
-> **Note:** Labs 05, 09, 12-14 barebone variants still require running Docker services (MCP servers and/or A2A server) — the code is self-contained but agent/tool execution is remote by design. Run `docker compose up -d` before executing these labs.
-
-Use barebone scripts when you want to **understand every line** without chasing imports, or as **copy-paste starting points** for your own projects. Use the standard scripts when you want clean, DRY code that leverages shared infrastructure.
-
-![Standard vs Barebone](images/barebone-vs-standard.svg)
-
-| Variant | Imports from | Prompts | LLM calls | Best for |
-|---------|-------------|---------|-----------|----------|
-| **Standard** (`pydantic_ai_pipeline.py`) | `_lab_common`, `prompt_loader` | External `.txt` files | Via shared `llm_client` | Production patterns, DRY code |
-| **Barebone** (`pydantic_ai_pipeline_barebone.py`) | Only pip packages* | Inline strings | Direct HTTP / framework-native | Learning, copy-paste, understanding every line |
-
-\* Labs 05, 09 require MCP Docker servers; Labs 12-14 require A2A Docker server.
+Labs 05 and 09 need their MCP services. Labs 12–14 need the A2A server. The [walkthrough](first-steps.md) starts each service when it first appears.
 
 ### OCR Variants
 
-Labs 01-04 also include **OCR** versions that apply each architecture pattern to document processing. These send actual document **images** (invoices, receipts, letters, forms, reports from `synthetic_data/images/`) to multimodal models (Gemma 4, etc.) that read text directly from the images — no separate OCR step needed.
+Labs 01-04 also include **OCR** versions that apply each architecture pattern to document processing. These send actual document **images** (invoices, receipts, letters, forms, reports from `synthetic_data/images/`) to multimodal models that read text directly from the images — no separate OCR step needed.
 
 | Lab | OCR Use Case | Scores |
 |-----|-------------|--------|
@@ -49,8 +33,8 @@ OCR scripts are tagged with `ocr` in Langfuse for easy filtering. Both standard 
 
 | Framework | Version | Role | Langfuse Integration |
 |-----------|---------|------|---------------------|
-| Pydantic AI | 2.80.0 | Typed agents and native MCP toolsets | Workshop spans via `@observe`, with optional [Pydantic AI OpenTelemetry instrumentation](https://langfuse.com/integrations/frameworks/pydantic-ai) |
-| LangGraph | 1.3.2 | Stateful graph patterns | Manual via `@observe` on each node and `traced_llm_call()` |
+| Pydantic AI | 2.81.0 | Typed agents and native MCP toolsets | Workshop spans via `@observe`, with optional [Pydantic AI OpenTelemetry instrumentation](https://langfuse.com/integrations/frameworks/pydantic-ai) |
+| LangGraph | 1.3.3 | Stateful graph patterns | Manual via `@observe` on each node and `traced_llm_call()` |
 | smolagents | 1.26.0 | Tool-calling agent patterns | Workshop spans via `@observe` and `traced_llm_call()` |
 | Google ADK | 2.16.1 | Agent runner with LiteLLM provider routing | Workshop spans via `@observe` |
 
@@ -192,14 +176,13 @@ The workshop uses Langfuse SDK v5 decorators and explicit spans. To capture fram
 
 ```python
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.ollama import OllamaProvider
+from labs._lab_common import get_pydantic_model, pydantic_model_settings
 from langfuse import get_client, observe, propagate_attributes
 
 langfuse = get_client()  # reads LANGFUSE_* env vars
 
 # 1. Configure the model for your provider
-model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
+model = get_pydantic_model()
 
 # 2. Create an agent with a system prompt
 agent = Agent(model, system_prompt="You are a helpful assistant.")
@@ -208,7 +191,7 @@ agent = Agent(model, system_prompt="You are a helpful assistant.")
 @observe(name="my-pipeline")
 def run(query: str) -> str:
     # propagate_attributes sets tags/metadata on the trace
-    result = agent.run_sync(query, model_settings={"max_tokens": 2048})
+    result = agent.run_sync(query, model_settings=pydantic_model_settings())
     # Score the trace
     langfuse.create_score(
         trace_id=langfuse.get_current_trace_id(),
@@ -223,7 +206,7 @@ langfuse.flush()
 ```
 
 **Key points:**
-- `OllamaProvider()` uses the OpenAI-compatible endpoint — set `max_tokens=2048+` to handle thinking models (or set `OLLAMA_THINK=false` in `.env` when using `get_llm_client()` which calls the native API)
+- `get_pydantic_model()` shares connection settings with the OCR adapter.
 - `@observe` creates workflow spans. Framework-level spans require Pydantic AI instrumentation.
 - Use `propagate_attributes()` at the call site for tags, user_id, session_id
 
@@ -278,18 +261,15 @@ def run(query: str) -> str:
 smolagents is OTEL-native. Tools are functions decorated with `@tool`, and the `ToolCallingAgent` orchestrates them:
 
 ```python
-from smolagents import ToolCallingAgent, OpenAIServerModel, tool
+from smolagents import ToolCallingAgent, tool
 from langfuse import get_client, observe
 from labs._lab_common import traced_llm_call
 
 langfuse = get_client()
 
-# 1. Configure model for Ollama
-model = OpenAIServerModel(
-    model_id="gemma4:e2b",
-    api_base="http://localhost:11434/v1",
-    api_key="ollama",
-)
+# 1. Select the configured compatible model
+from labs._lab_common import get_smolagents_model
+model = get_smolagents_model()
 
 # 2. Define tools with proper docstring format (Args: section required!)
 @tool
@@ -329,7 +309,7 @@ from labs._lab_common import traced_llm_call, run_adk_agent_sync, get_adk_model
 
 langfuse = get_client()
 
-# 1. Model via LiteLlm — routes to Ollama / Gemini / Azure / Bedrock by env
+# 1. Model via LiteLlm — uses the selected provider
 model = get_adk_model()  # resolves from LLM_PROVIDER + *_MODEL env vars
 
 # 2. Tools are naked functions with Google-style docstrings
@@ -352,7 +332,7 @@ def run(query: str) -> str:
 **Key points:**
 - ADK has **no `run_sync`**; use `run_adk_agent_sync()` (wraps `asyncio.run(runner.run_async(...))`)
 - Multimodal: build a `types.Content` with mixed `Part(text=...)` + `Part(inline_data=Blob(data=bytes, mime_type="image/jpeg"))` parts — helper `adk_image_content()` does this
-- LiteLlm model strings: `ollama_chat/<model>`, `gemini/<model>`, `azure/<model>`, `bedrock/<model>`
+- `get_adk_model()` supplies the model prefix, API base and credentials.
 - Wrap the outer call with `@observe(as_type="agent")` to get a clean root span in Langfuse; use `traced_llm_call()` inside tools for sub-LLM calls
 
 ---
@@ -1313,7 +1293,7 @@ Data is loaded from `synthetic_data/user_inputs/lab12_a2a_communication.json`:
 - **Root trace**: `"a2a-coordinator"` with discover, route, execute, and synthesize spans
 - **Scores**: `routing-accuracy`, `task-completion`, `answer-grounded`, `agent-count`
 - **Debugging**: Check routing decisions — are the right agents selected? Check specialist spans — is each focused on its sub-task?
-- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-model` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
 
 ![A2A Server Tracing](images/a2a-server-tracing.svg)
 
@@ -1366,7 +1346,7 @@ Data is loaded from `synthetic_data/user_inputs/lab13_a2a_orchestrator.json`:
 
 ### What to Look For in Langfuse
 
-- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-model` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
 
 ![A2A Server Tracing](images/a2a-server-tracing.svg)
 
@@ -1418,7 +1398,7 @@ Data is loaded from `synthetic_data/user_inputs/lab14_a2a_debate.json`:
 
 ### What to Look For in Langfuse
 
-- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-ollama` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
+- **A2A server traces**: The A2A server (`a2a_server/server.py`) independently traces its own operations to Langfuse with tags `["a2a-server", "<agent-name>"]`. In Langfuse you will see BOTH the lab-side trace AND separate A2A server traces (one per task sent). Server traces contain: `a2a-task` (agent) -> `search-kb` (retriever) -> `call-model` (generation). Filter by the `a2a-server` tag in Langfuse to see server-side traces.
 
 ![A2A Server Tracing](images/a2a-server-tracing.svg)
 

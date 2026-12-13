@@ -1,5 +1,7 @@
 # Known Issues and Fixes: Ollama + Langfuse + Windows
 
+> This troubleshooting log includes historical framework APIs and earlier Ollama deployments. Use [current setup](model-provider.md), [versions](framework-upgrade.md) and [the walkthrough](first-steps.md) for the running workshop.
+
 Collected during the setup of Langfuse server v3.163.0 and Python SDK v4 with Ollama running Gemma 4. Sections 5–7 describe that historical stack. For the current SDK and the supported database migration, see the [framework upgrade guide](framework-upgrade.md).
 
 ---

@@ -100,6 +100,8 @@ class ProviderTests(unittest.TestCase):
                         snippets.append("async function snippet() {\n" + params["jsCode"] + "\n}")
                     if node["type"].endswith(".lmChatOpenAi"):
                         models += 1
+                        self.assertFalse(params["responsesApiEnabled"])
+                        self.assertEqual(params["options"]["baseURL"], "http://lan.invalid/v1")
                         self.assertEqual(params["model"]["value"], "test's model")
                         self.assertEqual(node["credentials"]["openAiApi"]["id"], "client-id")
                     if node["name"].startswith("Export "):

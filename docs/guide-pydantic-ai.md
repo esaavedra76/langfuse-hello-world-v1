@@ -15,136 +15,22 @@ This guide covers installation, model configuration, core concepts, Langfuse int
 
 ## Installation & Setup
 
-```bash
-uv sync --locked
-```
-
-Already included in this project's `pyproject.toml`:
-
-```toml
-dependencies = [
-    "pydantic-ai-slim[mcp,openai]>=2.80.0,<3",
-    "langfuse>=5.3.0,<6",
-    # ...
-]
-```
-
-The base install also includes LangGraph and smolagents. Add Google ADK with `uv sync --locked --extra google-adk`. See the [README install section](../README.md#2-install-python-dependencies).
-
----
+1. Use [the model guide](model-provider.md) to set the GPU endpoint and project keys. Install the locked environment with `uv sync --locked --extra google-adk`.
+2. Run `uv run --no-sync scripts/check_provider.py pydantic`. Open the printed trace and check the output.
+3. Run `uv run --no-sync labs/lab01_pipeline_chain/pydantic_ai_pipeline.py`. Follow a single customer's complaint through extraction, classification and recommended action. Identify which step first mentions urgency.
+4. Repeat with `pydantic_ai_pipeline_barebone.py` from the same directory. Compare the inline prompt with the standard script. Both use the same model settings.
 
 ## Configuring the Model
 
-Pydantic AI uses a provider-based architecture. You create an `OpenAIChatModel` and pass it a provider that knows how to reach the LLM backend.
-
-### With Ollama (local)
+From a script in the repository root, use the same adapter as the labs.
 
 ```python
-import os
+from labs._lab_common import get_pydantic_model
 
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.ollama import OllamaProvider
-
-base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider(base_url=f"{base_url}/v1"))
+model = get_pydantic_model()
 ```
 
-The workshop uses `OLLAMA_BASE_URL` for the native API and appends `/v1` for Pydantic AI's OpenAI-compatible chat endpoint.
-
-### With Azure OpenAI
-
-```python
-import os
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
-
-model = OpenAIChatModel(
-    "gpt-4o",  # your deployment name
-    provider=OpenAIProvider(
-        base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
-        api_key=os.environ["AZURE_OPENAI_API_KEY"],
-    ),
-)
-```
-
-Required env vars: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`. See `.env.example` for the full list.
-
-### With Google Gemini
-
-```python
-import os
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
-
-model = OpenAIChatModel(
-    "gemini-2.5-flash",
-    provider=OpenAIProvider(
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-        api_key=os.environ["GEMINI_API_KEY"],
-    ),
-)
-```
-
-Gemini's OpenAI-compatible endpoint lets Pydantic AI treat it like any other OpenAI-style backend.
-
-### With OpenAI directly
-
-```python
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
-
-model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
-```
-
-`OpenAIProvider()` with no arguments reads `OPENAI_API_KEY` from the environment, just like the `openai` Python SDK.
-
-### Using the shared module
-
-Every lab script uses the shared module instead of configuring providers directly:
-
-```python
-from labs._lab_common import get_pydantic_model, pydantic_model_settings
-
-model = get_pydantic_model()  # auto-detects provider from LLM_PROVIDER env var
-```
-
-`get_pydantic_model()` reads `LLM_PROVIDER` (default: `ollama`) and returns the correctly configured `OpenAIChatModel`. This means every script works unchanged across Ollama, Azure, GCP, and OpenAI -- just change the env var.
-
-The function (from `labs/_lab_common.py`):
-
-```python
-def get_pydantic_model():
-    """Return a pydantic-ai model configured for the active LLM provider."""
-    from pydantic_ai.models.openai import OpenAIChatModel
-
-    provider = get_provider()
-    if provider == "ollama":
-        from pydantic_ai.providers.ollama import OllamaProvider
-        return OpenAIChatModel(MODEL, provider=OllamaProvider())
-    elif provider == "azure":
-        from pydantic_ai.providers.openai import OpenAIProvider
-        return OpenAIChatModel(
-            MODEL,
-            provider=OpenAIProvider(
-                base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
-                api_key=os.environ["AZURE_OPENAI_API_KEY"],
-            ),
-        )
-    elif provider == "gcp":
-        from pydantic_ai.providers.openai import OpenAIProvider
-        return OpenAIChatModel(
-            MODEL,
-            provider=OpenAIProvider(
-                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-                api_key=os.environ["GEMINI_API_KEY"],
-            ),
-        )
-    else:
-        from pydantic_ai.providers.openai import OpenAIProvider
-        return OpenAIChatModel(MODEL, provider=OpenAIProvider())
-```
-
----
+The adapter reads the selected provider, URL, key and model ID. [Gemini](gcp-gemini-guide.md) is optional. Verify tools with `uv run --no-sync scripts/check_provider.py tools` before trying the tool labs.
 
 ## Core Concepts
 
@@ -228,7 +114,7 @@ This is the standard Python async pattern -- Pydantic AI's `agent.run()` returns
 
 ### Structured Output
 
-Use the `result_type` parameter to get validated Pydantic models back from the agent:
+Use the `output_type` parameter to get validated Pydantic models back from the agent:
 
 ```python
 from pydantic import BaseModel
@@ -241,7 +127,7 @@ class SentimentResult(BaseModel):
 agent = Agent(
     model,
     system_prompt="Analyze the sentiment of the given text.",
-    result_type=SentimentResult,
+    output_type=SentimentResult,
 )
 
 result = agent.run_sync("Great product, love it!")
@@ -734,41 +620,9 @@ def check_claim(claim: str, expected: bool) -> dict:
 
 ---
 
-## Thinking Model Workaround
+## Thinking and tool calls
 
-Gemma 4, Qwen 3.5, and similar models have an optional thinking/reasoning mode. When enabled, the model reasons internally before answering — better quality but more tokens.
-
-**For Pydantic AI** (which uses the OpenAI-compatible endpoint via `OllamaProvider`), thinking mode cannot be controlled directly. The workaround is setting `max_tokens` high enough:
-
-```python
-# Default in _lab_common.py — 2048 gives enough budget for thinking + content
-settings = pydantic_model_settings(max_tokens=2048)
-result = agent.run_sync(query, model_settings=settings)
-```
-
-**For LangGraph lab scripts** (which use the native Ollama API via `traced_llm_call`), thinking is controlled by the `OLLAMA_THINK` env var:
-
-```env
-# .env
-OLLAMA_THINK=false    # default — thinking off, fast and predictable
-OLLAMA_THINK=true     # thinking on — better reasoning, needs higher max_tokens
-```
-
-When thinking is enabled via the native API, `response.choices[0].message.thinking` contains the reasoning text and `response.usage.thinking_tokens` counts the reasoning tokens. This data can be logged to Langfuse for observability.
-
-Always pass `model_settings=pydantic_model_settings()` (or higher) when running Ollama thinking models:
-
-```python
-# Good - gives the model enough room
-result = agent.run_sync(query, model_settings=pydantic_model_settings())
-
-# Also good - explicit override for complex tasks
-result = agent.run_sync(query, model_settings=pydantic_model_settings(max_tokens=4096))
-```
-
-This issue does not affect cloud providers (Azure, GCP, OpenAI) which handle thinking budgets internally.
-
----
+Use `LLM_THINK=false` with a compatible llama.cpp server for these examples. Leave it blank for servers that reject template extensions. A reasoning model can spend the token budget before returning visible content. Inspect the finish reason, then adjust `LLM_MAX_TOKENS`. For tool failures, compare the tool's schema with the returned arguments and inspect any retries before accepting the final text.
 
 ## Tips & Best Practices
 
@@ -776,7 +630,7 @@ This issue does not affect cloud providers (Azure, GCP, OpenAI) which handle thi
 
 2. **Load prompts from files, not inline strings.** The labs use `load_prompt("lab01_extract_issues.txt")` to keep prompts separate from logic. This makes prompts easier to edit, version, and share across frameworks.
 
-3. **Set `max_tokens` high for Ollama thinking models.** The default 2048 in `pydantic_model_settings()` prevents empty responses. Increase further for complex multi-step tasks.
+3. **Set `max_tokens` high for reasoning models.** The default 2048 in `pydantic_model_settings()` prevents empty responses. Increase further for complex multi-step tasks.
 
 4. **Use `result.all_messages()` to inspect tool call history.** This is essential for debugging, scoring, and understanding what the agent actually did.
 
@@ -802,21 +656,13 @@ This is the simplest possible Pydantic AI program. It creates an agent, sends it
 
 ```python
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
-model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
+from labs._lab_common import get_pydantic_model
+model = get_pydantic_model()
 
 agent = Agent(model, system_prompt="You are a concise assistant.")
 result = agent.run_sync("What are the three laws of thermodynamics?")
 print(result.output)
-```
-
-That is 7 lines of meaningful code. For Ollama, swap the model line:
-
-```python
-from pydantic_ai.providers.ollama import OllamaProvider
-model = OpenAIChatModel("gemma4:e2b", provider=OllamaProvider())
 ```
 
 ### Step 2 -- Add structured output
@@ -826,22 +672,21 @@ Instead of free-text, get a validated Pydantic model back:
 ```python
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
 class Answer(BaseModel):
     laws: list[str] = Field(description="Each law as one sentence")
     fun_fact: str = Field(description="A surprising related fact")
 
-model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
-agent = Agent(model, system_prompt="You are a physics teacher.", result_type=Answer)
+from labs._lab_common import get_pydantic_model
+model = get_pydantic_model()
+agent = Agent(model, system_prompt="You are a physics teacher.", output_type=Answer)
 
 result = agent.run_sync("What are the three laws of thermodynamics?")
 print(result.output.laws)      # ['First law: ...', 'Second law: ...', 'Third law: ...']
 print(result.output.fun_fact)  # 'Entropy was coined by Rudolf Clausius in 1865.'
 ```
 
-The `result_type` parameter tells Pydantic AI to instruct the model to return JSON matching the schema. The response is automatically validated -- if the model produces invalid JSON, the framework retries.
+The `output_type` parameter tells Pydantic AI to instruct the model to return JSON matching the schema. The response is automatically validated -- if the model produces invalid JSON, the framework retries.
 
 ### Step 3 -- Add a tool
 
@@ -849,10 +694,9 @@ Give the agent the ability to call a Python function:
 
 ```python
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.providers.openai import OpenAIProvider
 
-model = OpenAIChatModel("gpt-4o", provider=OpenAIProvider())
+from labs._lab_common import get_pydantic_model
+model = get_pydantic_model()
 agent = Agent(model, system_prompt="You are a helpful assistant with a calculator.")
 
 @agent.tool_plain
@@ -895,9 +739,9 @@ def knowledge_lookup(topic: str) -> str:
 
 If the model ignores your tool, the docstring is the first thing to fix.
 
-### 2. result_type validation failure loops
+### 2. output_type validation failure loops
 
-When using `result_type`, the model may repeatedly produce invalid JSON. This usually means the schema is too complex or the field names are ambiguous.
+When using `output_type`, the model may repeatedly produce invalid JSON. This usually means the schema is too complex or the field names are ambiguous.
 
 ```python
 # BAD -- deeply nested, unclear field names
@@ -918,7 +762,7 @@ Rules of thumb: keep schemas flat, use `Field(description=...)` on every field, 
 
 ### 3. Forgetting model_settings for thinking models
 
-Ollama thinking models (Gemma 4, Qwen 3.5) use part of the token budget for internal reasoning. With a low `max_tokens`, the model exhausts its budget on thinking and returns an empty response.
+Reasoning models use part of the token budget for internal reasoning. With a low `max_tokens`, the model exhausts its budget on thinking and returns an empty response.
 
 ```python
 # BAD -- 256 tokens means thinking eats everything, output is empty
@@ -1188,90 +1032,7 @@ For synchronous-only contexts where you cannot use asyncio, use `signal` on Unix
 
 ## Provider-Specific Gotchas
 
-### 1. Ollama
-
-**OLLAMA_BASE_URL must be set if not using localhost.** `OllamaProvider()` defaults to `http://localhost:11434`. If Ollama runs on another host or port, set the env var:
-
-```bash
-export OLLAMA_BASE_URL=http://192.168.1.100:11434
-```
-
-**Thinking models need high max_tokens.** Gemma 4, Qwen 3.5, and similar models use part of the token budget for internal reasoning. Set `max_tokens=2048` at minimum, or 4096 for complex tasks. Without this, the model's output will be empty.
-
-**The model must support tool calling.** Not all Ollama models support the tool-calling protocol. If you get errors about tools not being supported, check the model's capabilities at [ollama.com/library](https://ollama.com/library). Models like `gemma4`, `qwen3.5`, and `llama3.1` support tools; smaller or older models may not.
-
-**Multimodal requires OpenAIProvider, not OllamaProvider.** If you need to send images, use `OpenAIProvider` pointed at Ollama's `/v1` endpoint instead of `OllamaProvider`, because `OllamaProvider` does not support the `image_url` content format. See `get_pydantic_model_multimodal()` in `_lab_common.py` for the pattern.
-
-### 2. Azure OpenAI
-
-**Endpoint URL must end with `/openai/`.** A common mistake is passing the raw Azure endpoint:
-
-```python
-# BAD -- missing /openai/ suffix
-provider = OpenAIProvider(
-    base_url="https://my-resource.openai.azure.com",
-    api_key=api_key,
-)
-
-# GOOD
-provider = OpenAIProvider(
-    base_url="https://my-resource.openai.azure.com/openai/",
-    api_key=api_key,
-)
-```
-
-**API version is handled by the provider.** Unlike the raw `openai` Python SDK, Pydantic AI's `OpenAIProvider` does not require you to pass `api_version`. The Azure OpenAI endpoint handles version negotiation automatically when you use the `/openai/` path.
-
-**The model name is your deployment name.** Pass the Azure deployment name (not the underlying model name) as the first argument to `OpenAIChatModel`.
-
-### 3. GCP Gemini
-
-**Uses the OpenAI-compatible shim endpoint.** Pydantic AI connects to Gemini through `https://generativelanguage.googleapis.com/v1beta/openai/`, which translates OpenAI-format requests into Gemini API calls. Set `GEMINI_API_KEY` in your environment.
-
-**Vertex AI keys have restrictions.** API keys starting with `AIza` are standard AI Studio keys and work directly. Account-bound or Vertex AI service-account credentials may not work through the OpenAI-compatible endpoint. If you need Vertex AI, you may need a dedicated Vertex AI provider or a proxy.
-
-**Gemini model names differ from OpenAI.** Use Gemini model names like `gemini-2.5-flash` or `gemini-2.5-pro`, not OpenAI model names.
-
-### 4. General: Testing provider compatibility
-
-Before building a complex agent, verify your provider supports the features you need:
-
-```python
-from pydantic_ai import Agent, ModelSettings
-
-# Test 1: Basic completion
-agent = Agent(model, system_prompt="Reply with exactly: HELLO")
-result = agent.run_sync("test", model_settings=ModelSettings(max_tokens=64))
-assert "HELLO" in result.output, f"Basic completion failed: {result.output}"
-print("Basic completion: OK")
-
-# Test 2: Tool calling
-tool_agent = Agent(model, system_prompt="Use the echo tool with input 'test'.")
-
-@tool_agent.tool_plain
-def echo(text: str) -> str:
-    """Echo back the input text."""
-    return f"Echo: {text}"
-
-result = tool_agent.run_sync("Please echo 'test'", model_settings=ModelSettings(max_tokens=256))
-assert "Echo" in result.output or "test" in result.output
-print("Tool calling: OK")
-
-# Test 3: Structured output
-from pydantic import BaseModel
-
-class Check(BaseModel):
-    works: bool
-
-struct_agent = Agent(model, system_prompt="Say it works.", result_type=Check)
-result = struct_agent.run_sync("Does it work?", model_settings=ModelSettings(max_tokens=256))
-assert result.output.works is True
-print("Structured output: OK")
-```
-
-Run this script against your provider before starting development. It catches most compatibility issues upfront.
-
----
+Test `raw`, `tools` and `vision` separately with [the provider checker](model-provider.md#2-verify-the-route). A successful text reply alone tells you little about validated output or image support. The Pydantic adapter passes an explicit async client to `OpenAIProvider`. A model switch needs a fresh Python process.
 
 ## Advanced Patterns from the Labs
 
@@ -1462,5 +1223,5 @@ This pattern is used in Lab 05 to track whether the agent used the right tools, 
 - **MCP guide:** `docs/mcp-tool-calling-guide.md` -- Model Context Protocol and advanced tool calling patterns
 - **Framework comparison:** `docs/agentic-framework-comparison.md` -- Pydantic AI vs LangGraph vs smolagents
 - **Langfuse observability:** `docs/langfuse-agentic-observability-research.md`
-- **Known issues:** `docs/known-issues-and-fixes.md` -- including the Ollama thinking model workaround
+- **Known issues:** `docs/known-issues-and-fixes.md` -- including notes from earlier releases
 - **Shared module:** `labs/_lab_common.py` -- model configuration, tracing, scoring helpers

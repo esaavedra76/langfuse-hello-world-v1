@@ -1,73 +1,12 @@
 # Langflow Labs Guide
 
-Visual no-code/low-code implementations of all 14 agentic architecture patterns using Langflow, with Langfuse observability. Each lab is a ready-to-run Langflow flow that mirrors the corresponding Python lab.
-
-## Overview
-
-[Langflow](https://www.langflow.org/) is a visual AI workflow builder that lets you design, prototype, and deploy LLM pipelines by dragging and connecting components on a canvas. These labs recreate all 14 agentic architecture patterns as Langflow flows, wired to the same self-hosted Langfuse instance used by the Python labs.
-
-All 14 flows live in the **"Agentic Architecture Labs"** folder in Langflow and share a common setup: `ChatInput` for user queries, `Agent` components for LLM reasoning, `PythonCodeStructuredTool` for custom tools, and `ChatOutput` for results. Flow execution traces appear automatically in Langfuse.
-
-### Why Langflow?
-
-| Aspect | Python Labs | Langflow Labs |
-|--------|-------------|---------------|
-| Interface | Code (scripts) | Visual canvas (drag-and-drop) |
-| Architecture visibility | Read code / trace in Langfuse | See graph topology directly |
-| Iteration speed | Edit code, re-run | Modify nodes, click Play |
-| Tool customization | Python functions | Python code in tool nodes |
-| Model selection | `.env` + `_lab_common.py` | Per-node dropdown |
-| Langfuse integration | SDK decorators (`@observe`) | Automatic via env vars |
-
-### Stack Architecture
-
-```
-Browser (localhost:7860)
-   |
-Langflow (Docker)
-   |--- PostgreSQL (langflow DB) -- stores flows, users, settings
-   |--- Ollama (http://ollama:11434) -- local LLM inference
-   |--- Langfuse (http://langfuse-web:3000) -- trace export
-```
-
-## Prerequisites
-
-- Docker stack running (`docker compose up -d`)
-- At least one Ollama model pulled (e.g., `gemma4:e2b`)
-- Langfuse accessible at http://localhost:3000
-- Langflow accessible at http://localhost:7860
-
 ## Setup
 
-### 1. Start the Stack
-
-```bash
-docker compose up -d
-```
-
-This starts Langflow alongside Langfuse, Ollama, PostgreSQL, and all other services.
-
-### 2. Create the Lab Flows
-
-```bash
-uv run python scripts/create_langflow_labs.py
-```
-
-This script connects to the running Langflow instance, fetches component definitions, builds all 14 lab flows programmatically, and uploads them to an **"Agentic Architecture Labs"** folder.
-
-### 3. Configure the Global Ollama URL
-
-Langflow needs to know where Ollama is. Go to **Settings** (gear icon, bottom-left) > **Global Variables** > **Add New**:
-
-| Variable Name | Value |
-|---------------|-------|
-| `OLLAMA_BASE_URL` | `http://ollama:11434` |
-
-### 4. Select a Model in Each Agent Node
-
-Open any lab flow, click on an **Agent** node, and select your Ollama model from the **Language Model** dropdown (e.g., `gemma4:e2b`). This must be done once per Agent node per flow.
-
-> **Tip:** Configure Lab 01 first (3 Agent nodes) to verify everything works, then proceed to other labs.
+1. Complete [model setup](model-provider.md). Start the editor with `docker compose up -d langflow`. PostgreSQL creates the workshop databases during first initialization. Preserve existing volumes.
+2. Open [local Langflow](http://localhost:7860) and configure a model provider using the same OpenAI-compatible API base, key and served model ID as the other exercises. If the endpoint runs on the Docker host, use its container-reachable address. Test a single [Agent](https://docs.langflow.org/components-agents) with the digit prompt from the provider check.
+3. Create a Langflow API key. Set `LANGFLOW_API_KEY` and the exact editor provider name in `LANGFLOW_PROVIDER` in the ignored `.env`. Set `LANGFLOW_URL` for a different editor. Use `LANGFLOW_FOLDER` to choose a new folder on repeat runs.
+4. Run `uv run --locked scripts/create_langflow_labs.py`. The generator loads component definitions and creates 14 flows. Each Agent's model selection contains the configured provider name and model ID. Model credentials remain in Langflow.
+5. Verify the three Agent selections in Lab 01 before running the whole chain. When switching providers, change the editor connection too. Visual tools for the later labs use simulated specialist responses. For live services follow [the Python guide](first-steps.md).
 
 ## Running a Lab
 
@@ -465,23 +404,9 @@ In the Langfuse UI (http://localhost:3000), Langflow traces appear alongside tra
 
 ## Troubleshooting
 
-### "OLLAMA_BASE_URL variable not found"
+### Missing model
 
-Add the variable in Langflow's **Settings > Global Variables**:
-- Name: `OLLAMA_BASE_URL`
-- Value: `http://ollama:11434`
-
-### Agent node shows no model options
-
-Ensure Ollama is running and has models pulled:
-```bash
-docker exec ollama ollama list
-```
-
-If empty, pull a model:
-```bash
-docker exec ollama ollama pull gemma4:e2b
-```
+Check the provider name and model ID in the editor. Confirm that the editor can reach the configured URL. Test a single Agent in the Playground.
 
 ### Flow connections missing after opening
 

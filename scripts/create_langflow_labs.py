@@ -317,8 +317,6 @@ def e_combine_combine(src_id: str, tgt_id: str, field: str) -> dict:
 
 # ---------------------------------------------------------------------------
 # Lab flow builders
-# NOTE: Labs 01-04 use Agent components (not bare OllamaModel) because
-# Langflow 1.8.x has a UI bug that strips edges on OllamaModel text ports.
 # ---------------------------------------------------------------------------
 
 

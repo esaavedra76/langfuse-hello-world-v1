@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ---------------------------------------------------------------------------
-# Initialize Langfuse SDK + Ollama client
+# Initialize Langfuse SDK and selected model client
 # ---------------------------------------------------------------------------
 from langfuse import get_client, observe
 from llm_client import workshop_ui, get_llm_client, get_model, get_provider

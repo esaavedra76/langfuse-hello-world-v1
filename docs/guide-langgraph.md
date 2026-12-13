@@ -8,24 +8,28 @@ applications. Built on top of `langchain-core`, it models workflows as directed 
 pipelines, LangGraph supports **cyclic graphs** -- enabling evaluate-optimize loops, ReAct
 reasoning cycles, and plan-execute patterns that revisit nodes until a condition is met.
 
-This project uses **LangGraph 1.3.2** with **Langfuse 5.3.0** for observability. The [durable approval exercise](labs-guide.md#durable-approval-with-langgraph) also uses the SQLite checkpointer.
+This project uses **LangGraph 1.3.3** with **Langfuse 5.3.0** for observability. The [durable approval exercise](labs-guide.md#durable-approval-with-langgraph) also uses the SQLite checkpointer.
 
 The standard LangGraph labs use `traced_llm_call()` from `labs/_lab_common.py`. Lab 15 also uses LangChain chat models via `get_langchain_chat_model()`.
 
 ## Installation & Setup
 
-```bash
-uv sync --locked
+1. Use [the model guide](model-provider.md) to set the GPU endpoint and project keys. Install the locked environment with `uv sync --locked --extra google-adk`.
+2. Run `uv run --no-sync scripts/check_provider.py raw`. Open the printed trace and check the output.
+3. Run `uv run --no-sync labs/lab01_pipeline_chain/langgraph_pipeline.py`. Follow a single customer's complaint through extraction, classification and recommended action. Identify which step first mentions urgency.
+4. Repeat with `langgraph_pipeline_barebone.py` from the same directory. Compare the inline prompt with the standard script. Both use the same model settings.
+
+## Configuring the Model
+
+From a script in the repository root, use the same adapter as the labs.
+
+```python
+from labs._lab_common import traced_llm_call
+
+answer = traced_llm_call([{"role": "user", "content": "What is a trace?"}])
 ```
 
-The project's `pyproject.toml` already includes the dependency:
-
-```toml
-dependencies = [
-    "langgraph>=1.3.2,<2",
-    # ...
-]
-```
+The adapter reads the selected provider, URL, key and model ID. [Gemini](gcp-gemini-guide.md) is optional. Verify tools with `uv run --no-sync scripts/check_provider.py tools` before trying the tool labs.
 
 ## Core Concepts
 
@@ -151,7 +155,7 @@ wrappers, every LangGraph node in this project calls the LLM through the shared
 - One unified LLM client for all frameworks (Pydantic AI, LangGraph, smolagents)
 - No `langchain-openai` dependency
 - Automatic Langfuse generation tracking via `@observe(as_type="generation")`
-- Works with Ollama, Azure OpenAI, GCP Gemini, or plain OpenAI -- just change `.env`
+- Reads the [selected model and endpoint](model-provider.md) from the environment.
 
 ### traced_llm_call() -- with Langfuse tracing
 

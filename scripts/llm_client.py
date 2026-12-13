@@ -24,7 +24,7 @@ class CompatibleClient:
         if os.getenv("LLM_MAX_TOKENS"):
             limit = int(os.environ["LLM_MAX_TOKENS"])
             options["max_tokens"] = min(options.get("max_tokens") or limit, limit)
-        if os.getenv("LLM_TEMPERATURE") and options.get("temperature") != 0:
+        if os.getenv("LLM_TEMPERATURE") and options.get("temperature") in (None, 0.7):
             options["temperature"] = float(os.environ["LLM_TEMPERATURE"])
         response = self.client.chat.completions.create(
             messages=vision_messages(messages), **{**self.config.request_options, **options}
@@ -56,7 +56,7 @@ def _create_azure_client():
 
     endpoint = os.environ["AZURE_OPENAI_ENDPOINT"]
     api_key = os.environ["AZURE_OPENAI_API_KEY"]
-    api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2025-04-01-preview")
+    api_version = os.environ["AZURE_OPENAI_API_VERSION"]
 
     return AzureOpenAI(
         azure_endpoint=endpoint,
@@ -75,8 +75,8 @@ def _create_aws_client():
     Authentication uses the standard AWS credential chain (env vars,
     ~/.aws/credentials, IAM role, etc.).
 
-    Optional env vars:
-      AWS_REGION — defaults to us-east-1
+    Required env vars:
+      AWS_REGION — the region serving the model
     """
     return BedrockClient()
 
@@ -90,7 +90,7 @@ class BedrockClient:
 
     def __init__(self):
         import boto3
-        region = os.getenv("AWS_REGION", "us-east-1")
+        region = os.environ["AWS_REGION"]
         self.bedrock = boto3.client("bedrock-runtime", region_name=region)
         # Allow chaining: client.chat.completions.create(...)
         self.chat = self

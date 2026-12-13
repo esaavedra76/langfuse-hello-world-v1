@@ -143,7 +143,7 @@ Multiple perspective agents argue different viewpoints on a topic. A judge agent
 ```
 Lab Script (coordinator)          A2A Server (Docker)
 ┌──────────────────────┐         ┌──────────────────────┐
-│  @observe(agent)     │  HTTP   │  FastAPI + Ollama     │
+│  @observe(agent)     │  HTTP   │  FastAPI + model      │
 │  A2AClient           │────────>│  POST /agents         │
 │  - register_agent()  │         │  POST /tasks/send     │
 │  - send_task()       │         │  GET  /agents         │
@@ -167,7 +167,7 @@ Both sides trace to the same Langfuse project (same `LANGFUSE_PUBLIC_KEY` / `LAN
 | **Framework** | FastAPI |
 | **Port** | 8003 |
 | **Start command** | `docker compose up -d a2a-server` |
-| **LLM backend** | Ollama (configurable model) |
+| **LLM backend** | [Configured chat endpoint](model-provider.md) |
 | **Knowledge base** | 14 built-in documents covering Python, FastAPI, Docker, REST, LangGraph, Pydantic AI, A2A, multi-agent patterns, performance, databases, security, cloud, testing, CI/CD |
 | **KB search** | Keyword-based search over document content for context injection |
 | **Agent storage** | In-memory dictionary (cleared on restart or via `DELETE /agents`) |
@@ -225,7 +225,7 @@ The full lifecycle of a single A2A task, end to end:
 3. **Agent lookup** -- The server finds the agent by exact name match. If no exact match, it falls back to fuzzy capability matching.
 4. **Knowledge base search** -- The server searches its 14-document KB for keywords from the task input, retrieving relevant context snippets.
 5. **Prompt construction** -- The server builds the LLM prompt by combining: the agent's `system_prompt` + the task `input_text` + retrieved KB context.
-6. **LLM inference** -- The server calls Ollama with the constructed prompt and receives a response.
+6. **LLM inference** -- The server calls the selected model with the constructed prompt and receives a response.
 7. **Artifact creation** -- The server wraps the LLM response into an Artifact with content, type, and metadata (agent name, KB doc references).
 8. **Response** -- The server returns `{task_id, state: "completed", artifacts: [...]}` to the lab script.
 9. **Result extraction** -- The lab script reads `result["artifacts"][0]["content"]` and uses it for synthesis or further processing.
@@ -262,7 +262,7 @@ The A2A server traces independently -- it creates its own traces in Langfuse, se
 |----------|-----------|------|---------|
 | Task execution | `"agent"` | `a2a-task` | Root span for a single task |
 | KB search | `"retriever"` | `search-kb` | Knowledge base keyword search |
-| LLM inference | `"generation"` | `call-ollama` (with model + token usage) | Ollama LLM call |
+| LLM inference | `"generation"` | `call-model` (with model + token usage) | Chat completion |
 
 ---
 

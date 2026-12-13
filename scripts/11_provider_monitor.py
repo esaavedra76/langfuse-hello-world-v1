@@ -28,8 +28,7 @@ from llm_client import get_llm_client, get_model, get_provider
 langfuse = get_client()
 
 TEST_PROMPT = "What is 2 + 2? Reply with just the number."
-MAX_TOKENS = 50
-TIMEOUT = 120  # seconds
+MAX_TOKENS = int(os.getenv("MONITOR_MAX_TOKENS", "50"))
 
 
 # ── Provider detection ────────────────────────────────────────────────

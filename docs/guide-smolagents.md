@@ -14,7 +14,7 @@ Key characteristics:
 - **Minimal surface area** -- two agent types (`ToolCallingAgent`, `CodeAgent`), one
   `@tool` decorator, and a model wrapper. That is the entire API.
 - **Educational** -- reading the source is a realistic afternoon activity.
-- **OpenAI-compatible** -- uses `OpenAIServerModel` to talk to any provider that
+- **OpenAI-compatible** -- uses `OpenAIModel` to talk to any provider that
   exposes an OpenAI-compatible `/v1/chat/completions` endpoint (Ollama, Azure, GCP
   Gemini via OpenAI shim, vanilla OpenAI, etc.).
 - **Observability** -- the workshop uses Langfuse spans and smolagents' `agent.memory.steps`.
@@ -26,95 +26,22 @@ This project uses **smolagents 1.26.0** with **Langfuse SDK 5.3.0**. Labs 01–1
 
 ## Installation & Setup
 
-```bash
-uv sync --locked
-```
-
-The project's `pyproject.toml` already includes it:
-
-```toml
-dependencies = [
-    "langfuse>=5.3.0,<6",
-    "openai>=3.66.0,<4",
-    "smolagents>=1.26.0,<2",
-    # ...
-]
-```
-
----
+1. Use [the model guide](model-provider.md) to set the GPU endpoint and project keys. Install the locked environment with `uv sync --locked --extra google-adk`.
+2. Run `uv run --no-sync scripts/check_provider.py smolagents`. Open the printed trace and check the output.
+3. Run `uv run --no-sync labs/lab01_pipeline_chain/smolagents_pipeline.py`. Follow a single customer's complaint through extraction, classification and recommended action. Identify which step first mentions urgency.
+4. Repeat with `smolagents_pipeline_barebone.py` from the same directory. Compare the inline prompt with the standard script. Both use the same model settings.
 
 ## Configuring the Model
 
-smolagents wraps any OpenAI-compatible endpoint with `OpenAIServerModel`.
-
-### With Ollama (local)
-
-```python
-from smolagents import OpenAIServerModel
-
-model = OpenAIServerModel(
-    model_id="gemma4:e2b",
-    api_base="http://localhost:11434/v1",
-    api_key="ollama",
-)
-```
-
-### With OpenAI / other cloud providers
-
-```python
-model = OpenAIServerModel(model_id="gpt-4o")  # reads OPENAI_API_KEY from env
-```
-
-### With GCP Gemini (via OpenAI-compatible shim)
-
-```python
-import os
-
-model = OpenAIServerModel(
-    model_id="gemini-2.0-flash",
-    api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
-    api_key=os.environ["GEMINI_API_KEY"],
-)
-```
-
-### Using the shared module (recommended)
-
-The project's `_lab_common.py` auto-detects the active provider from environment
-variables:
+From a script in the repository root, use the same adapter as the labs.
 
 ```python
 from labs._lab_common import get_smolagents_model
 
-model = get_smolagents_model()  # returns a configured OpenAIServerModel
+model = get_smolagents_model()
 ```
 
-Under the hood, `get_smolagents_model()` reads the provider setting and constructs
-the appropriate `OpenAIServerModel`:
-
-```python
-def get_smolagents_model():
-    """Return a smolagents model configured for the active LLM provider."""
-    from smolagents import OpenAIServerModel
-
-    provider = get_provider()
-    if provider == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return OpenAIServerModel(
-            model_id=MODEL,
-            api_base=f"{base}/v1",
-            api_key="ollama",
-        )
-    elif provider == "gcp":
-        return OpenAIServerModel(
-            model_id=MODEL,
-            api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
-            api_key=os.environ["GEMINI_API_KEY"],
-        )
-    else:
-        return OpenAIServerModel(model_id=MODEL)
-```
-
----
+The adapter reads the selected provider, URL, key and model ID. [Gemini](gcp-gemini-guide.md) is optional. Verify tools with `uv run --no-sync scripts/check_provider.py tools` before trying the tool labs.
 
 ## Core Concepts
 
@@ -201,7 +128,7 @@ Key constructor parameters:
 | Parameter       | Description                                        | Typical value |
 |-----------------|----------------------------------------------------|---------------|
 | `tools`         | List of `@tool`-decorated functions                | required      |
-| `model`         | An `OpenAIServerModel` instance                    | required      |
+| `model`         | An `OpenAIModel` instance                    | required      |
 | `max_steps`     | Maximum think-act-observe cycles                   | 3--12         |
 | `system_prompt` | Custom system instructions (optional)              | str or None   |
 
@@ -214,8 +141,7 @@ smolagents offers two agent types:
 - **`CodeAgent`**: Generates Python code to execute. More flexible but requires a
   stronger model that can write correct code consistently.
 
-All labs in this project use `ToolCallingAgent` because it works reliably with small
-Ollama models (e.g. Qwen 3.5 4B, Gemma 4).
+The smolagents examples use `ToolCallingAgent`. The model must return a structured tool call. End with the `final_answer` tool so the agent can stop.
 
 ### Inspecting Agent Steps
 
@@ -724,19 +650,9 @@ score_trace("plan-completion", 1.0 if len(tools_used) > 0 else 0.0,
 
 ---
 
-## Thinking Model Workaround
+## Thinking and tool calls
 
-smolagents uses the OpenAI-compatible chat completions endpoint (`/v1`), which does NOT support the `think` flag. When running with thinking models (Gemma 4, Qwen 3.5), the model's reasoning phase can consume tokens before producing visible output.
-
-Mitigations:
-
-- **Increase `max_steps`** -- give the agent more cycles to recover from empty steps.
-- **Set a high `DEFAULT_MAX_TOKENS`** -- the project uses 2048 by default (see `_lab_common.py`).
-- **Use `ToolCallingAgent`** (not `CodeAgent`) -- structured tool calling is more resilient.
-- **Use `OLLAMA_THINK=false`** in `.env` -- this controls the native API used by `traced_llm_call()` inside tools. smolagents' own model calls go through `/v1` and are unaffected by this setting, but sub-calls inside tools (via `traced_llm_call`) respect it.
-- **For LLM-as-a-Judge tasks**, use `gemma4:26b` (18 GB MoE, 256K context) — near-31B quality at 4B-class inference speed.
-
----
+Use `LLM_THINK=false` with a compatible llama.cpp server for these examples. Leave it blank for servers that reject template extensions. A reasoning model can spend the token budget before returning visible content. Inspect the finish reason, then adjust `LLM_MAX_TOKENS`. For tool failures, compare the tool's schema with the returned arguments and inspect any retries before accepting the final text.
 
 ## Tips & Best Practices
 
@@ -786,7 +702,7 @@ This is the absolute minimum to get a smolagents agent running. No Langfuse, no
 shared modules -- just `pip install smolagents` and go.
 
 ```python
-from smolagents import OpenAIServerModel, ToolCallingAgent, tool
+from smolagents import OpenAIModel, ToolCallingAgent, tool
 
 # 1. Define a tool -- the docstring with Args: is mandatory
 @tool
@@ -801,12 +717,9 @@ def greet(name: str) -> str:
     """
     return f"Hello, {name}! Welcome aboard."
 
-# 2. Create a model (Ollama example -- swap model_id/api_base for your provider)
-model = OpenAIServerModel(
-    model_id="gemma4:e2b",
-    api_base="http://localhost:11434/v1",
-    api_key="ollama",
-)
+# 2. Select the shared model
+from labs._lab_common import get_smolagents_model
+model = get_smolagents_model()
 
 # 3. Create the agent
 agent = ToolCallingAgent(tools=[greet], model=model, max_steps=3)
@@ -1084,7 +997,7 @@ can adjust its approach or report the problem gracefully.
 ### Step 1: Run the agent and capture the result
 
 ```python
-from smolagents import OpenAIServerModel, ToolCallingAgent, tool
+from smolagents import OpenAIModel, ToolCallingAgent, tool
 
 @tool
 def search_docs(query: str) -> str:
@@ -1104,11 +1017,8 @@ def search_faq(query: str) -> str:
     """
     return f"FAQ result for: {query}"
 
-model = OpenAIServerModel(
-    model_id="gemma4:e2b",
-    api_base="http://localhost:11434/v1",
-    api_key="ollama",
-)
+from labs._lab_common import get_smolagents_model
+model = get_smolagents_model()
 agent = ToolCallingAgent(tools=[search_docs, search_faq], model=model, max_steps=4)
 
 result = agent.run("What are the rate limits?")

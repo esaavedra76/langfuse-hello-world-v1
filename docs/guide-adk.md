@@ -2,7 +2,7 @@
 
 Google's **Agent Development Kit** (ADK) is Google's production-grade agent framework that powers Gemini/Vertex AI agents. It centers on the `LlmAgent` abstraction: a model, an instruction prompt, and a set of plain Python functions that the model may call as tools. ADK's runner drives the reason-act-observe loop natively — you do not write the orchestration yourself.
 
-This repo uses ADK **2.16.1** with **LiteLlm** for multi-provider routing (Ollama / Azure OpenAI / Google GenAI / AWS Bedrock) and **Langfuse SDK 5.3.0** for observability.
+This repo uses ADK **2.16.1** with **LiteLlm** for multi-provider routing through the shared adapter and **Langfuse SDK 5.3.0** for observability.
 
 ## Overview
 
@@ -30,74 +30,22 @@ Why not ADK?
 
 ## Installation & Setup
 
-```bash
-uv sync --locked --extra google-adk
-uv run --locked --extra google-adk labs/lab01_pipeline_chain/adk_pipeline.py
-```
-
-The extra adds ADK and LiteLLM alongside the other frameworks. See the [README install section](../README.md#2-install-python-dependencies).
-
-**Environment variables** (select one provider):
-
-```bash
-# Ollama (default in this repo)
-export LLM_PROVIDER=ollama
-export OLLAMA_MODEL=qwen3:4b
-export OLLAMA_BASE_URL=http://localhost:11434
-
-# GCP Gemini
-export LLM_PROVIDER=gcp
-export GEMINI_MODEL=gemini-2.5-flash
-export GEMINI_API_KEY=...
-
-# Azure OpenAI
-export LLM_PROVIDER=azure
-export AZURE_MODEL=gpt-4o-mini
-export AZURE_API_KEY=...
-export AZURE_API_BASE=https://...openai.azure.com
-export AZURE_API_VERSION=2024-08-01-preview
-
-# AWS Bedrock
-export LLM_PROVIDER=aws
-export BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20240620-v1:0
-# + AWS credentials resolved via boto3
-```
+1. Use [the model guide](model-provider.md) to set the GPU endpoint and project keys. Install the locked environment with `uv sync --locked --extra google-adk`.
+2. Run `uv run --no-sync scripts/check_provider.py adk`. Open the printed trace and check the output.
+3. Run `uv run --no-sync labs/lab01_pipeline_chain/adk_pipeline.py`. Follow a single customer's complaint through extraction, classification and recommended action. Identify which step first mentions urgency.
+4. Repeat with `adk_pipeline_barebone.py` from the same directory. Compare the inline prompt with the standard script. Both use the same model settings.
 
 ## Configuring the Model
 
-### Via the shared helper (recommended)
-
-Every ADK lab calls `get_adk_model()` from `labs/_lab_common.py`. It resolves `LLM_PROVIDER` and returns a `LiteLlm` configured for that provider:
+From a script in the repository root, use the same adapter as the labs.
 
 ```python
 from labs._lab_common import get_adk_model
-model = get_adk_model()  # LiteLlm instance
+
+model = get_adk_model()
 ```
 
-### Manual construction
-
-```python
-from google.adk.models.lite_llm import LiteLlm
-
-# Ollama
-model = LiteLlm(model="ollama_chat/qwen3:4b", api_base="http://localhost:11434")
-
-# GCP Gemini
-model = LiteLlm(model="gemini/gemini-2.5-flash", api_key="...")
-
-# Azure OpenAI
-model = LiteLlm(
-    model="azure/gpt-4o-mini",
-    api_base="https://<resource>.openai.azure.com",
-    api_key="...",
-    api_version="2024-08-01-preview",
-)
-
-# AWS Bedrock
-model = LiteLlm(model="bedrock/anthropic.claude-3-5-sonnet-20240620-v1:0")
-```
-
-The `ollama_chat/` prefix is important — it routes through LiteLLM's chat endpoint with proper tool-calling support.
+The adapter reads the selected provider, URL, key and model ID. [Gemini](gcp-gemini-guide.md) is optional. Verify tools with `uv run --no-sync scripts/check_provider.py tools` before trying the tool labs.
 
 ## Core Concepts
 
@@ -394,9 +342,9 @@ For production, swap `InMemoryRunner` for the Vertex AI agent-engine runner. The
 
 ADK surfaces tool errors as function-response events with error payloads — the model sees the error text and can retry or change strategy. Catch at the Python layer only for infrastructure errors (network, credentials).
 
-## Thinking Models
+## Thinking and tool calls
 
-Some Ollama thinking models (e.g. `qwen3`) emit `<think>...</think>` tokens that cause tool-call parsing issues. We bypass this via `think: False` in Ollama options inside `traced_llm_call`. If you see garbled tool-call JSON, check that thinking is disabled.
+Use `LLM_THINK=false` with a compatible llama.cpp server for these examples. Leave it blank for servers that reject template extensions. A reasoning model can spend the token budget before returning visible content. Inspect the finish reason, then adjust `LLM_MAX_TOKENS`. For tool failures, compare the tool's schema with the returned arguments and inspect any retries before accepting the final text.
 
 ## Tips & Best Practices
 
@@ -432,10 +380,8 @@ def add(a: int, b: int) -> str:
     return str(a + b)
 
 # 2. Model
-model = LiteLlm(
-    model=f"ollama_chat/{os.getenv('OLLAMA_MODEL', 'qwen3:4b')}",
-    api_base=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
-)
+from labs._lab_common import get_adk_model
+model = get_adk_model()
 
 # 3. Agent
 agent = LlmAgent(
@@ -463,8 +409,7 @@ asyncio.run(main())
 |---|---|---|
 | `RuntimeError: This event loop is already running` | Calling `asyncio.run` inside Jupyter or another async context | Use `run_adk_agent_sync` — it falls back to `nest_asyncio` |
 | Tool never gets called | Missing `Args:` section in docstring | Add Google-style `Args:` section with each parameter |
-| `litellm.UnsupportedParamsError` for Ollama | Using `ollama/` prefix instead of `ollama_chat/` | Use `ollama_chat/<model>` for chat completions with tool use |
-| Garbled tool-call JSON | Thinking model emitting `<think>...</think>` tokens | Ensure `think: False` in Ollama options (already default in `_lab_common`) |
+| Malformed calls | Unsupported template or tool format | Check `scripts/check_provider.py tools` and `LLM_THINK`. |
 | Empty final output | Filtered to `is_final_response()` but agent produced only tool events | Check `event.content.parts` — may include function_call/function_response only |
 | `ValidationError: Content requires parts` | Passing empty string to `types.Content` | Always wrap text with `types.Part(text=...)` |
 

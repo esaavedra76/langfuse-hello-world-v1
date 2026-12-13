@@ -7,9 +7,9 @@ python labs/first_agent.py
 python labs/first_agent.py --fail-once --budget 3
 ```
 
-The first exercise needs only Python. The workshop can run locally with Docker and Ollama. The [local installer](scripts/install_langfuse.py) generates the project keys on first use.
+The first exercise needs only Python. The workshop can run with local Docker and an existing [GPU model endpoint](docs/model-provider.md). The [local installer](scripts/install_langfuse.py) generates the project keys on first use.
 
-> **Stack** — Langfuse server 4.97.0 (self-hosted), Python SDK 5.3.0, and Ollama. See the [upgrade guide](docs/framework-upgrade.md) for the full version matrix and instructions for existing v3 deployments.
+> **Stack** — Langfuse server 4.97.0 (self-hosted), Python SDK 5.3.0, and configurable chat completions. See the [upgrade guide](docs/framework-upgrade.md) for the full version matrix and instructions for existing v3 deployments.
 
 ---
 
@@ -41,7 +41,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 
 | # | Script | What It Teaches | Why It Matters |
 |---|--------|----------------|----------------|
-| 0 | `00_setup.py` | Pull the Ollama model, verify connectivity | Ensures your local stack is healthy before you start |
+| 0 | `00_setup.py` | Verify the selected model and project credentials | Ensures your local stack is healthy before you start |
 | 1 | `01_tracing_basics.py` | `@observe` decorator, nested spans, generation tracking | **Tracing is the foundation** — without it, you're flying blind. Every other feature builds on traces |
 | 2 | `02_prompt_management.py` | Create/version/fetch prompts, chat prompts, config | Prompts are your "source code" for LLM behavior. Managing them outside your codebase lets you iterate without redeploying |
 | 3 | `03_sessions_and_users.py` | Multi-turn sessions, user tracking | Real apps have conversations, not single requests. Sessions let you debug entire user journeys |
@@ -52,15 +52,13 @@ This project is structured as a progressive tutorial. Each script builds on conc
 | 8 | `08_online_evals.py` | Async LLM-as-a-Judge on production traces | Evaluating quality in production — sample traces, run judge evaluations, post scores back to Langfuse |
 | 9 | `09_guardrail_evals.py` | PII, toxicity, hallucination, prompt injection detection | Review recorded traces for issues and decide where live checks would help |
 | 10 | `10_synthetic_probes.py` | End-to-end user journey validation | Synthetic probes verify your full stack (A2A lifecycle, MCP reachability) is healthy |
-| 11 | `11_provider_monitor.py` | Multi-provider LLM health comparison | Compare availability and latency across all configured LLM providers |
+| 11 | `11_provider_monitor.py` | Multi-provider LLM health comparison | Check availability and latency on the selected provider |
 
 ---
 
 ## Architecture
 
-<p align="center">
-  <img src="docs/images/readme-architecture.svg" alt="Langfuse Hello World architecture" />
-</p>
+Python labs and Docker specialists send chat requests to the configured model server. Langfuse receives their traces separately. Local inference uses the existing GPU service. Gemini is optional and disabled by default.
 
 Postgres stores config and user data. ClickHouse handles trace, observation, and score analytics. Redis powers queues and caching. MinIO provides S3-compatible blob storage for media and exports. The worker handles background processing. The stack also includes Prometheus, Grafana, Loki, Alloy, Blackbox Exporter, and Alertmanager. The dashboard at port 8080 links to all services.
 
@@ -68,87 +66,50 @@ Postgres stores config and user data. ClickHouse handles trace, observation, and
 
 ## Prerequisites
 
-- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the model labs
-- Docker Desktop or Docker Engine with Compose and Linux containers for local services
-- Disk space for Docker images, database volumes and your Ollama model. See the [Langfuse sizing guide](https://langfuse.com/self-hosting/deployment/docker-compose#sizes).
-- The Compose Ollama service requests NVIDIA GPU access. The [first steps](docs/first-steps.md) include a host Ollama option.
-
----
+Use Python 3.12 or later, [uv](https://docs.astral.sh/uv/) and Docker Compose with Linux containers for local Langfuse. Keep enough disk space for Docker images and persistent volumes. The GPU path downloads no model weights.
 
 ## Quick Start
 
-### 1. Start the Stack
-
-For a fresh local installation, start Docker and run these commands from the repository root. If you have a shared instance, follow [the shared server instructions](docs/first-steps.md#2-see-those-decisions-in-langfuse) instead.
+### 1. Start local Langfuse
 
 ```console
 python scripts/install_langfuse.py --check
 python scripts/install_langfuse.py
 ```
 
-This starts only Langfuse and its data services. Keep the generated `.env` private. Existing files retain their credentials. To send a trace without a model and check that it arrived, run `uv run --locked labs/first_agent.py --verify --fail-once`.
+The installer starts the six core services. Preserve the generated `.env` and your volumes. See [migration notes](docs/framework-upgrade.md#existing-langfuse-v3-volumes) for older installations.
 
-For an existing Langfuse v3 deployment, complete the [migration prerequisites](docs/framework-upgrade.md#existing-langfuse-v3-volumes) before starting the v4 containers.
+### 2. Connect the model
 
-```bash
-# Add the model server for demos 00-09
-docker compose up -d ollama
+Follow the [provider guide](docs/model-provider.md) to configure the ignored `.env`. Set `LLM_PROVIDER=openai`, your GPU server's `LLM_BASE_URL`, `OPENAI_MODEL` and `LLM_API_KEY`. This selects the compatible API at your own address. The example file deliberately leaves the model ID blank. Gemini requires a separate explicit selection.
 
-# Optional full workshop including MCP, A2A, monitoring and visual editors
-docker compose up -d --build
-```
+### 3. Check the connection
 
-**Updating Ollama:**
-
-```bash
-# Check current version
-docker exec ollama ollama --version
-
-# Pull latest image and restart (model data persists)
-docker compose pull ollama && docker compose up -d ollama    # Bash
-docker compose pull ollama; docker compose up -d ollama      # PowerShell
-```
-
-### 2. Install Python Dependencies
-
-```bash
-uv sync --locked
-```
-
-This installs the Pydantic AI, LangGraph, and smolagents labs in `.venv`. Add the `google-adk` extra to run the Google ADK variants, and add `aws` for the Bedrock demo.
-
-```bash
+```console
 uv sync --locked --extra google-adk
-uv sync --locked --extra aws
+uv run --no-sync scripts/00_setup.py
+uv run --no-sync scripts/check_provider.py
 ```
 
-If you don't have `uv`, see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
-
-### 3. Run Setup (Pull Model + Verify)
-
-```bash
-uv run scripts/00_setup.py
-```
-
-This pulls the `gemma4:e2b` model (or whichever `LLM_MODEL` is set in `.env`) into Ollama and verifies both Langfuse and Ollama are ready.
+Open the printed trace. Look for the response **4**, the synthetic image reading and the tool argument. To start with a single text example run `uv run --no-sync scripts/hello_world.py`.
 
 ### 4. Run the Demos (in order)
 
 ```bash
-uv run scripts/01_tracing_basics.py
-uv run scripts/02_prompt_management.py
-uv run scripts/03_sessions_and_users.py
-uv run scripts/04_datasets_and_experiments.py
-uv run scripts/05_scores_and_feedback.py
-uv run scripts/06_llm_as_judge_evals.py
-uv run scripts/07_cost_tracking.py
+uv run --locked scripts/01_tracing_basics.py
+uv run --locked scripts/02_prompt_management.py
+uv run --locked scripts/03_sessions_and_users.py
+uv run --locked scripts/04_datasets_and_experiments.py
+uv run --locked scripts/05_scores_and_feedback.py
+uv run --locked scripts/06_llm_as_judge_evals.py
+uv run --locked scripts/07_cost_tracking.py
 
 # Demos 08-09 need recorded traces. Demo 10 needs both MCP servers and A2A.
-# Demo 11 can contact all configured providers, including paid accounts.
-uv run scripts/08_online_evals.py       # Async LLM-as-a-Judge on production traces
-uv run scripts/09_guardrail_evals.py    # Safety guardrail evaluations
-uv run scripts/10_synthetic_probes.py   # End-to-end stack health probes
-uv run scripts/11_provider_monitor.py   # Multi-provider LLM health check
+# Demo 11 checks only the selected provider unless LLM_MONITOR_PROVIDERS is set.
+uv run --locked scripts/08_online_evals.py       # Async LLM-as-a-Judge on production traces
+uv run --locked scripts/09_guardrail_evals.py    # Safety guardrail evaluations
+uv run --locked scripts/10_synthetic_probes.py   # End-to-end stack health probes
+uv run --locked scripts/11_provider_monitor.py   # Multi-provider LLM health check
 ```
 
 ### 4b. (Optional) Upload Prompts to Langfuse
@@ -156,7 +117,7 @@ uv run scripts/11_provider_monitor.py   # Multi-provider LLM health check
 All scripts load prompts from `prompts/*.txt` by default. To manage them in the Langfuse UI instead:
 
 ```bash
-uv run scripts/upload_prompts.py          # upload all prompts with "production" label
+uv run --locked scripts/upload_prompts.py          # upload all prompts with "production" label
 ```
 
 Then set `PROMPT_SOURCE=langfuse` in `.env`. See [Prompt Management: Choosing a Strategy](#prompt-management-choosing-a-strategy) for details.
@@ -323,163 +284,18 @@ You'll see:
 
 ## Setting Up UI-Based LLM-as-a-Judge Evaluators
 
-Demo 06 uses the SDK to run judge evaluations in your Python code. Langfuse also has built-in server-side evaluators that run automatically via the Worker — no code needed. Here's how to set them up:
-
-1. **Pull a model for evaluations** (if not already available):
-   ```bash
-   docker exec ollama ollama pull gemma4:31b
-   ```
-   You can use any Ollama model. Larger models give better judge quality — Gemma 4 26b or 31b are recommended. Check available models with `docker exec ollama ollama list`.
-
-2. **Add Ollama as an LLM Connection**:
-   - Go to **Settings** (sidebar) > **LLM Connections** tab
-   - Click **Add new LLM connection**
-   - Provider: `OpenAI`
-   - Base URL: `http://ollama:11434/v1` (use the Docker network name, not localhost — Langfuse runs inside Docker and can't reach `localhost`)
-   - API Key: `ollama` (Ollama doesn't validate keys)
-   - **Default model**: set this to a model you have pulled (e.g., `gemma4:e2b` or `gemma4:26b`). Langfuse tests the connection by calling this model — if left as the default (`gpt-4.1`), you'll get a `404 model 'gpt-4.1' not found` error
-   - Save
-
-3. **Set the Default Eval Model**:
-   - Go to **LLM-as-a-Judge** (sidebar)
-   - Click **Manage Default Eval Model**
-   - Select the Ollama connection you just added
-
-4. **Create an Evaluator**:
-   - On the same **LLM-as-a-Judge** page, click **Set up evaluator**
-   - Step 0: Confirm the default model is set
-   - Step 1: Select an evaluator template (or create a custom one)
-   - Step 2: In the template settings, click the **gear icon** (advanced settings) and set **Output token limit** to **4096 or higher** (see note below)
-   - Configure which traces to evaluate (filter by tags, etc.)
-   - Save — Langfuse will run evaluations asynchronously via the Worker
-
-**Important — Output token limit for thinking models:** Langfuse's server-side evaluators use the OpenAI-compatible `/v1` endpoint, which does NOT support disabling thinking mode. Models like Gemma 4 and Qwen 3.5 spend tokens on internal reasoning before producing visible content. With the default output token limit, the model may exhaust its budget on thinking and return empty results. Setting **Output token limit** to **4096+** gives the model enough budget to finish reasoning and produce the actual evaluation. This applies to any thinking-mode model (Gemma 4, Qwen 3.5, etc.).
-
----
+1. Run Demo 06. Inspect one answer, the rubric and the judge's score in Langfuse.
+2. For a UI evaluator, add an OpenAI-compatible LLM connection in project settings. Use the container-reachable base URL, the same credential and the exact served model ID. The UI stores this connection separately from Python.
+3. Test the connection with a synthetic sample. Map the evaluator inputs to the question, generated answer and reference. Inspect one scored trace before widening the sample.
+4. Compare the verdict with a human review. Using one model for both roles can repeat the same mistakes. A separate cloud judge requires an explicit connection and sends data outside the local network.
 
 ## Configuring Model Costs
 
-Langfuse tracks costs per trace, user, and feature — but it needs to know how much each model costs per token. Popular models (OpenAI, Anthropic, Google) have **built-in pricing** that works automatically. For custom, self-hosted, or new models you need to register pricing yourself.
-
-### Option A: Via the UI
-
-1. Go to **Settings** (sidebar) > **Models** tab
-2. Click **+ Add model definition**
-3. Fill in:
-
-| Field | Description | Example |
-|-------|-------------|---------|
-| **Model name** | Display name | `gemini-3.1-flash-lite-preview` |
-| **Match pattern** | Regex matched against the `model` parameter in traces | `gemini-3\.1-flash-lite.*` |
-| **Unit** | Pricing unit | `TOKENS` |
-| **Input price** | Cost per input token | `0.0000001` ($0.10 / 1M tokens) |
-| **Output price** | Cost per output token | `0.0000004` ($0.40 / 1M tokens) |
-| **Tokenizer** | How Langfuse counts tokens when usage isn't reported | `openai` (with `tokenizerModel: gpt-4o`) |
-
-The **match pattern** is the key — it's a regex that Langfuse applies to the `model` field on every generation. A single definition can match multiple model variants (e.g., `claude-3-sonnet.*` matches all dated versions).
-
-### Option B: Via the API (in code)
-
-Demo 07 (`scripts/07_cost_tracking.py`) shows the programmatic approach using the Langfuse REST API:
-
-```python
-from langfuse import get_client
-
-langfuse = get_client()
-
-langfuse.api.models.create(
-    model_name="gemini-3.1-flash-lite-preview",
-    match_pattern=r"gemini-3\.1-flash-lite.*",
-    unit="TOKENS",
-    input_price=0.0000001,    # per token
-    output_price=0.0000004,   # per token
-    tokenizer_id="openai",
-    tokenizer_config={
-        "tokenizerModel": "gpt-4o",
-        "tokensPerMessage": 3,
-        "tokensPerName": 1,
-    },
-)
-```
-
-### Verifying Cost Tracking
-
-After registering pricing and running a traced generation:
-- **Tracing** (sidebar) > click a trace > generation span shows token counts + estimated cost
-- **Dashboards** (sidebar) > cost charts show spend over time
-- **Users** (sidebar) > per-user cost breakdown
-
----
+Demo 07 registers illustrative token prices. Set `DEMO_INPUT_PRICE` and `DEMO_OUTPUT_PRICE` in the environment before running it in a dedicated workshop project. Multiply the two token counts by their respective rates and compare their sum with the generation cost. The provider reports usage. Local GPU costs require separate measurement.
 
 ## Choosing a Different Model
 
-Edit `LLM_MODEL` in `.env`. The `.env` file includes a full catalog of model options per provider — just uncomment the one you want:
-
-```env
-LLM_PROVIDER=ollama
-LLM_MODEL=gemma4:e2b            # <-- change this line
-
-# Gemma 4 (Apache 2.0, multimodal, released April 2026):
-# LLM_MODEL=gemma4:e2b          # 7.2 GB — edge, 2.3B effective, 128K ctx (DEFAULT)
-# LLM_MODEL=gemma4:e4b          # 9.6 GB — edge, 4.5B effective, 128K ctx
-# LLM_MODEL=gemma4:26b          # 18 GB  — MoE 3.8B active, 256K ctx, BEST FOR LLM-AS-A-JUDGE
-# LLM_MODEL=gemma4:31b          # 20 GB  — dense, highest quality, 256K ctx
-# LLM_MODEL=qwen3.5:4b          # 3.4 GB — previous default, smallest thinking model
-```
-
-For Ollama models, re-run `python scripts/00_setup.py` to pull the new model. See `.env.example` for the full list across all 4 providers (Ollama, Azure, Gemini, Bedrock).
-
-**LLM-as-a-Judge recommendation:** Use `gemma4:26b` (18 GB) — it runs at MoE speed (only 3.8B active params) but benchmarks within 1-3% of the full 31B dense model on reasoning tasks. Its 256K context window and strong reasoning scores (GPQA Diamond 82.3%, MMLU Pro 82.6%) make it ideal for evaluation tasks.
-
----
-
-## Switching Between Ollama and Cloud Providers
-
-All scripts (demos 01-07 and labs 01-14) auto-detect the LLM provider from two env vars in `.env`. Zero code changes needed.
-
-```env
-# Two variables control everything:
-LLM_PROVIDER=ollama              # ollama | azure | gcp | aws
-LLM_MODEL=gemma4:e2b            # model name for the active provider
-```
-
-Examples per provider:
-
-```env
-# ── Ollama (default — works out of the box) ──
-LLM_PROVIDER=ollama
-LLM_MODEL=gemma4:e2b            # or gemma4:26b (judge), gemma4:e4b, gemma4:31b
-
-# ── Azure OpenAI ──
-LLM_PROVIDER=azure
-LLM_MODEL=gpt-4o
-AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
-AZURE_OPENAI_API_KEY=<your-key>
-AZURE_OPENAI_API_VERSION=2025-04-01-preview
-
-# ── Google Gemini ──
-LLM_PROVIDER=gcp
-LLM_MODEL=gemini-2.5-flash
-GEMINI_API_KEY=<your-key>
-
-# ── AWS Bedrock ──
-LLM_PROVIDER=aws
-LLM_MODEL=anthropic.claude-sonnet-4-5-20250929-v1:0
-AWS_REGION=us-east-1
-# + AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (or use aws configure)
-```
-
-For cloud providers, install the optional dependencies first:
-
-```bash
-uv sync --extra azure   # Azure OpenAI
-uv sync --extra gcp     # Google Gemini
-uv sync --extra aws     # AWS Bedrock
-```
-
-**How it works:** `LLM_PROVIDER` drives everything — the unified `llm_client.py` factory selects the right client, and the lab shared module (`_lab_common.py`) configures all 4 frameworks (Pydantic AI, LangGraph, smolagents, Google ADK) for the active provider automatically. See the [Cloud Provider Guides](#cloud-provider-guides) for detailed setup per provider.
-
----
+See [provider settings and switches](docs/model-provider.md) and [optional Gemini](docs/gcp-gemini-guide.md). The selected model applies to standard, inline and OCR labs, the Deep Agents harness and the A2A server. Follow the [n8n](docs/guide-n8n.md) and [Langflow](docs/langflow-guide.md) setup guides for editor credentials.
 
 ## Prompt Management: Choosing a Strategy
 
@@ -554,8 +370,6 @@ docker compose down
 # Stop and delete all data
 docker compose down -v
 
-# Remove the Ollama model cache too
-docker volume rm langfuse-hello-world_ollama_data
 ```
 
 ---
@@ -565,7 +379,7 @@ docker volume rm langfuse-hello-world_ollama_data
 | Issue | Solution |
 |-------|----------|
 | `langfuse-web` not starting | Wait 2-3 min; ClickHouse and Postgres need to initialize first |
-| Ollama model download slow | Use a smaller model like `qwen2.5:0.5b` or `gemma4:e2b` in `.env` |
+| Model missing or unreachable | Run `scripts/00_setup.py` and compare `OPENAI_MODEL` with the IDs returned by the server. |
 | "Connection refused" errors | Ensure all containers are healthy: `docker compose ps` |
 | Out of memory | Increase Docker Desktop RAM to 12+ GB |
 | Traces not appearing | Scripts call `langfuse.flush()`; wait a few seconds for async processing |
@@ -578,7 +392,7 @@ docker volume rm langfuse-hello-world_ollama_data
 
 ## Build Your Own: Hello World Exercise
 
-Now that you've seen all the demos, build your own traced LLM application from scratch using the existing Langfuse + Ollama stack. Create your code in a new `my-app/` folder.
+Now that you've seen all the demos, build your own traced LLM application from scratch using the existing Langfuse and model services. Create your code in a new `my-app/` folder.
 
 ### Goal
 
@@ -614,16 +428,16 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")  # Windows fix
 from dotenv import load_dotenv
 
-load_dotenv()  # Reads LANGFUSE_* and OLLAMA_* from the project .env
+load_dotenv()  # Reads project settings from the project .env
 
 from langfuse import get_client, observe, propagate_attributes
 
-# --- Reuse the project's Ollama client (handles thinking-mode models) ---
+# --- Reuse the project's configured model client ---
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from llm_client import get_llm_client, get_model
+from llm_client import get_llm_client, get_model, workshop_ui
 
 langfuse = get_client()
-MODEL = get_model()        # reads LLM_MODEL from .env
+MODEL = get_model()        # resolves the active model ID
 client = get_llm_client()  # auto-detects provider from LLM_PROVIDER
 
 # --- Load your prompt from file ---
@@ -672,7 +486,7 @@ if __name__ == "__main__":
         print(f"A: {a[:200]}...")
 
     langfuse.flush()
-    print("\nDone! Check http://localhost:3000 -> Tracing")
+    print(f"\nDone! Check {workshop_ui()} -> Tracing")
 ```
 
 ### What to Verify in Langfuse
@@ -700,8 +514,8 @@ Once the basics work, try adding:
 2. **`langfuse.flush()`** before exit — or events are lost
 3. **`propagate_attributes()`** for `session_id`, `user_id`, `tags` — wraps the call site to propagate to all child observations
 4. **`prompt=prompt`** to link generations to managed prompts
-5. **`get_llm_client()`** instead of `OpenAI` — handles thinking-mode models via native Ollama API
-6. **`OLLAMA_THINK=true`** in `.env` — enable thinking/reasoning mode for Gemma 4, Qwen 3.5 (better quality, more tokens)
+5. **`get_llm_client()`** selects the configured server and credentials.
+6. **`LLM_THINK`** controls supported chat templates. Leave it blank on other servers.
 7. **External prompt files** — keep prompts out of your Python code
 
 ---
@@ -731,7 +545,7 @@ Once the basics work, try adding:
 
 ## Synthetic Test Data & OCR Images
 
-All lab test data is externalized into `synthetic_data/user_inputs/` as JSON files — no hardcoded test data in Python scripts. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. OCR variants in labs 01-04 send actual document images from `synthetic_data/images/` to multimodal models for vision-based extraction.
+Standard lab inputs live in `synthetic_data/user_inputs/` as JSON files. Inline variants can include their own examples. Labs load their inputs via `load_user_inputs()` from `prompt_loader.py`. OCR variants in labs 01-04 send actual document images from `synthetic_data/images/` to multimodal models for vision-based extraction.
 
 <p align="center">
   <img src="docs/images/synthetic-data-architecture.svg" alt="Synthetic test data architecture" />
@@ -799,7 +613,7 @@ python scripts/create_ocr_sample.py --type form --variant dirty
 Follow the [step-by-step workshop](docs/first-steps.md) for all 15 labs. Labs 01–14 each have four implementations (Pydantic AI, LangGraph, smolagents and Google ADK). Lab 15 uses Deep Agents. The first fourteen labs include these variants.
 
 - **Standard** (56 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
-- **Barebone** (56 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
+- **Barebone** (56 scripts) — Inline workflow and prompts with shared model settings and tracing helpers
 - **OCR** (32 scripts) — Multimodal document processing variants for labs 01-04 (16 standard + 16 barebone), sending actual document images (invoices, receipts, letters, forms, reports) to vision-capable models
 
 See the [Labs Guide](docs/labs-guide.md) for setup, detailed descriptions, and what to look for in Langfuse.
@@ -833,7 +647,7 @@ python labs/lab01_pipeline_chain/langgraph_pipeline.py
 python labs/lab01_pipeline_chain/smolagents_pipeline.py
 python labs/lab01_pipeline_chain/adk_pipeline.py
 
-# Run barebone variants (self-contained, no shared modules):
+# Run barebone variants (inline prompts, shared provider):
 python labs/lab01_pipeline_chain/pydantic_ai_pipeline_barebone.py
 python labs/lab01_pipeline_chain/langgraph_pipeline_barebone.py
 python labs/lab01_pipeline_chain/smolagents_pipeline_barebone.py

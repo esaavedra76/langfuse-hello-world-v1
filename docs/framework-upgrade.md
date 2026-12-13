@@ -1,22 +1,35 @@
 # Framework upgrade
 
-Versions checked on December 11, 2026. `uv.lock` records the Python environment. Each service image installs its own pinned direct requirements.
+Versions checked on December 13, 2026. `uv.lock` records the Python environment. Each service image installs its own pinned direct requirements.
 
 The checked-in PowerPoint decks reflect the earlier workshop release. Use the current lab scripts and Markdown guides for runnable examples.
 
 | Component | Workshop version |
 | --- | --- |
 | Langfuse server / Python SDK | 4.97.0 / 5.3.0 |
-| Pydantic AI / LangGraph / smolagents | 2.80.0 / 1.3.2 / 1.26.0 |
-| Google ADK / LiteLLM / Deep Agents | 2.16.1 / 1.113.2 / 0.7.49 |
-| OpenAI Python SDK | 3.66.0 |
-| FastMCP lab client / MCP servers | 4.2.5 / 4.2.8 |
-| FastAPI / Uvicorn / PyMongo | 0.167.0 / 0.56.0 / 4.20.3 |
+| Pydantic AI / LangGraph / smolagents | 2.81.0 / 1.3.3 / 1.26.0 |
+| Google ADK / LiteLLM / Deep Agents | 2.16.1 / 1.113.4 / 0.7.49 |
+| OpenAI Python SDK | 3.68.0 |
+| FastMCP lab client / MCP servers | 4.2.5 / 4.2.9 |
+| FastAPI / Uvicorn / PyMongo | 0.168.0 / 0.56.0 / 4.20.3 |
+| LangChain OpenAI / Pillow | 1.8.9 / 13.0.0 |
+| Langflow / n8n / optional Ollama | 1.14.0 / 3.5.6 / 0.40.22 |
+| Alloy / Alertmanager | 1.22.1 / 0.35.1 |
 | Blackbox Exporter / Prometheus / Loki / Grafana | 0.30.0 / 3.17.0 / 3.7.11 / 13.4.0 |
 
-The labs install `pydantic-ai-slim[mcp,openai]` for the two integrations they use. Pydantic AI 2.80.0 requires `fastmcp-slim[client]<4.2.6`, so the lockfile uses 4.2.5 for clients. The server images can use 4.2.8 independently. The Pydantic AI MCP labs use `MCPToolset` and `async with agent`. LangGraph reads tool schemas via the Python SDK's `input_schema` attribute. [Pydantic AI migration map](https://pydantic.dev/docs/ai/overview/migration/) · [MCP Python SDK migration guide](https://py.sdk.modelcontextprotocol.io/migration/)
+The labs install `pydantic-ai-slim[mcp,openai]` for the two integrations they use. Pydantic AI 2.81.0 requires `fastmcp-slim[client]<4.2.6`, so the lockfile uses 4.2.5 for clients. The server images can use 4.2.9 independently. The Pydantic AI MCP labs use `MCPToolset` and `async with agent`. LangGraph reads tool schemas via the Python SDK's `input_schema` attribute. [Pydantic AI migration map](https://pydantic.dev/docs/ai/overview/migration/) · [MCP Python SDK migration guide](https://py.sdk.modelcontextprotocol.io/migration/)
 
 Demo 04 records experiment results and word-overlap scores with `dataset.run_experiment()`. Demo 07 registers model pricing through `langfuse.api.models`. [Langfuse Python SDK v5 migration guide](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5)
+
+## Release checks
+
+Run `uv tree --locked --outdated --depth 1` to compare direct dependencies. Run `uv run --locked --extra google-adk scripts/check_lab_imports.py` to load the 146 exercises with offline settings. The live [provider checks](model-provider.md#2-verify-the-route) cover generation and trace readback.
+
+The [4.98.0 release](https://github.com/langfuse/langfuse/releases/tag/v4.98.0) was listed when these versions were checked. Both Docker image manifests returned `not found`. Keep web and worker on the same available tag. Check both manifests before changing `LANGFUSE_IMAGE_TAG`.
+
+## Model adapters
+
+The [provider guide](model-provider.md) shows how to use the same OpenAI-compatible endpoint across all five Python integrations. Pydantic AI uses `output_type` and `result.output`. smolagents uses `OpenAIModel`. Google ADK uses LiteLLM with explicit routing. LangChain uses chat completions for the Deep Agents harness.
 
 ## Fresh installs
 
