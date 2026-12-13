@@ -79,8 +79,8 @@ After startup:
 4. Click **Install**
 5. Create a **Langfuse API** credential:
    - **Host**: `http://langfuse-web:3000`
-   - **Public Key**: `pk-lf-hello-world`
-   - **Secret Key**: `sk-lf-hello-world`
+   - **Public Key**: `LANGFUSE_PUBLIC_KEY` from `.env`
+   - **Secret Key**: `LANGFUSE_SECRET_KEY` from `.env`
 
 ### 4. Import Lab Workflows
 
@@ -728,15 +728,15 @@ n8n workflows are exported as JSON files with this structure:
 | Field | Value |
 |-------|-------|
 | Host | `http://langfuse-web:3000` |
-| Public Key | `pk-lf-hello-world` |
-| Secret Key | `sk-lf-hello-world` |
+| Public Key | `LANGFUSE_PUBLIC_KEY` from `.env` |
+| Secret Key | `LANGFUSE_SECRET_KEY` from `.env` |
 
 ### HTTP Basic Auth (for Ingestion API)
 
 | Field | Value |
 |-------|-------|
-| Username | `pk-lf-hello-world` |
-| Password | `sk-lf-hello-world` |
+| Username | `LANGFUSE_PUBLIC_KEY` from `.env` |
+| Password | `LANGFUSE_SECRET_KEY` from `.env` |
 
 ---
 
@@ -800,13 +800,10 @@ For full workflow-level tracing (every node as a span), consider the community p
 **Environment variables**:
 ```
 OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://langfuse-web:3000/api/public/otel/v1/traces
-OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64(pk-lf-hello-world:sk-lf-hello-world)>
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64(public_key:secret_key)>
 ```
 
-Generate the Base64 token:
-```bash
-echo -n "pk-lf-hello-world:sk-lf-hello-world" | base64
-```
+Use the project key pair from `.env` for the Basic header. Keep the encoded value private.
 
 This maps n8n node types to Langfuse observation types:
 | n8n Node Type | Langfuse Type |

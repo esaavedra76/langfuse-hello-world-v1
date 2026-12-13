@@ -20,14 +20,14 @@ Key characteristics:
 - **Observability** -- the workshop uses Langfuse spans and smolagents' `agent.memory.steps`.
   Optional OpenTelemetry instrumentation captures the framework's internal spans.
 
-This project uses **smolagents 1.26.0** with **Langfuse SDK 5.3.0**. All 14 numbered labs include a smolagents implementation.
+This project uses **smolagents 1.26.0** with **Langfuse SDK 5.3.0**. Labs 01–14 include a smolagents implementation.
 
 ---
 
 ## Installation & Setup
 
 ```bash
-uv add "smolagents>=1.26.0,<2"
+uv sync --locked
 ```
 
 The project's `pyproject.toml` already includes it:

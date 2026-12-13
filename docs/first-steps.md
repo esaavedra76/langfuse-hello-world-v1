@@ -53,11 +53,11 @@ Keep `.env` with your backups. An existing file keeps its values, including any 
 
 **Using a shared server instead?** Skip the installer. Confirm the operator's v4 URL with `GET /api/public/ready`. Create a dedicated workshop project. Copy `.env.example` to `.env` if absent, set `LANGFUSE_HOST` to the web URL and use that project's `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. Clear conflicting shell variables, especially `LANGFUSE_BASE_URL`. Never use an S3 storage endpoint as the web URL. Demos create prompts, datasets and scores. Use an isolated instance for pricing changes. The optional Docker services below assume a local Langfuse web container for their own telemetry.
 
-2. Install the locked Python environment. Send one synthetic trace.
+2. Install the locked Python environment. Send one synthetic trace. The `--verify` option reads back the trace and checks every step, including both lookups. Use `--trace` to send without waiting for the readback.
 
 ```console
 uv sync --locked
-uv run --locked labs/first_agent.py --trace --fail-once
+uv run --locked labs/first_agent.py --verify --fail-once
 ```
 
 3. Open [local Langfuse](http://localhost:3000) or your shared URL. The local first-boot email and password are `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD` in `.env`. Open **Tracing**, select `first-agent` and expand the children. Find two `lookup` events and read both outputs. These events record the simulated decisions. Their durations measure recording overhead. The model labs below time actual work.

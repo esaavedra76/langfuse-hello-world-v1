@@ -10,21 +10,13 @@ reasoning cycles, and plan-execute patterns that revisit nodes until a condition
 
 This project uses **LangGraph 1.3.2** with **Langfuse 5.3.0** for observability. The [durable approval exercise](labs-guide.md#durable-approval-with-langgraph) also uses the SQLite checkpointer.
 
-**Key distinction:** Although LangGraph depends on `langchain-core`, this project does **not**
-install `langchain-openai`. All LLM calls go through the project's unified `llm_client.py`
-(via `traced_llm_call()` and `call_llm()` in `labs/_lab_common.py`). This keeps the
-dependency footprint small and routes every model call through the same Ollama / Azure /
-GCP client that every other lab script uses.
+The standard LangGraph labs use `traced_llm_call()` from `labs/_lab_common.py`. Lab 15 also uses LangChain chat models via `get_langchain_chat_model()`.
 
 ## Installation & Setup
 
 ```bash
-uv add "langgraph>=1.3.2,<2"
+uv sync --locked
 ```
-
-This installs `langchain-core` as a transitive dependency. We do **not** install
-`langchain-openai` -- lab scripts use the project's `llm_client.py` via `traced_llm_call()`
-for all LLM calls.
 
 The project's `pyproject.toml` already includes the dependency:
 

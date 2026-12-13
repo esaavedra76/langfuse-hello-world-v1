@@ -2,7 +2,7 @@
 
 Google's **Agent Development Kit** (ADK) is Google's production-grade agent framework that powers Gemini/Vertex AI agents. It centers on the `LlmAgent` abstraction: a model, an instruction prompt, and a set of plain Python functions that the model may call as tools. ADK's runner drives the reason-act-observe loop natively — you do not write the orchestration yourself.
 
-This repo uses ADK **1.31.0+** with **LiteLlm** for multi-provider routing (Ollama / Azure OpenAI / Google GenAI / AWS Bedrock) and **Langfuse v4** for observability.
+This repo uses ADK **2.16.1** with **LiteLlm** for multi-provider routing (Ollama / Azure OpenAI / Google GenAI / AWS Bedrock) and **Langfuse SDK 5.3.0** for observability.
 
 ## Overview
 
@@ -30,16 +30,12 @@ Why not ADK?
 
 ## Installation & Setup
 
-```toml
-# pyproject.toml
-dependencies = [
-    "google-adk>=1.31.0,<2",
-    "litellm>=1.80.0",
-    # ... plus langfuse, nest-asyncio, etc.
-]
+```bash
+uv sync --locked --extra google-adk
+uv run --locked --extra google-adk labs/lab01_pipeline_chain/adk_pipeline.py
 ```
 
-Install with `uv sync --extra google-adk --reinstall`. ADK cannot share a venv with Pydantic AI / LangGraph / smolagents — `google-adk` pins `opentelemetry-sdk<1.39` while the others require `>=1.39`. The `--reinstall` flag guarantees a clean switch; see the [README install section](../README.md#2-install-python-dependencies) for the full framework-switching workflow.
+The extra adds ADK and LiteLLM alongside the other frameworks. See the [README install section](../README.md#2-install-python-dependencies).
 
 **Environment variables** (select one provider):
 

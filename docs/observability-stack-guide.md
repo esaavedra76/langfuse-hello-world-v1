@@ -471,7 +471,7 @@ Prometheus-based dashboard for Target Platform services probed via the Blackbox 
 
 #### The `@observe` Decorator
 
-All demo scripts and the A2A server use the Langfuse Python SDK v4 `@observe` decorator
+All demo scripts and the A2A server use the Langfuse Python SDK v5 `@observe` decorator
 to create traces and spans automatically.
 
 ```python

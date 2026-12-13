@@ -1,6 +1,13 @@
 # Langfuse Hello World
 
-A hands-on workshop to learn **LLM observability** with [Langfuse](https://langfuse.com) — entirely local using Docker and Ollama. No cloud accounts, no API keys, no costs.
+[**Start here with one support ticket**](docs/first-steps.md). Follow an agent through a decision, a failed lookup and human review. Then trace the same run in Langfuse and explore 12 demos and 15 labs.
+
+```console
+python labs/first_agent.py
+python labs/first_agent.py --fail-once --budget 3
+```
+
+The first exercise needs only Python. The workshop can run locally with Docker and Ollama. The [local installer](scripts/install_langfuse.py) generates the project keys on first use.
 
 > **Stack** — Langfuse server 4.97.0 (self-hosted), Python SDK 5.3.0, and Ollama. See the [upgrade guide](docs/framework-upgrade.md) for the full version matrix and instructions for existing v3 deployments.
 
@@ -43,7 +50,7 @@ This project is structured as a progressive tutorial. Each script builds on conc
 | 6 | `06_llm_as_judge_evals.py` | LLM-as-a-Judge on relevance, conciseness, factuality | Human evaluation doesn't scale. Using an LLM to judge other LLM outputs lets you evaluate thousands of traces automatically |
 | 7 | `07_cost_tracking.py` | Token usage, model pricing, cost-per-user/feature | LLM calls cost money. Knowing where your budget goes lets you optimize (shorter prompts, smaller models, caching) |
 | 8 | `08_online_evals.py` | Async LLM-as-a-Judge on production traces | Evaluating quality in production — sample traces, run judge evaluations, post scores back to Langfuse |
-| 9 | `09_guardrail_evals.py` | PII, toxicity, hallucination, prompt injection detection | Safety guardrails catch dangerous outputs before they reach users |
+| 9 | `09_guardrail_evals.py` | PII, toxicity, hallucination, prompt injection detection | Review recorded traces for issues and decide where live checks would help |
 | 10 | `10_synthetic_probes.py` | End-to-end user journey validation | Synthetic probes verify your full stack (A2A lifecycle, MCP reachability) is healthy |
 | 11 | `11_provider_monitor.py` | Multi-provider LLM health comparison | Compare availability and latency across all configured LLM providers |
 
@@ -61,9 +68,10 @@ Postgres stores config and user data. ClickHouse handles trace, observation, and
 
 ## Prerequisites
 
-- **Docker Desktop** (with at least **8 GB RAM** allocated, 12+ recommended)
-- **Python 3.12 or newer** (see `pyproject.toml` for version constraints)
-- ~5 GB disk space (Docker images + Ollama model)
+- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/) for the model labs
+- Docker Desktop or Docker Engine with Compose and Linux containers for local services
+- Disk space for Docker images, database volumes and your Ollama model. See the [Langfuse sizing guide](https://langfuse.com/self-hosting/deployment/docker-compose#sizes).
+- The Compose Ollama service requests NVIDIA GPU access. The [first steps](docs/first-steps.md) include a host Ollama option.
 
 ---
 
@@ -71,16 +79,23 @@ Postgres stores config and user data. ClickHouse handles trace, observation, and
 
 ### 1. Start the Stack
 
-From the repository root, copy `.env.example` to `.env` on your first run.
+For a fresh local installation, start Docker and run these commands from the repository root. If you have a shared instance, follow [the shared server instructions](docs/first-steps.md#2-see-those-decisions-in-langfuse) instead.
+
+```console
+python scripts/install_langfuse.py --check
+python scripts/install_langfuse.py
+```
+
+This starts only Langfuse and its data services. Keep the generated `.env` private. Existing files retain their credentials. To send a trace without a model and check that it arrived, run `uv run --locked labs/first_agent.py --verify --fail-once`.
 
 For an existing Langfuse v3 deployment, complete the [migration prerequisites](docs/framework-upgrade.md#existing-langfuse-v3-volumes) before starting the v4 containers.
 
 ```bash
-# Start all services (Langfuse + Ollama + MongoDB + MCP/A2A servers + monitoring stack)
-docker compose up -d
+# Add the model server for demos 00-09
+docker compose up -d ollama
 
-# Watch logs until langfuse-web says "Ready" (~2-3 minutes)
-docker compose logs -f langfuse-web
+# Optional full workshop including MCP, A2A, monitoring and visual editors
+docker compose up -d --build
 ```
 
 **Updating Ollama:**
@@ -128,7 +143,8 @@ uv run scripts/05_scores_and_feedback.py
 uv run scripts/06_llm_as_judge_evals.py
 uv run scripts/07_cost_tracking.py
 
-# Advanced scripts (require traces from demos 01-07):
+# Demos 08-09 need recorded traces. Demo 10 needs both MCP servers and A2A.
+# Demo 11 can contact all configured providers, including paid accounts.
 uv run scripts/08_online_evals.py       # Async LLM-as-a-Judge on production traces
 uv run scripts/09_guardrail_evals.py    # Safety guardrail evaluations
 uv run scripts/10_synthetic_probes.py   # End-to-end stack health probes
@@ -151,7 +167,7 @@ Open the services in your browser:
 
 | Service | URL | Credentials |
 |---------|-----|-------------|
-| **Langfuse** | [http://localhost:3000](http://localhost:3000) | `user@example.com` / `changeme` (see `.env`) |
+| **Langfuse** | [http://localhost:3000](http://localhost:3000) | `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD` in `.env` |
 | **Stack Dashboard** | [http://localhost:8080](http://localhost:8080) | No auth |
 | **Grafana** | [http://localhost:3002](http://localhost:3002) | `admin` / `langfuse` |
 | **Prometheus** | [http://localhost:9099](http://localhost:9099) | No auth |
@@ -496,7 +512,7 @@ This project supports two modes out of the box, controlled by one env var:
 ### Step 1: Upload prompts to Langfuse
 
 ```bash
-# Upload all 65 lab prompts + 15 demo prompts with "production" label
+# Upload all 67 lab prompts + 16 demo prompts with "production" label
 python scripts/upload_prompts.py
 
 # Preview without uploading
@@ -699,10 +715,10 @@ Once the basics work, try adding:
 | Directory | Purpose |
 |-----------|---------|
 | `scripts/` | 12 progressive demo scripts (00-11), utility modules (`prompt_loader.py`, `llm_client.py`), OCR wrapper |
-| `labs/` | 14 agentic architecture labs, each with 3 framework implementations (42 standard + 42 barebone + 24 OCR) |
+| `labs/` | 14 four-framework labs, Lab 15 with Deep Agents, the first agent and durable approval |
 | `mcp_server/` | Dockerized MCP server (FastMCP + MongoDB) exposing IoT sensor tools over HTTP at port 8001 |
 | `mcp_tools_server/` | Dockerized MCP server (FastMCP) exposing research tools (calculator, lookup, analyzer) at port 8002 |
-| `prompts/` | 80 agent prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
+| `prompts/` | 83 prompt templates (`.txt`) and JSON data files — uploadable to Langfuse for production |
 | `synthetic_data/user_inputs/` | Externalized test data for all labs (feedback, queries, reviews, claims, OCR samples) |
 | `synthetic_data/images/` | Generated document images for OCR testing (invoices, receipts, letters, forms, reports) |
 | `synthetic_data/config.json` | Configurable settings for image generation (document types, degradation effects) |
@@ -780,7 +796,7 @@ python scripts/create_ocr_sample.py --type form --variant dirty
 
 ## Agentic Architecture Labs
 
-After completing the demos, explore 14 hands-on labs that implement real agentic architecture patterns — each in 4 frameworks (Pydantic AI, LangGraph, smolagents, Google ADK) — with full Langfuse monitoring. Each lab comes in two variants:
+Follow the [step-by-step workshop](docs/first-steps.md) for all 15 labs. Labs 01–14 each have four implementations (Pydantic AI, LangGraph, smolagents and Google ADK). Lab 15 uses Deep Agents. The first fourteen labs include these variants.
 
 - **Standard** (56 scripts) — Clean, DRY code using shared modules (`_lab_common.py`, `prompt_loader.py`) and external prompt files. Test data loaded from `synthetic_data/user_inputs/`
 - **Barebone** (56 scripts) — Fully self-contained, no shared imports, inline prompts, direct LLM calls — ideal for learning and copy-paste
@@ -842,7 +858,7 @@ Lab 15 uses a LangGraph-based harness with planning, a virtual filesystem, and s
 
 ## Architecture & Research Documents
 
-- [Labs Guide](docs/labs-guide.md) — Full guide for the 14 agentic architecture labs
+- [Labs Guide](docs/labs-guide.md) — Full guide for all 15 agentic architecture labs
 - [MCP & Tool Calling Guide](docs/mcp-tool-calling-guide.md) — Model Context Protocol, advanced tool calling, Langfuse observability
 - [Agentic Architectures Report](docs/agentic-architectures-report.md) — In-depth analysis of agentic architecture patterns (pipelines, routers, ReAct, planning, multi-agent, etc.)
 - [Agentic Architectures Reference](docs/agentic-architectures-reference.md) — Quick-reference catalog of all architecture patterns with diagrams

@@ -2,6 +2,7 @@
 
 > **Research Date**: March 2026
 > **Langfuse SDK Version**: Python SDK v4 (OpenTelemetry-native)
+> These research examples use the previous SDK. For the current workshop, follow [First steps](first-steps.md) and the [version matrix](framework-upgrade.md).
 > **Server Version**: Self-hosted v3.163.0
 > For current SDK examples and versions, see the [framework upgrade guide](framework-upgrade.md).
 

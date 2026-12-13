@@ -432,9 +432,9 @@ Langflow automatically sends execution traces to Langfuse when these environment
 
 | Variable | Value | Purpose |
 |----------|-------|---------|
-| `LANGFUSE_PUBLIC_KEY` | `pk-lf-hello-world` | Project authentication |
-| `LANGFUSE_SECRET_KEY` | `sk-lf-hello-world` | Project authentication |
-| `LANGFUSE_BASE_URL` | `http://langfuse-web:3000` | Langfuse server URL |
+| `LANGFUSE_PUBLIC_KEY` | from `.env` | Project authentication |
+| `LANGFUSE_SECRET_KEY` | from `.env` | Project authentication |
+| `LANGFUSE_HOST` | `http://langfuse-web:3000` | Langfuse server URL |
 
 These are pre-configured in `docker-compose.yml`.
 

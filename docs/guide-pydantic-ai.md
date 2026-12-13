@@ -2,7 +2,7 @@
 
 ## Overview
 
-[Pydantic AI](https://pydantic.dev/docs/ai/overview/) is used across all 14 numbered labs. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
+[Pydantic AI](https://pydantic.dev/docs/ai/overview/) is used across Labs 01–14. Built by the Pydantic team, it brings the same type-safety and validation philosophy to LLM agent development. Key reasons it was chosen:
 
 - **Type-safe by design** -- Pydantic models validate agent inputs and outputs at runtime, catching schema mismatches early.
 - **Transparent agent loop** -- The reasoning-action cycle is explicit and inspectable via `result.all_messages()`.
@@ -16,7 +16,7 @@ This guide covers installation, model configuration, core concepts, Langfuse int
 ## Installation & Setup
 
 ```bash
-uv add "pydantic-ai-slim[mcp,openai]>=2.80.0,<3"
+uv sync --locked
 ```
 
 Already included in this project's `pyproject.toml`:
@@ -29,7 +29,7 @@ dependencies = [
 ]
 ```
 
-After cloning the repo, `uv sync --extra pydantic-ai --reinstall` installs Pydantic AI + Langfuse + shared utilities. Switching frameworks (e.g., to Google ADK) requires `uv sync --extra google-adk --reinstall` — they cannot share a venv. See the [README install section](../README.md#2-install-python-dependencies) for the full framework-switching workflow.
+The base install also includes LangGraph and smolagents. Add Google ADK with `uv sync --locked --extra google-adk`. See the [README install section](../README.md#2-install-python-dependencies).
 
 ---
 

@@ -9,13 +9,24 @@ import shutil
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
-from labs.first_agent import solve
+from labs.first_agent import solve, verify_trace
 from scripts import install_langfuse as install
 
 
 class FirstAgentTests(unittest.TestCase):
+    def test_verify_waits_for_second_lookup(self):
+        client = Mock()
+        rows = [SimpleNamespace(name=name) for name in ("first-agent", "lookup", "lookup")]
+        get_many = client.api.observations.get_many
+        get_many.side_effect = [SimpleNamespace(data=rows[:2]), SimpleNamespace(data=rows)]
+        with patch("labs.first_agent.time.sleep"):
+            verify_trace(client, "abc", ["lookup", "lookup"])
+        self.assertEqual(get_many.call_count, 2)
+        get_many.assert_called_with(trace_id="abc", fields="core")
+
     def test_routes_and_stop_conditions(self):
         for ticket, budget, failure, status, actions in [
             ("charge A17", 4, False, "awaiting_review", ["route", "lookup", "request-review"]),
@@ -100,6 +111,11 @@ class WorkshopContentTests(unittest.TestCase):
 
     def test_walkthrough_coverage(self):
         guide = (install.ROOT / "docs/first-steps.md").read_text(encoding="utf-8")
+        reference = (install.ROOT / "docs/labs-guide.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## Lab (\d+)", reference, re.M), [f"{n:02}" for n in range(1, 16)])
+        for target in re.findall(r"\]\(([^)#]+)", guide):
+            if not target.startswith("http"):
+                self.assertTrue((install.ROOT / "docs" / target).exists(), target)
         paths = re.findall(r"(?:labs|scripts|synthetic_data)/[\w/]+\.py", guide)
         for path in paths:
             self.assertTrue((install.ROOT / path).is_file(), path)

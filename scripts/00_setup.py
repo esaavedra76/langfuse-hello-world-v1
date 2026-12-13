@@ -2,7 +2,7 @@
 """
 00_setup.py — Pull the Ollama model and verify connectivity.
 
-Run this ONCE after ``docker compose up -d`` and waiting ~2-3 minutes.
+Run this after starting Langfuse and the model provider.
 It performs three checks:
   1. Waits for Ollama and Langfuse to become reachable.
   2. Pulls the configured model into Ollama (streaming progress).
