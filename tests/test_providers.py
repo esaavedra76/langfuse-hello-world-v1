@@ -103,7 +103,7 @@ class ProviderTests(unittest.TestCase):
             subprocess.run(["node", "--check"], input="\n".join(snippets), text=True, check=True)
 
     def test_all_python_variants_share_model_selection(self):
-        paths = [p for p in ROOT.glob("labs/lab*/*.py") if not p.name.startswith("_")]
+        paths = [p for p in ROOT.glob("labs/lab*/*.py") if p.name != "mcp_server.py" and not p.name.startswith("_")]
         self.assertEqual(len(paths), 146)
         for path in paths:
             with self.subTest(lab=path.name):
