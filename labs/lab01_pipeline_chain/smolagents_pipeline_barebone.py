@@ -132,6 +132,7 @@ def run_pipeline(feedback: str) -> str:
         f"Process this customer feedback through the pipeline: "
         f"first call extract_issues, then classify_feedback, then summarize_actions. "
         f"Pass the original feedback and each previous output to the next tool. "
+        f"Finish by calling final_answer with sentiment, urgency and the action summary. "
         f"Feedback: {feedback}"
     )
 
