@@ -1,7 +1,7 @@
 """
 A2A Agent Server — Remote agent execution over HTTP.
 
-Hosts A2A-protocol agents that process tasks via LLM inference (Ollama).
+Hosts A2A-protocol agents that process tasks via LLM inference (the configured model).
 Lab scripts register agents dynamically and send tasks over HTTP, making
 the specialist/worker/perspective agents true remote processes — not
 in-process mocks.
@@ -19,7 +19,8 @@ import traceback as tb_module
 import uuid
 import logging
 
-import requests as http_requests
+from openai import OpenAI
+from model_config import endpoint
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 from starlette.responses import Response
@@ -72,11 +73,10 @@ log = logging.getLogger("a2a-server")
 
 # ── Configuration ─────────────────────────────────────────────────────
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://ollama:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma4:e2b")
-OLLAMA_THINK = os.getenv("OLLAMA_THINK", "false").lower() in ("true", "1", "yes")
+CONFIG = endpoint()
+CLIENT = OpenAI(**CONFIG.client_options)
 A2A_PORT = int(os.getenv("A2A_PORT", "8003"))
-MAX_TOKENS = int(os.getenv("A2A_MAX_TOKENS", "2048"))
+MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 
 langfuse = get_client()
 
@@ -87,7 +87,7 @@ app = FastAPI(
         "Agent-to-Agent protocol server hosting remote specialist agents.\n\n"
         "Lab scripts register agents via POST /agents and submit tasks via "
         "POST /tasks/send. Each task is processed by searching the built-in "
-        "knowledge base and calling Ollama for LLM inference."
+        "knowledge base and calling the configured model for LLM inference."
     ),
 )
 
@@ -97,31 +97,9 @@ app = FastAPI(
 # Spans are exported to Langfuse via its OTEL endpoint.
 
 try:
-    from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanExporter
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
-    _otel_endpoint = os.getenv(
-        "OTEL_EXPORTER_OTLP_ENDPOINT",
-        "http://langfuse-web:3000/api/public/otel",
-    )
-    _lf_public = os.getenv("LANGFUSE_PUBLIC_KEY", "pk-lf-hello-world")
-    _lf_secret = os.getenv("LANGFUSE_SECRET_KEY", "sk-lf-hello-world")
-
-    # Only set up OTEL if no TracerProvider is already registered
-    if not isinstance(trace.get_tracer_provider(), TracerProvider):
-        _exporter = OTLPSpanExporter(
-            endpoint=f"{_otel_endpoint}/v1/traces",
-            headers={
-                "Authorization": f"Basic {_lf_public}:{_lf_secret}",
-            },
-        )
-        _provider = TracerProvider()
-        _provider.add_span_processor(BatchSpanExporter(_exporter))
-        trace.set_tracer_provider(_provider)
-
+    # Use the provider configured by the Langfuse SDK.
     FastAPIInstrumentor.instrument_app(app)
     log.info("OTEL FastAPI auto-instrumentation enabled")
 except ImportError:
@@ -178,7 +156,7 @@ KNOWLEDGE_BASE = [
     {"id": "kb03", "title": "Docker Compose", "content": "Docker Compose defines multi-container applications in a YAML file. Key directives: services, volumes, networks, ports, environment, depends_on. Use 'docker compose up -d' to start, 'docker compose down' to stop. Compose v2 is the current standard with improved networking and build features."},
     {"id": "kb04", "title": "REST API Design", "content": "REST APIs use HTTP methods (GET, POST, PUT, DELETE) on resource URLs. Best practices: use nouns not verbs in URLs, version APIs (v1/v2), return proper status codes (200, 201, 404, 500), paginate large collections, use HATEOAS for discoverability. Authentication: API keys, OAuth 2.0, JWT."},
     {"id": "kb05", "title": "LangGraph Patterns", "content": "LangGraph models workflows as directed graphs with nodes (Python functions) and edges (transitions). StateGraph is the main class. Key patterns: sequential chains, conditional routing, cyclic loops (evaluate-optimize), parallel fan-out/fan-in. Compile with graph.compile(), execute with graph.invoke()."},
-    {"id": "kb06", "title": "Pydantic AI Agents", "content": "Pydantic AI builds LLM agents with type-safe structured output. Agent class takes a model and system prompt. Tools defined with @agent.tool_plain or @agent.tool. Supports retries, structured output via result_type, and dependency injection. Uses OTEL for auto-tracing with Langfuse."},
+    {"id": "kb06", "title": "Pydantic AI Agents", "content": "Pydantic AI builds LLM agents with type-safe structured output. Agent class takes a model and system prompt. Tools defined with @agent.tool_plain or @agent.tool. Supports retries, structured output via output_type, and dependency injection. Uses OTEL for auto-tracing with Langfuse."},
     {"id": "kb06b", "title": "Google ADK Agents", "content": "Google's Agent Development Kit (ADK) is a production-grade agent runner built around LlmAgent, LiteLlm (multi-provider wrapper routed by prefix: ollama_chat/, gemini/, azure/, bedrock/), and InMemoryRunner (async event-stream executor). Tools are plain Python functions with Google-style Args: docstrings — no decorator. ADK has no run_sync; wrap run_async() in asyncio.run(). Langfuse integration is layered via @observe(as_type='agent') wrappers with OTEL passthrough for LiteLLM generations. Multimodal uses types.Content with Part(text=...) + Part(inline_data=Blob(data=bytes, mime_type='image/jpeg'))."},
     {"id": "kb07", "title": "A2A Protocol", "content": "Google's Agent-to-Agent (A2A) protocol enables interoperability between AI agents. Core concepts: Agent Cards (capability discovery at /.well-known/agent.json), Tasks (units of work with lifecycle: submitted->working->completed), Artifacts (results), and Streaming (push notifications). A2A complements MCP -- MCP connects agents to tools, A2A connects agents to agents."},
     {"id": "kb08", "title": "Multi-Agent Architectures", "content": "Multi-agent systems organize multiple LLM agents for collaboration. Three topologies: Supervisor (central coordinator delegates to specialists), Peer-to-Peer/Swarm (agents hand off directly), Hierarchical (tiered management). Key challenges: 40% of pilots fail within 6 months, 3-5x debugging time, 200-500ms coordination delays compound across agents."},
@@ -217,58 +195,33 @@ def search_kb(query: str, top_k: int = 3) -> list[dict]:
 _agents: dict[str, dict] = {}
 
 
-# ── Ollama LLM Call ───────────────────────────────────────────────────
+# ── the configured model LLM Call ───────────────────────────────────────────────────
 
-@observe(name="call-ollama", as_type="generation")
-def call_ollama(
-    messages: list[dict],
-    max_tokens: int = MAX_TOKENS,
-    temperature: float = 0.7,
-) -> str:
-    """Call Ollama native API and return the response content."""
+@observe(name="call-model", as_type="generation")
+def call_model(messages: list[dict]) -> str:
     langfuse.update_current_generation(
-        input=messages,
-        model=OLLAMA_MODEL,
-        metadata={"provider": "ollama", "think": OLLAMA_THINK},
+        input=messages, model=CONFIG.model, metadata={"provider": CONFIG.provider}
     )
     t0 = time.perf_counter()
-    status = "success"
+    status = "error"
     try:
-        resp = http_requests.post(
-            f"{OLLAMA_BASE_URL}/api/chat",
-            json={
-                "model": OLLAMA_MODEL,
-                "messages": messages,
-                "think": OLLAMA_THINK,
-                "stream": False,
-                "options": {
-                    "num_predict": max_tokens,
-                    "temperature": temperature,
-                },
-            },
-            timeout=300,
+        result = CLIENT.chat.completions.create(
+            model=CONFIG.model, messages=messages, max_tokens=MAX_TOKENS,
+            temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")), **CONFIG.request_options
         )
-        resp.raise_for_status()
-        data = resp.json()
-        content = data.get("message", {}).get("content", "")
-        elapsed = time.perf_counter() - t0
-        log.info("ollama | model=%s | %.0fms | %d chars", OLLAMA_MODEL, elapsed * 1000, len(content))
-        # Extract token usage if available
-        usage = {}
-        if "prompt_eval_count" in data:
-            usage["input"] = data["prompt_eval_count"]
-        if "eval_count" in data:
-            usage["output"] = data["eval_count"]
-        langfuse.update_current_generation(output=content, usage_details=usage or None)
-        # Prometheus metrics
-        LLM_CALL_DURATION.labels(model=OLLAMA_MODEL).observe(elapsed)
-        LLM_CALL_COUNT.labels(model=OLLAMA_MODEL, status="success").inc()
+        content = result.choices[0].message.content
+        if not content:
+            raise ValueError("Empty model response")
+        usage = result.usage
+        langfuse.update_current_generation(
+            output=content,
+            usage_details={"input": usage.prompt_tokens, "output": usage.completion_tokens} if usage else None,
+        )
+        status = "success"
         return content
-    except Exception:
-        status = "error"
-        LLM_CALL_COUNT.labels(model=OLLAMA_MODEL, status="error").inc()
-        LLM_CALL_DURATION.labels(model=OLLAMA_MODEL).observe(time.perf_counter() - t0)
-        raise
+    finally:
+        LLM_CALL_DURATION.labels(model=CONFIG.model).observe(time.perf_counter() - t0)
+        LLM_CALL_COUNT.labels(model=CONFIG.model, status=status).inc()
 
 
 # ── Request / Response Models ─────────────────────────────────────────
@@ -355,7 +308,7 @@ def _execute_task(agent: dict, task_id: str, input_text: str, sender: str) -> Ta
             {"role": "system", "content": agent["system_prompt"]},
             {"role": "user", "content": f"Sub-task: {input_text}{context}"},
         ]
-        result = call_ollama(messages)
+        result = call_model(messages)
         elapsed = time.perf_counter() - t0
 
         log.info("task %s | completed | %.2fs | %d chars", task_id, elapsed, len(result))
@@ -407,7 +360,7 @@ def _execute_task(agent: dict, task_id: str, input_text: str, sender: str) -> Ta
 @app.post("/tasks/send", response_model=TaskResponse)
 def send_task(body: TaskRequest):
     """Submit a task to a registered agent. The agent searches the knowledge
-    base, calls Ollama, and returns the result synchronously."""
+    base, calls the configured model, and returns the result synchronously."""
     # Find agent by name
     agent = None
     for a in _agents.values():
@@ -481,8 +434,8 @@ def health():
     return {
         "status": "ok",
         "agents": len(_agents),
-        "model": OLLAMA_MODEL,
-        "ollama_url": OLLAMA_BASE_URL,
+        "model": CONFIG.model,
+        "provider": CONFIG.provider,
     }
 
 
@@ -490,8 +443,7 @@ def health():
 
 if __name__ == "__main__":
     log.info("Starting A2A Agent Server on port %d ...", A2A_PORT)
-    log.info("Ollama: %s  Model: %s  Think: %s", OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_THINK)
-    log.info("Langfuse: %s  Tracing: %s  Auth: %s",
-             langfuse._base_url, langfuse._tracing_enabled, langfuse.auth_check())
+    log.info("Provider: %s  Model: %s", CONFIG.provider, CONFIG.model)
+    log.info("Langfuse auth: %s", langfuse.auth_check())
     log.info("Knowledge base: %d documents", len(KNOWLEDGE_BASE))
     uvicorn.run(app, host="0.0.0.0", port=A2A_PORT)

@@ -23,7 +23,7 @@ services:
   # Landing Page — Stack dashboard with links to all services
   # ---------------------------------------------------------------------------
   landing:
-    image: nginx:1.30-alpine
+    image: nginx:${NGINX_IMAGE_TAG:-1.30-alpine}
     container_name: landing
     restart: always
     ports:
@@ -36,7 +36,7 @@ services:
   # MongoDB — IoT sensor data store for MCP server
   # ---------------------------------------------------------------------------
   mongodb:
-    image: docker.io/mongo:8.0
+    image: docker.io/mongo:${MONGO_IMAGE_TAG:-8.0}
     container_name: mongodb
     restart: always
     ports:
@@ -72,21 +72,36 @@ services:
   # A2A Agent Server — Remote A2A agent execution (FastAPI + Ollama)
   # ---------------------------------------------------------------------------
   a2a-server:
-    build: ./a2a_server
+    build:
+      context: ./a2a_server
+      additional_contexts:
+        workshop: ./scripts
     container_name: a2a-server
     restart: always
     ports:
       - "127.0.0.1:8003:8003"
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
-      OLLAMA_THINK: ${OLLAMA_THINK:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-${LLM_BASE_URL:-}}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      LLM_THINK: "${LLM_THINK:-}"
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
+      LLM_RETRIES: ${LLM_RETRIES:-1}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-2048}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.7}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       A2A_PORT: "8003"
       PYTHONUNBUFFERED: "1"
       # Langfuse — independent tracing for A2A server operations
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-hello-world}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-hello-world}
-      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_HOST: ${DOCKER_LANGFUSE_URL:-http://langfuse-web:3000}
 
   # ---------------------------------------------------------------------------
   # MCP Tools Server — Research tools over HTTP (FastMCP)
@@ -105,7 +120,8 @@ services:
   # Ollama — Local LLM server
   # ---------------------------------------------------------------------------
   ollama:
-    image: ollama/ollama:0.30.11
+    profiles: ["ollama"]
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.22}
     container_name: ollama
     restart: always
     ports:
@@ -124,7 +140,7 @@ services:
   # Langflow — Visual AI workflow builder with Langfuse observability
   # ---------------------------------------------------------------------------
   langflow:
-    image: langflowai/langflow:1.8.4
+    image: langflowai/langflow:${LANGFLOW_IMAGE_TAG:-1.14.0}
     container_name: langflow
     restart: always
     user: root
@@ -132,21 +148,19 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "7860:7860"
+      - "127.0.0.1:7860:7860"
     environment:
       # Langflow core
       LANGFLOW_DATABASE_URL: postgresql://postgres:${WORKSHOP_POSTGRES_PASSWORD:-postgres}@postgres:5432/langflow
       LANGFLOW_CONFIG_DIR: /app/langflow
-      LANGFLOW_AUTO_LOGIN: "true"
-      LANGFLOW_SECRET_KEY: langflow-dev-secret-key
+      LANGFLOW_AUTO_LOGIN: "${LANGFLOW_AUTO_LOGIN:-true}"
+      LANGFLOW_SECRET_KEY: ${LANGFLOW_SECRET_KEY:-${WORKSHOP_NEXTAUTH_SECRET:-}}
 
       # Langfuse observability — traces flow executions to the local Langfuse instance
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-hello-world}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-hello-world}
-      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_HOST: ${DOCKER_LANGFUSE_URL:-http://langfuse-web:3000}
 
-      # Ollama — makes local models available inside Langflow components
-      OLLAMA_BASE_URL: http://ollama:11434
     volumes:
       - langflow_data:/app/langflow
 
@@ -281,7 +295,7 @@ services:
   # MinIO — S3-compatible blob storage
   # ---------------------------------------------------------------------------
   minio:
-    image: cgr.dev/chainguard/minio
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio}
     container_name: minio
     restart: always
     entrypoint: sh
@@ -305,7 +319,7 @@ services:
   # Redis — cache + queue
   # ---------------------------------------------------------------------------
   redis:
-    image: docker.io/redis:7
+    image: docker.io/redis:${REDIS_IMAGE_TAG:-7}
     container_name: redis
     restart: always
     command: >
@@ -325,7 +339,7 @@ services:
   # Blackbox Exporter — HTTP health probes for MCP & A2A servers
   # ---------------------------------------------------------------------------
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.30.0
+    image: prom/blackbox-exporter:${BLACKBOX_EXPORTER_IMAGE_TAG:-v0.30.0}
     container_name: blackbox-exporter
     restart: always
     ports:
@@ -337,7 +351,7 @@ services:
   # Alertmanager — alert routing & notification
   # ---------------------------------------------------------------------------
   alertmanager:
-    image: prom/alertmanager:v0.33.0
+    image: prom/alertmanager:${ALERTMANAGER_IMAGE_TAG:-v0.35.1}
     container_name: alertmanager
     restart: always
     ports:
@@ -352,7 +366,7 @@ services:
   # Prometheus — metrics collection + alerting
   # ---------------------------------------------------------------------------
   prometheus:
-    image: prom/prometheus:v3.17.0
+    image: prom/prometheus:${PROMETHEUS_IMAGE_TAG:-v3.17.0}
     container_name: prometheus
     restart: always
     ports:
@@ -373,7 +387,7 @@ services:
   # Loki — log aggregation
   # ---------------------------------------------------------------------------
   loki:
-    image: grafana/loki:3.7.11
+    image: grafana/loki:${LOKI_IMAGE_TAG:-3.7.11}
     container_name: loki
     restart: always
     user: "0"
@@ -388,7 +402,7 @@ services:
   # Grafana Alloy — log collection (Promtail successor, ships logs to Loki)
   # ---------------------------------------------------------------------------
   alloy:
-    image: grafana/alloy:v1.17.0
+    image: grafana/alloy:${ALLOY_IMAGE_TAG:-v1.22.1}
     container_name: alloy
     restart: always
     volumes:
@@ -408,7 +422,7 @@ services:
   # Grafana — dashboards & visualization
   # ---------------------------------------------------------------------------
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:${GRAFANA_IMAGE_TAG:-13.4.0}
     container_name: grafana
     restart: always
     ports:
@@ -429,7 +443,7 @@ services:
   # PostgreSQL — transactional data
   # ---------------------------------------------------------------------------
   postgres:
-    image: docker.io/postgres:17
+    image: docker.io/postgres:${POSTGRES_IMAGE_TAG:-17}
     container_name: postgres
     restart: always
     environment:
@@ -453,21 +467,21 @@ services:
   # n8n — Visual workflow automation + AI agents
   # ---------------------------------------------------------------------------
   n8n:
-    image: docker.n8n.io/n8nio/n8n:latest
+    image: docker.n8n.io/n8nio/n8n:${N8N_IMAGE_TAG:-3.5.6}
     container_name: n8n
     restart: always
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     environment:
       - N8N_HOST=localhost
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
       - N8N_EDITOR_BASE_URL=http://localhost:5678
       - WEBHOOK_URL=http://localhost:5678
-      - GENERIC_TIMEZONE=America/La_Paz
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-UTC}
       - N8N_SECURE_COOKIE=false
       # PostgreSQL backend (shares existing postgres container)
       - DB_TYPE=postgresdb
@@ -476,17 +490,6 @@ services:
       - DB_POSTGRESDB_DATABASE=n8n
       - DB_POSTGRESDB_USER=postgres
       - DB_POSTGRESDB_PASSWORD=${WORKSHOP_POSTGRES_PASSWORD:-postgres}
-      # Ollama + Langfuse config (readable via $env in workflows)
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma4:e2b}
-      - OLLAMA_BASE_URL=http://ollama:11434
-      - LANGFUSE_HOST=http://langfuse-web:3000
-      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-pk-lf-hello-world}
-      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-sk-lf-hello-world}
-      # Allow community nodes and external npm packages in Code nodes
-      - N8N_COMMUNITY_PACKAGES_ENABLED=true
-      - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true
-      - NODE_FUNCTION_ALLOW_EXTERNAL=*
-      - NODE_FUNCTION_ALLOW_BUILTIN=*
     volumes:
       - n8n_data:/home/node/.n8n
 

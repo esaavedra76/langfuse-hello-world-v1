@@ -68,7 +68,8 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue(services["clickhouse"]["environment"]["CLICKHOUSE_PASSWORD"] == web["CLICKHOUSE_PASSWORD"])
             self.assertTrue(services["minio"]["environment"]["MINIO_ROOT_PASSWORD"] == web["LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY"])
             self.assertTrue(web["REDIS_AUTH"] in services["redis"]["command"])
-            for name in ["langflow", "n8n", "a2a-server"]:
+            self.assertNotIn("LANGFUSE_SECRET_KEY", services["n8n"]["environment"])
+            for name in ["langflow", "a2a-server"]:
                 self.assertTrue(services[name]["environment"]["LANGFUSE_SECRET_KEY"] == web["LANGFUSE_INIT_PROJECT_SECRET_KEY"])
 
     def test_remote_target_rejected(self):
