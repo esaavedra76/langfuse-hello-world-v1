@@ -336,7 +336,7 @@
             <div class="card-icon" style="background:rgba(167,139,250,0.2);color:var(--purple);">11</div>
           </div>
           <h3>Provider Monitor</h3>
-          <div class="desc">Test all configured LLM providers (Ollama, Azure, GCP, AWS)</div>
+          <div class="desc">Check the selected model and inspect latency in Langfuse</div>
           <div class="card-footer">
             <span class="url">python scripts/11_provider_monitor.py</span>
           </div>
@@ -511,10 +511,11 @@ const services = {
 };
 
 const providers = [
-  { name: "Ollama", model: "gemma4:e2b", env: "LLM_PROVIDER=ollama", color: "#60A5FA" },
-  { name: "Azure OpenAI", model: "gpt-4o", env: "LLM_PROVIDER=azure", color: "#60A5FA" },
-  { name: "Google Gemini", model: "gemini-2.5-flash", env: "LLM_PROVIDER=gcp", color: "#FDCB6E" },
-  { name: "AWS Bedrock", model: "claude-sonnet-4.5", env: "LLM_PROVIDER=aws", color: "#FD7944" },
+  { name: "OpenAI compatible", model: "OPENAI_MODEL", env: "LLM_PROVIDER=openai", color: "#60A5FA" },
+  { name: "Gemini (optional)", model: "GEMINI_MODEL", env: "LLM_PROVIDER=gemini", color: "#FDCB6E" },
+  { name: "Ollama (optional)", model: "OLLAMA_MODEL", env: "LLM_PROVIDER=ollama", color: "#60A5FA" },
+  { name: "Azure OpenAI", model: "AZURE_MODEL", env: "LLM_PROVIDER=azure", color: "#60A5FA" },
+  { name: "AWS Bedrock", model: "BEDROCK_MODEL", env: "LLM_PROVIDER=aws", color: "#FD7944" },
 ];
 
 // ── Render functions ─────────────────────────────────────────────────

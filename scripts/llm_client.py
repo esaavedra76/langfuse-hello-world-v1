@@ -6,6 +6,10 @@ from typing import Optional
 from model_config import endpoint, get_model, get_provider, vision_messages
 
 
+def workshop_ui():
+    return (os.getenv("LANGFUSE_BASE_URL") or os.getenv("LANGFUSE_HOST") or "Langfuse").rstrip("/")
+
+
 class CompatibleClient:
     """Keep model-specific request extensions out of the exercises."""
 

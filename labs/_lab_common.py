@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(_project_root, ".env"))
 
 from langfuse import get_client, observe, propagate_attributes  # noqa: E402
-from llm_client import get_llm_client, get_model, get_provider  # noqa: E402
+from llm_client import get_llm_client, get_model, get_provider, workshop_ui  # noqa: E402
 from model_config import endpoint, vision_messages  # noqa: E402
 
 langfuse = get_client()
@@ -67,7 +67,7 @@ def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: f
     """Return a dict suitable for Agent(..., model_settings=...) or run_sync(model_settings=...)."""
     from pydantic_ai import ModelSettings
 
-    return ModelSettings(max_tokens=max_tokens, temperature=temperature)
+    return ModelSettings(max_tokens=min(DEFAULT_MAX_TOKENS, max_tokens), temperature=temperature)
 
 
 # ── smolagents ──────────────────────────────────────────────────────────────

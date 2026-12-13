@@ -1329,7 +1329,7 @@ def main():
     print("\n" + "=" * 60)
     print(f"Done! Open Langflow at {LANGFLOW_URL}")
     print(f"All 14 labs are in the '{FOLDER_NAME}' folder.")
-    print("Traces will appear in Langfuse at http://localhost:3000")
+    print("Check Tracing in your configured Langfuse project.")
     print("=" * 60)
 
 
