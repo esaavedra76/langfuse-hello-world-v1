@@ -35,7 +35,7 @@ def migrate_lab(path):
                     imports.add(factory)
                     replacement = f"{name} = {factory}()"
         elif isinstance(node, ast.If) and before.startswith('if _PROVIDER == "ollama"'):
-            name = ast.unparse(node.body[0].targets[0])
+            name = ast.unparse(node.body[-1].targets[0])
             factory = "get_smolagents_model" if "OpenAIServerModel" in before else "get_pydantic_model"
             imports.add(factory)
             replacement = f"{name} = {factory}()"
