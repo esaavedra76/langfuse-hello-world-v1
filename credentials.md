@@ -1,5 +1,7 @@
 # Local Docker Stack — URLs & Credentials
 
+For a fresh local install, run `python scripts/install_langfuse.py`. Keep the generated `.env` private. The account values apply on first boot. Other services below require the optional workshop stack.
+
 ## Landing Page (Stack Dashboard)
 
 | Field    | Value                          |
@@ -12,10 +14,10 @@
 | Field    | Value                          |
 |----------|--------------------------------|
 | URL      | http://localhost:3000          |
-| Email    | saavedraerwin@gmail.com        |
-| Password | Asdf1234                       |
-| Public Key  | pk-lf-hello-world           |
-| Secret Key  | sk-lf-hello-world           |
+| Email | `LANGFUSE_INIT_USER_EMAIL` |
+| Password | `LANGFUSE_INIT_USER_PASSWORD` |
+| Public Key | `LANGFUSE_PUBLIC_KEY` |
+| Secret Key | `LANGFUSE_SECRET_KEY` |
 
 ## Grafana (Dashboards)
 
@@ -58,9 +60,9 @@
 |----------|--------------------------------|
 | Host     | localhost:5432                  |
 | User     | postgres                       |
-| Password | postgres                       |
+| Password | `WORKSHOP_POSTGRES_PASSWORD` |
 | Database | postgres                       |
-| JDBC     | postgresql://postgres:postgres@localhost:5432/postgres |
+| JDBC     | postgresql://postgres@localhost:5432/postgres |
 
 ## ClickHouse
 
@@ -69,14 +71,14 @@
 | HTTP     | http://localhost:8123           |
 | Native   | localhost:9000                  |
 | User     | clickhouse                     |
-| Password | clickhouse                     |
+| Password | `WORKSHOP_CLICKHOUSE_PASSWORD` |
 
 ## Redis
 
 | Field    | Value                          |
 |----------|--------------------------------|
 | Host     | localhost:6380                  |
-| Password | myredissecret                  |
+| Password | `WORKSHOP_REDIS_PASSWORD` |
 
 ## MinIO (S3-compatible storage)
 
@@ -85,7 +87,7 @@
 | API      | http://localhost:9090           |
 | Console  | http://localhost:9091           |
 | User     | minio                          |
-| Password | miniosecret                    |
+| Password | `WORKSHOP_MINIO_PASSWORD` |
 | Bucket   | langfuse                       |
 
 ## MongoDB

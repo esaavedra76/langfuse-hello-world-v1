@@ -24,25 +24,24 @@ load_dotenv()
 
 # Read connection details from .env (set in docker-compose.yml).
 OLLAMA_BASE = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "http://localhost:3000")
+LANGFUSE_HOST = (os.getenv("LANGFUSE_BASE_URL") or os.getenv("LANGFUSE_HOST", "http://localhost:3000")).rstrip("/")
 MODEL = get_model()
 PROVIDER = get_provider()
 
 
 def wait_for_service(name: str, url: str, max_retries: int = 30):
-    """Poll *url* every 2 s until it returns a non-5xx status."""
+    """Require a successful response from the actual endpoint."""
     print(f"⏳ Waiting for {name} at {url} ...")
     for i in range(max_retries):
         try:
-            r = requests.get(url, timeout=3)
-            if r.status_code < 500:
+            r = requests.get(url, timeout=3, allow_redirects=False)
+            if r.status_code == 200:
                 print(f"✅ {name} is ready!")
                 return True
-        except requests.ConnectionError:
+        except (requests.ConnectionError, requests.Timeout):
             pass
         time.sleep(2)
-    print(f"❌ {name} not reachable after {max_retries * 2}s")
-    return False
+    raise SystemExit(f"{name} did not become ready at {url}")
 
 
 def pull_model(model: str):
@@ -54,10 +53,13 @@ def pull_model(model: str):
         stream=True,
         timeout=600,
     )
+    resp.raise_for_status()
     for line in resp.iter_lines():
         if line:
             import json
             data = json.loads(line)
+            if "error" in data:
+                raise SystemExit(data["error"])
             status = data.get("status", "")
             if "pulling" in status or "downloading" in status:
                 total = data.get("total", 0)
@@ -73,15 +75,12 @@ def pull_model(model: str):
 
 
 def verify_langfuse():
-    """Call the Langfuse health endpoint using the project API keys."""
-    pk = os.getenv("LANGFUSE_PUBLIC_KEY")
-    sk = os.getenv("LANGFUSE_SECRET_KEY")
-    r = requests.get(
-        f"{LANGFUSE_HOST}/api/public/health",
-        auth=(pk, sk),
-        timeout=5,
-    )
-    print(f"   Langfuse health: {r.json()}")
+    """The public readiness endpoint alone cannot validate project credentials."""
+    from langfuse import get_client
+
+    if not get_client().auth_check():
+        raise SystemExit("Langfuse rejected the project keys. Check your .env.")
+    print("   Langfuse project authentication succeeded.")
 
 
 if __name__ == "__main__":
@@ -91,7 +90,7 @@ if __name__ == "__main__":
     print("=" * 60)
 
     # 1. Wait for Langfuse (always needed).
-    wait_for_service("Langfuse", f"{LANGFUSE_HOST}/api/public/health")
+    wait_for_service("Langfuse", f"{LANGFUSE_HOST}/api/public/ready")
     verify_langfuse()
 
     if PROVIDER == "ollama":
@@ -105,7 +104,11 @@ if __name__ == "__main__":
             json={"model": MODEL, "prompt": load_prompt("00_smoke_test.txt"), "stream": False},
             timeout=300,
         )
-        print(f"   Ollama says: {r.json().get('response', '(no response)')}\n")
+        r.raise_for_status()
+        answer = r.json().get("response", "").strip()
+        if not answer:
+            raise SystemExit("Ollama returned an empty smoke-test response.")
+        print(f"   Ollama says: {answer}\n")
     else:
         # Cloud provider smoke test — use the unified client.
         print(f"🧪 Smoke test: generating a response via {PROVIDER} ...")
@@ -126,5 +129,5 @@ if __name__ == "__main__":
     print("    python scripts/05_scores_and_feedback.py")
     print("    python scripts/06_llm_as_judge_evals.py")
     print("    python scripts/07_cost_tracking.py")
-    print("  Then open http://localhost:3000 to explore!")
+    print(f"  Then open {LANGFUSE_HOST} to explore!")
     print("=" * 60)

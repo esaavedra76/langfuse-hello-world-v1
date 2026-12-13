@@ -61,7 +61,7 @@ services:
       mongodb:
         condition: service_healthy
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     environment:
       MONGO_URI: mongodb://mongodb:27017
       MONGO_DB: iot_sensors
@@ -76,7 +76,7 @@ services:
     container_name: a2a-server
     restart: always
     ports:
-      - "8003:8003"
+      - "127.0.0.1:8003:8003"
     environment:
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
@@ -96,7 +96,7 @@ services:
     container_name: mcp-tools-server
     restart: always
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     environment:
       MCP_PORT: "8002"
       PYTHONUNBUFFERED: "1"
@@ -109,7 +109,7 @@ services:
     container_name: ollama
     restart: always
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_data:/root/.ollama
     deploy:
@@ -135,14 +135,14 @@ services:
       - "7860:7860"
     environment:
       # Langflow core
-      LANGFLOW_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/langflow
+      LANGFLOW_DATABASE_URL: postgresql://postgres:${WORKSHOP_POSTGRES_PASSWORD:-postgres}@postgres:5432/langflow
       LANGFLOW_CONFIG_DIR: /app/langflow
       LANGFLOW_AUTO_LOGIN: "true"
       LANGFLOW_SECRET_KEY: langflow-dev-secret-key
 
       # Langfuse observability — traces flow executions to the local Langfuse instance
-      LANGFUSE_SECRET_KEY: sk-lf-hello-world
-      LANGFUSE_PUBLIC_KEY: pk-lf-hello-world
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-hello-world}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-hello-world}
       LANGFUSE_HOST: http://langfuse-web:3000
 
       # Ollama — makes local models available inside Langflow components
@@ -170,9 +170,9 @@ services:
       - "127.0.0.1:3030:3030"
     environment: &langfuse-worker-env
       NEXTAUTH_URL: http://localhost:3000
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
-      SALT: mysaltfordev
-      ENCRYPTION_KEY: 0d30a66d57d49522d8e2a2a207141862b07cd2fcb30b87b1b7877333cd75a270
+      DATABASE_URL: postgresql://postgres:${WORKSHOP_POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres
+      SALT: ${WORKSHOP_SALT:-mysaltfordev}
+      ENCRYPTION_KEY: ${WORKSHOP_ENCRYPTION_KEY:-0d30a66d57d49522d8e2a2a207141862b07cd2fcb30b87b1b7877333cd75a270}
       TELEMETRY_ENABLED: "false"
       LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "true"
       LANGFUSE_MIGRATION_V4_WRITE_MODE: ${LANGFUSE_MIGRATION_V4_WRITE_MODE:-events_only}
@@ -184,7 +184,7 @@ services:
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_USER: clickhouse
-      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_PASSWORD: ${WORKSHOP_CLICKHOUSE_PASSWORD:-clickhouse}
       CLICKHOUSE_CLUSTER_ENABLED: "false"
 
       # S3 / MinIO — events
@@ -192,7 +192,7 @@ services:
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
       LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
-      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${WORKSHOP_MINIO_PASSWORD:-miniosecret}
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
       LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
       LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
@@ -201,8 +201,8 @@ services:
       LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
       LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
       LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
-      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: miniosecret
-      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${WORKSHOP_MINIO_PASSWORD:-miniosecret}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
       LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
       LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
 
@@ -214,13 +214,13 @@ services:
       LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: http://minio:9000
       LANGFUSE_S3_BATCH_EXPORT_EXTERNAL_ENDPOINT: http://localhost:9090
       LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: minio
-      LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: ${WORKSHOP_MINIO_PASSWORD:-miniosecret}
       LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: "true"
 
       # Redis
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_AUTH: myredissecret
+      REDIS_AUTH: ${WORKSHOP_REDIS_PASSWORD:-myredissecret}
       REDIS_TLS_ENABLED: "false"
 
   # ---------------------------------------------------------------------------
@@ -232,10 +232,12 @@ services:
     restart: always
     depends_on: *langfuse-depends-on
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       <<: *langfuse-worker-env
-      NEXTAUTH_SECRET: mysecretfordev
+      NEXTAUTH_SECRET: ${WORKSHOP_NEXTAUTH_SECRET:-mysecretfordev}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:9090
+      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
 
       # Auto-initialize org, project, user, and API keys on first boot
       # All values are configurable via .env — change there, not here.
@@ -260,7 +262,7 @@ services:
     environment:
       CLICKHOUSE_DB: default
       CLICKHOUSE_USER: clickhouse
-      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_PASSWORD: ${WORKSHOP_CLICKHOUSE_PASSWORD:-clickhouse}
     volumes:
       - langfuse_clickhouse_data:/var/lib/clickhouse
       - langfuse_clickhouse_logs:/var/log/clickhouse-server
@@ -286,9 +288,9 @@ services:
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
       MINIO_ROOT_USER: minio
-      MINIO_ROOT_PASSWORD: miniosecret
+      MINIO_ROOT_PASSWORD: ${WORKSHOP_MINIO_PASSWORD:-miniosecret}
     ports:
-      - "9090:9000"
+      - "127.0.0.1:9090:9000"
       - "127.0.0.1:9091:9001"
     volumes:
       - langfuse_minio_data:/data
@@ -307,7 +309,7 @@ services:
     container_name: redis
     restart: always
     command: >
-      --requirepass myredissecret
+      --requirepass ${WORKSHOP_REDIS_PASSWORD:-myredissecret}
       --maxmemory-policy noeviction
     ports:
       - "127.0.0.1:6380:6379"
@@ -432,7 +434,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${WORKSHOP_POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: postgres
       TZ: UTC
       PGTZ: UTC
@@ -440,8 +442,7 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - langfuse_postgres_data:/var/lib/postgresql/data
-      - ./init-n8n-db.sh:/docker-entrypoint-initdb.d/init-n8n-db.sh:ro
-      - ./docker/postgres/init-langflow-db.sh:/docker-entrypoint-initdb.d/init-langflow-db.sh:ro
+      - ./docker/postgres/workshop.sql:/docker-entrypoint-initdb.d/workshop.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 3s
@@ -474,13 +475,13 @@ services:
       - DB_POSTGRESDB_PORT=5432
       - DB_POSTGRESDB_DATABASE=n8n
       - DB_POSTGRESDB_USER=postgres
-      - DB_POSTGRESDB_PASSWORD=postgres
+      - DB_POSTGRESDB_PASSWORD=${WORKSHOP_POSTGRES_PASSWORD:-postgres}
       # Ollama + Langfuse config (readable via $env in workflows)
       - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma4:e2b}
       - OLLAMA_BASE_URL=http://ollama:11434
       - LANGFUSE_HOST=http://langfuse-web:3000
-      - LANGFUSE_PUBLIC_KEY=pk-lf-hello-world
-      - LANGFUSE_SECRET_KEY=sk-lf-hello-world
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-pk-lf-hello-world}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-sk-lf-hello-world}
       # Allow community nodes and external npm packages in Code nodes
       - N8N_COMMUNITY_PACKAGES_ENABLED=true
       - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true
