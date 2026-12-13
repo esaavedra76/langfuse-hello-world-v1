@@ -13,6 +13,7 @@ import os
 import json
 import time
 import logging
+from arithmetic import calculate
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse
 from fastmcp import FastMCP
@@ -51,8 +52,7 @@ def calculator(expression: str) -> str:
     t0 = time.perf_counter()
     log.info("calculator | expression=%r", expression)
     try:
-        allowed = {"abs": abs, "round": round, "min": min, "max": max, "pow": pow}
-        result = eval(expression, {"__builtins__": {}}, allowed)
+        result = calculate(expression)
         log.info("calculator | result=%s | %.1fms", result, (time.perf_counter() - t0) * 1000)
         return f"Result: {result}"
     except Exception as e:

@@ -65,6 +65,15 @@ class ProviderTests(unittest.TestCase):
                          [{"name": "sample", "provider": "test-provider"}])
         self.assertNotIn("test-secret", json.dumps(node))
 
+    def test_calculator(self):
+        from mcp_tools_server.arithmetic import calculate
+
+        self.assertEqual(calculate("15/100 * 2500"), 375)
+        self.assertEqual(calculate("round(abs(-3.2)) + pow(2, 3)"), 11)
+        for bad in ("value", "2 ** 5000", "sum([1, 2])", "1e200"):
+            with self.assertRaises(ValueError):
+                calculate(bad)
+
     def test_workflows(self):
         os.environ.update(OPENAI_MODEL="test's model", N8N_OPENAI_CREDENTIAL_ID="client-id",
                           N8N_LANGFUSE_CREDENTIAL_ID="trace-id", DOCKER_LANGFUSE_URL="http://ui.invalid")

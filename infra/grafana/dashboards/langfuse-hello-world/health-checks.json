@@ -167,14 +167,14 @@
     },
     {
       "id": 10,
-      "title": "Ollama LLM Server",
-      "description": "Port 11434 — Local LLM inference server",
+      "title": "Model discovery",
+      "description": "Port 8003 — Local LLM inference server",
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_success{service=\"ollama\"}",
+          "expr": "probe_success{service=\"model\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true
@@ -227,7 +227,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_success{job=~\"mcp-a2a-health|ollama-health\"}",
+          "expr": "probe_success{job=~\"mcp-a2a-health|model-health\"}",
           "legendFormat": "{{display_name}}",
           "refId": "A"
         }
@@ -290,7 +290,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_duration_seconds{job=~\"mcp-a2a-health|ollama-health\"}",
+          "expr": "probe_duration_seconds{job=~\"mcp-a2a-health|model-health\"}",
           "legendFormat": "{{display_name}}",
           "refId": "A"
         }
@@ -453,15 +453,15 @@
     },
     {
       "id": 11,
-      "title": "Ollama — Response Time",
+      "title": "Model — Response Time",
       "description": "Latest probe response time",
       "type": "stat",
       "gridPos": { "h": 5, "w": 6, "x": 18, "y": 21 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_duration_seconds{service=\"ollama\"}",
-          "legendFormat": "Ollama",
+          "expr": "probe_duration_seconds{service=\"model\"}",
+          "legendFormat": "Model",
           "refId": "A",
           "instant": true
         }
@@ -499,7 +499,7 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "probe_http_status_code{job=~\"mcp-a2a-health|ollama-health\"}",
+          "expr": "probe_http_status_code{job=~\"mcp-a2a-health|model-health\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -567,12 +567,12 @@
   ],
   "refresh": "15s",
   "schemaVersion": 39,
-  "tags": ["health", "mcp", "a2a", "ollama"],
+  "tags": ["health", "mcp", "a2a", "model"],
   "templating": { "list": [] },
   "time": { "from": "now-1h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
-  "title": "MCP, A2A & Ollama Health Checks",
+  "title": "MCP, A2A & Model Health Checks",
   "uid": "mcp-a2a-health",
   "version": 1,
   "weekStart": ""

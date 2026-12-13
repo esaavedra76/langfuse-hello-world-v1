@@ -435,6 +435,19 @@ def metrics():
 
 # ── Health ────────────────────────────────────────────────────────────
 
+@app.get("/health/model")
+def model_health():
+    """Check discovery on the selected endpoint without requesting a completion."""
+    try:
+        client = CLIENT.with_options(timeout=float(os.getenv("MODEL_HEALTH_TIMEOUT", "3")), max_retries=0)
+        ids = {item.id for item in client.models.list().data}
+    except Exception as exc:
+        raise HTTPException(503, "Model discovery unavailable") from exc
+    if CONFIG.model not in ids and f"models/{CONFIG.model}" not in ids:
+        raise HTTPException(503, "Configured model missing from discovery")
+    return {"status": "ok", "provider": CONFIG.provider, "model": CONFIG.model}
+
+
 @app.get("/health")
 def health():
     """Health check endpoint."""

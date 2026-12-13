@@ -114,18 +114,18 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
-  # ── Ollama LLM Health Probe ────────────────────────────────────────
-  - job_name: ollama-health
+  # ── Model LLM Health Probe ────────────────────────────────────────
+  - job_name: model-health
     metrics_path: /probe
     params:
       module: [http_2xx]
     scrape_interval: 15s
     static_configs:
-      - targets: ["http://ollama:11434/"]
+      - targets: ["http://a2a-server:8003/health/model"]
         labels:
-          service: ollama
-          display_name: "Ollama LLM Server"
-          port: "11434"
+          service: model
+          display_name: "Model discovery"
+          port: "8003"
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

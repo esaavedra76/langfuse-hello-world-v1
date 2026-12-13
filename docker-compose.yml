@@ -1,5 +1,5 @@
 # =============================================================================
-# Langfuse v4 Hello World — Full Stack + Ollama
+# Langfuse v4 Hello World — Full Stack + configurable inference
 # =============================================================================
 # Includes: Langfuse Web, Worker, Postgres, ClickHouse, Redis, MinIO, Ollama,
 #           MongoDB (IoT data), MCP Server (IoT), MCP Tools Server (research tools),
@@ -69,7 +69,7 @@ services:
       PYTHONUNBUFFERED: "1"
 
   # ---------------------------------------------------------------------------
-  # A2A Agent Server — Remote A2A agent execution (FastAPI + Ollama)
+  # A2A Agent Server — Remote A2A agent execution (FastAPI + configured model)
   # ---------------------------------------------------------------------------
   a2a-server:
     build:
@@ -96,6 +96,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      MODEL_HEALTH_TIMEOUT: ${MODEL_HEALTH_TIMEOUT:-3}
       A2A_PORT: "8003"
       PYTHONUNBUFFERED: "1"
       # Langfuse — independent tracing for A2A server operations
@@ -117,7 +118,7 @@ services:
       PYTHONUNBUFFERED: "1"
 
   # ---------------------------------------------------------------------------
-  # Ollama — Local LLM server
+  # Ollama — Optional local LLM server
   # ---------------------------------------------------------------------------
   ollama:
     profiles: ["ollama"]
