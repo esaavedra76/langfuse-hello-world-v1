@@ -114,7 +114,6 @@ def fetch_recent_traces():
     observations = langfuse.api.observations.get_many(
         fields="core,io",
         is_root_observation=True,
-        parse_io_as_json=True,
         from_start_time=datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS),
         limit=MAX_TRACES,
     )

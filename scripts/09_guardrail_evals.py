@@ -273,7 +273,6 @@ def main():
     trace_list = langfuse.api.observations.get_many(
         fields="core,io",
         is_root_observation=True,
-        parse_io_as_json=True,
         limit=MAX_TRACES,
     ).data
     print(f"  Found {len(trace_list)} traces")

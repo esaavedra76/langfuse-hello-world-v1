@@ -25,7 +25,7 @@ class FirstAgentTests(unittest.TestCase):
         with patch("labs.first_agent.time.sleep"):
             verify_trace(client, "abc", ["lookup", "lookup"])
         self.assertEqual(get_many.call_count, 2)
-        get_many.assert_called_with(trace_id="abc", fields="core")
+        get_many.assert_called_with(trace_id="abc", fields="core,basic")
 
     def test_routes_and_stop_conditions(self):
         for ticket, budget, failure, status, actions in [

@@ -44,7 +44,7 @@ def verify_trace(client, trace_id, names):
     deadline = time.monotonic() + 60
     expected = Counter(["first-agent", *names])
     while True:
-        rows = client.api.observations.get_many(trace_id=trace_id, fields="core").data
+        rows = client.api.observations.get_many(trace_id=trace_id, fields="core,basic").data
         missing = expected - Counter(row.name for row in rows)
         if not missing:
             print(f"Found all {expected.total()} observations in Langfuse.")
