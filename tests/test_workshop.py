@@ -86,7 +86,9 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(opener.return_value.open.call_count, 2)
 
     def test_setup_rejects_404(self):
-        with patch.object(sys, "path", [str(install.ROOT / "scripts"), *sys.path]):
+        with patch.object(sys, "path", [str(install.ROOT / "scripts"), *sys.path]), patch.dict(
+            "os.environ", {"LLM_PROVIDER": "openai", "OPENAI_MODEL": "offline-test"}
+        ):
             setup = importlib.import_module("scripts.00_setup")
         with patch.object(setup.requests, "get") as get, patch.object(setup.time, "sleep"):
             get.return_value.status_code = 404

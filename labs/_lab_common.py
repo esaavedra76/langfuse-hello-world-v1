@@ -4,7 +4,7 @@ Shared utilities for all agentic architecture lab scripts.
 Provides model configuration for four frameworks:
   - Pydantic AI   (Agent + OpenAIChatModel + OllamaProvider)
   - LangGraph     (StateGraph with raw LLM calls via llm_client)
-  - smolagents    (ToolCallingAgent + OpenAIServerModel)
+  - smolagents    (ToolCallingAgent + OpenAIModel)
   - Google ADK    (LlmAgent + LiteLlm + InMemoryRunner)
 
 Also provides Langfuse initialization, tracing helpers, and display utilities.
@@ -25,6 +25,7 @@ load_dotenv(os.path.join(_project_root, ".env"))
 
 from langfuse import get_client, observe, propagate_attributes  # noqa: E402
 from llm_client import get_llm_client, get_model, get_provider  # noqa: E402
+from model_config import endpoint, vision_messages  # noqa: E402
 
 langfuse = get_client()
 MODEL = get_model()
@@ -33,7 +34,8 @@ llm_client = get_llm_client()
 # Default model settings — high max_tokens avoids empty responses from
 # reasoning models (Qwen 3.5, Gemma 4) whose thinking phase can exhaust
 # a small token budget before producing visible content.
-DEFAULT_MAX_TOKENS = 2048
+DEFAULT_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))
+DEFAULT_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.7"))
 
 
 # ── Pydantic AI ─────────────────────────────────────────────────────────────
@@ -42,66 +44,26 @@ def get_pydantic_model():
     """Return a pydantic-ai model configured for the active LLM provider."""
     from pydantic_ai.models.openai import OpenAIChatModel
 
-    provider = get_provider()
-    if provider == "ollama":
-        from pydantic_ai.providers.ollama import OllamaProvider
+    from pydantic_ai.providers.openai import OpenAIProvider
+    from openai import AsyncOpenAI
 
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-        return OpenAIChatModel(MODEL, provider=OllamaProvider(base_url=f"{base_url}/v1"))
-    elif provider == "azure":
-        from pydantic_ai.providers.openai import OpenAIProvider
-
-        return OpenAIChatModel(
-            MODEL,
-            provider=OpenAIProvider(
-                base_url=os.environ["AZURE_OPENAI_ENDPOINT"] + "/openai/",
-                api_key=os.environ["AZURE_OPENAI_API_KEY"],
-            ),
-        )
-    elif provider == "gcp":
-        from pydantic_ai.providers.openai import OpenAIProvider
-
-        api_key = os.environ["GEMINI_API_KEY"]
-        if api_key.startswith("AIza"):
-            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
-        else:
-            # Account-bound / Vertex AI keys — use Vertex AI OpenAI-compat endpoint
-            # Note: Pydantic AI requires OpenAI-compat; for account-bound keys this
-            # may not work. Fall back to AI Studio endpoint and let it fail with a
-            # clear error rather than silently using the wrong endpoint.
-            base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
-        return OpenAIChatModel(
-            MODEL,
-            provider=OpenAIProvider(base_url=base_url, api_key=api_key),
-        )
-    else:
-        from pydantic_ai.providers.openai import OpenAIProvider
-
-        return OpenAIChatModel(MODEL, provider=OpenAIProvider())
+    if get_provider() == "azure":
+        from openai import AsyncAzureOpenAI
+        client = AsyncAzureOpenAI(azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
+                                  api_version=os.environ["AZURE_OPENAI_API_VERSION"],
+                                  api_key=os.environ["AZURE_OPENAI_API_KEY"])
+        return OpenAIChatModel(MODEL, provider=OpenAIProvider(openai_client=client))
+    config = endpoint()
+    client = AsyncOpenAI(**config.client_options)
+    return OpenAIChatModel(MODEL, provider=OpenAIProvider(openai_client=client),
+                           settings=config.request_options)
 
 
 def get_pydantic_model_multimodal():
-    """Return a pydantic-ai model that supports multimodal (image) input.
-
-    For Ollama, uses OpenAIProvider pointed at /v1 instead of OllamaProvider,
-    because OllamaProvider doesn't support the image_url content format.
-    All other providers already support multimodal through OpenAIProvider.
-    """
-    from pydantic_ai.models.openai import OpenAIChatModel
-    from pydantic_ai.providers.openai import OpenAIProvider
-
-    provider = get_provider()
-    if provider == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return OpenAIChatModel(
-            MODEL,
-            provider=OpenAIProvider(base_url=f"{base}/v1", api_key="ollama"),
-        )
-    # All other providers already use OpenAIProvider and support multimodal
     return get_pydantic_model()
 
 
-def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: float = 0.7):
+def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: float = DEFAULT_TEMPERATURE):
     """Return a dict suitable for Agent(..., model_settings=...) or run_sync(model_settings=...)."""
     from pydantic_ai import ModelSettings
 
@@ -112,24 +74,12 @@ def pydantic_model_settings(max_tokens: int = DEFAULT_MAX_TOKENS, temperature: f
 
 def get_smolagents_model():
     """Return a smolagents model configured for the active LLM provider."""
-    from smolagents import OpenAIServerModel
+    from smolagents import OpenAIModel
 
-    provider = get_provider()
-    if provider == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return OpenAIServerModel(
-            model_id=MODEL,
-            api_base=f"{base}/v1",
-            api_key="ollama",
-        )
-    elif provider == "gcp":
-        return OpenAIServerModel(
-            model_id=MODEL,
-            api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
-            api_key=os.environ["GEMINI_API_KEY"],
-        )
-    else:
-        return OpenAIServerModel(model_id=MODEL)
+    config = endpoint()
+    return OpenAIModel(model_id=MODEL, api_base=config.url, api_key=config.key,
+                       client_kwargs={"timeout": config.timeout, "max_retries": config.retries},
+                       **config.request_options)
 
 
 # ── Google ADK ──────────────────────────────────────────────────────────────
@@ -143,9 +93,10 @@ def get_adk_model():
     from google.adk.models.lite_llm import LiteLlm
 
     provider = get_provider()
-    if provider == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return LiteLlm(model=f"ollama_chat/{MODEL}", api_base=base)
+    if provider in {"openai", "gcp", "ollama"}:
+        config = endpoint()
+        return LiteLlm(model=f"openai/{MODEL}", api_base=config.url, api_key=config.key,
+                       timeout=config.timeout, num_retries=config.retries, **config.request_options)
     if provider == "azure":
         return LiteLlm(
             model=f"azure/{MODEL}",
@@ -153,15 +104,9 @@ def get_adk_model():
             api_key=os.environ["AZURE_OPENAI_API_KEY"],
             api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview"),
         )
-    if provider == "gcp":
-        return LiteLlm(
-            model=f"gemini/{MODEL}",
-            api_key=os.environ["GEMINI_API_KEY"],
-        )
     if provider == "aws":
         return LiteLlm(model=f"bedrock/{MODEL}")
-    # Plain OpenAI-compatible default
-    return LiteLlm(model=MODEL)
+    raise ValueError(f"Unsupported ADK provider {provider}")
 
 
 def run_adk_agent_sync(
@@ -231,26 +176,15 @@ def adk_image_content(prompt_text: str, img_bytes: bytes, *, media_type: str = "
 
 # ── LangChain chat model (for deepagents) ──────────────────────────────────
 
-def get_langchain_chat_model(temperature: float = 0.7, max_tokens: int = DEFAULT_MAX_TOKENS):
-    """Return a LangChain BaseChatModel configured for the active LLM provider.
-
-    Used by Lab 15 (deepagents). Requires ``langchain-openai`` for the
-    Ollama / Azure / Gemini-AI-Studio paths; ``langchain-google-genai`` (a
-    transitive dep of deepagents) for account-bound Gemini keys; and
-    ``langchain-aws`` (optional) for Bedrock.
-    """
+def get_langchain_chat_model(temperature: float = DEFAULT_TEMPERATURE, max_tokens: int = DEFAULT_MAX_TOKENS):
+    """Use chat completions for compatible servers, including the Deep Agents harness."""
     from langchain_openai import ChatOpenAI
 
     provider = get_provider()
-    if provider == "ollama":
-        base = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        return ChatOpenAI(
-            model=MODEL,
-            base_url=f"{base}/v1",
-            api_key="ollama",
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
+    if provider in {"openai", "gcp", "ollama"}:
+        config = endpoint()
+        return ChatOpenAI(model=MODEL, **config.client_options, **config.request_options,
+                          use_responses_api=False, temperature=temperature, max_tokens=max_tokens)
     if provider == "azure":
         from langchain_openai import AzureChatOpenAI
 
@@ -262,24 +196,6 @@ def get_langchain_chat_model(temperature: float = 0.7, max_tokens: int = DEFAULT
             temperature=temperature,
             max_tokens=max_tokens,
         )
-    if provider == "gcp":
-        api_key = os.environ["GEMINI_API_KEY"]
-        if api_key.startswith("AIza"):
-            return ChatOpenAI(
-                model=MODEL,
-                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-                api_key=api_key,
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        return ChatGoogleGenerativeAI(
-            model=MODEL,
-            google_api_key=api_key,
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-        )
     if provider == "aws":
         from langchain_aws import ChatBedrockConverse
 
@@ -289,7 +205,7 @@ def get_langchain_chat_model(temperature: float = 0.7, max_tokens: int = DEFAULT
             temperature=temperature,
             max_tokens=max_tokens,
         )
-    return ChatOpenAI(model=MODEL, temperature=temperature, max_tokens=max_tokens)
+    raise ValueError(f"Unsupported LangChain provider {provider}")
 
 
 # ── Raw LLM calls (for LangGraph nodes) ────────────────────────────────────
@@ -297,7 +213,7 @@ def get_langchain_chat_model(temperature: float = 0.7, max_tokens: int = DEFAULT
 def call_llm(
     messages: list[dict],
     max_tokens: int = DEFAULT_MAX_TOKENS,
-    temperature: float = 0.7,
+    temperature: float = DEFAULT_TEMPERATURE,
 ) -> tuple[str, dict]:
     """Call the LLM via the unified client.  Returns (content, usage_dict)."""
     response = llm_client.chat.completions.create(
@@ -314,39 +230,19 @@ def call_llm(
     return content, usage
 
 
-def _messages_for_langfuse(messages: list[dict]) -> list[dict]:
-    """Convert Ollama-native image messages to OpenAI vision format for Langfuse.
-
-    Ollama native API uses ``"images": [base64]`` on messages, but Langfuse only
-    renders media previews for the OpenAI ``image_url`` content-part format.
-    This converts messages for *logging only* — the actual API call still uses
-    the native format.
-    """
-    converted = []
-    for msg in messages:
-        if "images" in msg and msg["images"]:
-            parts = [{"type": "text", "text": msg.get("content", "")}]
-            for img_b64 in msg["images"]:
-                parts.append({
-                    "type": "image_url",
-                    "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"},
-                })
-            converted.append({"role": msg["role"], "content": parts})
-        else:
-            converted.append(msg)
-    return converted
-
-
 @observe(as_type="generation")
 def traced_llm_call(
     messages: list[dict],
     *,
+    images: list[str] | None = None,
     max_tokens: int = DEFAULT_MAX_TOKENS,
-    temperature: float = 0.7,
+    temperature: float = DEFAULT_TEMPERATURE,
 ) -> str:
     """Langfuse-traced LLM call — logs input, output, model, and token usage."""
+    if images:
+        messages = [*messages[:-1], {**messages[-1], "images": images}]
     langfuse.update_current_generation(
-        input=_messages_for_langfuse(messages),
+        input=vision_messages(messages),
         model=MODEL,
         metadata={"provider": get_provider()},
     )
@@ -387,7 +283,7 @@ def print_result(label: str, text: str, max_len: int = 300):
 def print_footer():
     langfuse.flush()
     print("\n" + "=" * 70)
-    print("  Done! Open http://localhost:3000 -> Tracing to see results.")
+    print("  Done! Open Langfuse -> Tracing to see results.")
     print("=" * 70)
 
 

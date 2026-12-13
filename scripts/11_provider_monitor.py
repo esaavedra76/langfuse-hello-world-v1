@@ -2,15 +2,14 @@
 """
 11_provider_monitor.py — Multi-provider LLM health monitor.
 
-Tests each configured LLM provider (Ollama, Azure, GCP, AWS) and reports
+Tests the selected LLM provider and reports
 latency, availability, and basic response quality. Results are posted
 as Langfuse scores for tracking over time.
 
 Usage:
   python scripts/11_provider_monitor.py
 
-The script automatically detects which providers have credentials
-configured and skips the rest.
+Set LLM_MONITOR_PROVIDERS explicitly to compare a comma-separated list.
 
 UI: After running, check Langfuse -> Tracing for traces tagged
     "provider-monitor" with latency/availability scores per provider.
@@ -24,10 +23,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from langfuse import get_client, observe
-from llm_client import (
-    get_llm_client, get_model, get_provider,
-    _FACTORIES, _DEFAULT_MODELS, _PROVIDER_MODEL_VARS,
-)
+from llm_client import get_llm_client, get_model, get_provider
 
 langfuse = get_client()
 
@@ -39,41 +35,10 @@ TIMEOUT = 120  # seconds
 # ── Provider detection ────────────────────────────────────────────────
 
 def detect_available_providers() -> list[dict]:
-    """Detect which LLM providers have credentials configured."""
-    providers = []
-
-    # Ollama — always available if OLLAMA_BASE_URL is set (default localhost)
-    providers.append({
-        "name": "ollama",
-        "model": os.getenv("OLLAMA_MODEL", _DEFAULT_MODELS.get("ollama", "gemma4:e2b")),
-        "available": True,
-    })
-
-    # Azure
-    if os.getenv("AZURE_OPENAI_ENDPOINT") and os.getenv("AZURE_OPENAI_API_KEY"):
-        providers.append({
-            "name": "azure",
-            "model": os.getenv("AZURE_MODEL", _DEFAULT_MODELS.get("azure", "gpt-4o")),
-            "available": True,
-        })
-
-    # GCP / Gemini
-    if os.getenv("GEMINI_API_KEY"):
-        providers.append({
-            "name": "gcp",
-            "model": os.getenv("GEMINI_MODEL", _DEFAULT_MODELS.get("gcp", "gemini-2.5-flash")),
-            "available": True,
-        })
-
-    # AWS Bedrock
-    if os.getenv("AWS_ACCESS_KEY_ID") or os.getenv("AWS_PROFILE"):
-        providers.append({
-            "name": "aws",
-            "model": os.getenv("BEDROCK_MODEL", _DEFAULT_MODELS.get("aws", "")),
-            "available": True,
-        })
-
-    return providers
+    """Credentials alone do not authorize a paid provider probe."""
+    names = os.getenv("LLM_MONITOR_PROVIDERS", "").strip() or get_provider()
+    selected = dict.fromkeys(get_provider(name.strip()) for name in names.split(",") if name.strip())
+    return [{"name": name, "model": get_model(name), "available": True} for name in selected]
 
 
 # ── Test a provider ──────────────────────────────────────────────────
@@ -87,17 +52,8 @@ def test_provider(provider_name: str, model: str) -> dict:
         metadata={"provider": provider_name, "test_type": "availability"},
     )
 
-    # Temporarily override the provider env var
-    original_provider = os.environ.get("LLM_PROVIDER")
-    original_model_var = _PROVIDER_MODEL_VARS.get(provider_name)
-    original_model = os.environ.get(original_model_var) if original_model_var else None
-
     try:
-        os.environ["LLM_PROVIDER"] = provider_name
-        if original_model_var:
-            os.environ[original_model_var] = model
-
-        client = get_llm_client()
+        client = get_llm_client(provider_name)
         t0 = time.perf_counter()
         response = client.chat.completions.create(
             model=model,
@@ -118,7 +74,7 @@ def test_provider(provider_name: str, model: str) -> dict:
         langfuse.update_current_generation(output=content, usage_details=usage or None)
 
         # Check if response contains "4" (basic sanity)
-        correct = "4" in content
+        correct = content.strip().rstrip(".") == "4"
 
         return {
             "provider": provider_name,
@@ -139,14 +95,6 @@ def test_provider(provider_name: str, model: str) -> dict:
             "error": str(e),
             "correct": False,
         }
-    finally:
-        # Restore original env
-        if original_provider:
-            os.environ["LLM_PROVIDER"] = original_provider
-        elif "LLM_PROVIDER" in os.environ:
-            del os.environ["LLM_PROVIDER"]
-        if original_model_var and original_model:
-            os.environ[original_model_var] = original_model
 
 
 # ── Main ─────────────────────────────────────────────────────────────

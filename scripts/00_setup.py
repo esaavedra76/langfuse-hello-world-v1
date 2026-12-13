@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""
-00_setup.py — Pull the Ollama model and verify connectivity.
-
-Run this after starting Langfuse and the model provider.
-It performs three checks:
-  1. Waits for Ollama and Langfuse to become reachable.
-  2. Pulls the configured model into Ollama (streaming progress).
-  3. Runs a quick smoke test to confirm the model generates output.
-
-After this script succeeds you can run the demo scripts (01–07) in order.
-"""
+"""Check the selected model and Langfuse. Only explicit Ollama setup pulls weights."""
 
 import os, sys, time, requests
 
@@ -110,9 +100,13 @@ if __name__ == "__main__":
             raise SystemExit("Ollama returned an empty smoke-test response.")
         print(f"   Ollama says: {answer}\n")
     else:
-        # Cloud provider smoke test — use the unified client.
+        # The LAN server already has its model loaded.
         print(f"🧪 Smoke test: generating a response via {PROVIDER} ...")
         client = get_llm_client()
+        if PROVIDER == "openai":
+            ids = [item.id for item in client.client.models.list().data]
+            if MODEL not in ids:
+                raise SystemExit(f"Configured model {MODEL!r} not served. Available IDs: {ids}")
         response = client.chat.completions.create(
             model=MODEL,
             messages=[{"role": "user", "content": load_prompt("00_smoke_test.txt")}],
