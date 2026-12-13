@@ -52,15 +52,16 @@ SYNTHESIZE_PROMPT = _load_prompt("lab12_synthesize", "Synthesize specialist outp
 COORDINATOR_PROMPT = _load_prompt("lab12_coordinator", "You are a coordinator. Discover specialist agents, route sub-tasks to them, and synthesize results.")
 
 a2a_client = A2AClient()
-a2a_client.clear_agents()
-for ad in AGENT_DEFS:
-    capabilities = ", ".join(ad["capabilities"])
-    a2a_client.register_agent(
-        name=ad["name"],
-        description=ad["description"],
-        capabilities=ad["capabilities"],
-        system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", capabilities),
-    )
+def register_specialists():
+    a2a_client.clear_agents()
+    for ad in AGENT_DEFS:
+        capabilities = ", ".join(ad["capabilities"])
+        a2a_client.register_agent(
+            name=ad["name"],
+            description=ad["description"],
+            capabilities=ad["capabilities"],
+            system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", capabilities),
+        )
 
 
 def score_trace(name, value, *, data_type="NUMERIC", comment=None):
@@ -157,6 +158,7 @@ def run_a2a(qd: dict) -> dict:
 
 
 if __name__ == "__main__":
+    register_specialists()
     print("=" * 70)
     print("  Lab 12: A2A Agent Communication (Barebone)")
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")

@@ -30,15 +30,16 @@ SPECIALIST_PROMPT = load_prompt("lab12_specialist.txt")
 SYNTHESIZE_PROMPT = load_prompt("lab12_synthesize.txt")
 
 a2a_client = A2AClient()
-a2a_client.clear_agents()
-for agent_def in AGENT_DEFS:
-    capabilities = ", ".join(agent_def["capabilities"])
-    a2a_client.register_agent(
-        name=agent_def["name"],
-        description=agent_def["description"],
-        capabilities=agent_def["capabilities"],
-        system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", capabilities),
-    )
+def register_specialists():
+    a2a_client.clear_agents()
+    for agent_def in AGENT_DEFS:
+        capabilities = ", ".join(agent_def["capabilities"])
+        a2a_client.register_agent(
+            name=agent_def["name"],
+            description=agent_def["description"],
+            capabilities=agent_def["capabilities"],
+            system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", capabilities),
+        )
 
 
 def discover_agents() -> str:
@@ -122,6 +123,7 @@ def run_a2a(query_data: dict) -> dict:
 
 
 if __name__ == "__main__":
+    register_specialists()
     print_header(12, "A2A Agent Communication", FRAMEWORK)
     print(f"\n  Registered agents: {[c['name'] for c in a2a_client.list_agents()]}")
 

@@ -189,9 +189,9 @@ class A2AClient:
         # result is a dict matching Task.to_dict() format
     """
 
-    def __init__(self, base_url: str | None = None, timeout: int = 300):
+    def __init__(self, base_url: str | None = None, timeout: float | None = None):
         self.base_url = (base_url or os.getenv("A2A_SERVER_URL", "http://localhost:8003")).rstrip("/")
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else float(os.getenv("A2A_TIMEOUT", os.getenv("LLM_TIMEOUT", "300")))
 
     # -- Agent management ---------------------------------------------------
 

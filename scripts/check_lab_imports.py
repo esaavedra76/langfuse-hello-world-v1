@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import runpy
 import sys
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,12 +17,21 @@ def main():
                       PYDANTIC_AI_NO_BANNER="1", PYDANTIC_AI_NO_VERSION_CHECK="1")
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "scripts"))
+    # The LangGraph MCP labs discover tool schemas while constructing their prompts.
+    with patch("fastmcp.Client") as client:
+        client.return_value.__aenter__.return_value.list_tools.return_value = []
+        check_all()
+
+
+def check_all():
     failures = []
     count = 0
     for path in sorted(ROOT.glob("labs/lab*/*.py")):
         if path.name.startswith("_") or path.name == "mcp_server.py":
             continue
         count += 1
+        if count % 16 == 1:
+            print(path.parent.name, flush=True)
         try:
             runpy.run_path(str(path), run_name=path.stem)
         except (Exception, SystemExit) as exc:

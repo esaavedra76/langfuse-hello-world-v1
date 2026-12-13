@@ -102,15 +102,16 @@ def score_trace(name, value, *, data_type="NUMERIC", comment=None):
 # -- Register specialists on remote A2A server ----
 
 a2a_client = A2AClient()
-a2a_client.clear_agents()
-for _adef in AGENT_DEFS:
-    _capabilities = ", ".join(_adef["capabilities"])
-    a2a_client.register_agent(
-        name=_adef["name"],
-        description=_adef["description"],
-        capabilities=_adef["capabilities"],
-        system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", _capabilities),
-    )
+def register_specialists():
+    a2a_client.clear_agents()
+    for _adef in AGENT_DEFS:
+        _capabilities = ", ".join(_adef["capabilities"])
+        a2a_client.register_agent(
+            name=_adef["name"],
+            description=_adef["description"],
+            capabilities=_adef["capabilities"],
+            system_prompt=SPECIALIST_PROMPT.replace("{capabilities}", _capabilities),
+        )
 
 
 # -- Framework setup ----
@@ -278,6 +279,7 @@ def run_a2a(query_data: dict) -> dict:
 # -- Main ----
 
 if __name__ == "__main__":
+    register_specialists()
     print("=" * 70)
     print("  Lab 12: A2A Agent Communication (Barebone)")
     print(f"  Framework: {FRAMEWORK}  |  Model: {MODEL}")
